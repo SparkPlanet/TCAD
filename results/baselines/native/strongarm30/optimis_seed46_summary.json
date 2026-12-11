@@ -1,0 +1,13 @@
+{
+  "case": "strongarm30",
+  "method": "optimis",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 0.0003499508375414,
+  "mc_pf": 0.00073,
+  "rel_err_pct": -52.06,
+  "fom": 0.28600092833452184,
+  "spice_calls": 25000,
+  "wall_s": 1138.52,
+  "log_path": "results/baselines/native/strongarm30/optimis_seed46.log"
+}

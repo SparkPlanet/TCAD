@@ -1,0 +1,13 @@
+{
+  "case": "ring7_band",
+  "method": "ais",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 4.412307132635e-07,
+  "mc_pf": 0.00019,
+  "rel_err_pct": -99.77,
+  "fom": 0.41168687985038144,
+  "spice_calls": 25000,
+  "wall_s": 3152.41,
+  "log_path": "results/baselines/native/ring7_band/ais_seed46.log"
+}

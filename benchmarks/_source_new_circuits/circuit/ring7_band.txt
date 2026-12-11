@@ -1,0 +1,26 @@
+# name: ring7_band
+# spice_dir: ../sp_data/ring7_band
+# active_sp: ring7_band.sp
+# param_order: vth0 u0 voff
+# std: 0.05
+# measure: band_err_ps
+# objective: max
+# source: FreePDK45 BSIM4 7-stage ring oscillator two-sided frequency band (42D, 2-mode opposing)
+
+# --- pmos_freepdk45 ---
+M0: vth0=1 u0=1 voff=1
+M1: vth0=1 u0=1 voff=1
+M2: vth0=1 u0=1 voff=1
+M3: vth0=1 u0=1 voff=1
+M4: vth0=1 u0=1 voff=1
+M5: vth0=1 u0=1 voff=1
+M6: vth0=1 u0=1 voff=1
+
+# --- nmos_freepdk45 ---
+M7: vth0=1 u0=1 voff=1
+M8: vth0=1 u0=1 voff=1
+M9: vth0=1 u0=1 voff=1
+M10: vth0=1 u0=1 voff=1
+M11: vth0=1 u0=1 voff=1
+M12: vth0=1 u0=1 voff=1
+M13: vth0=1 u0=1 voff=1

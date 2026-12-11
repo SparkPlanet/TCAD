@@ -1,0 +1,15 @@
+[
+  {
+    "case": "ota5_joint3m",
+    "variant": "full",
+    "n_seeds": 1,
+    "pf_mean": 0.00015487816819357788,
+    "pf_std": 0.0,
+    "rel_err_pct": 3.2521121290519317,
+    "fom_mean": 0.02105337949275409,
+    "spice_mean": 648,
+    "n_converged": 1,
+    "mc_pf": 0.00015,
+    "mc_n": 500000
+  }
+]

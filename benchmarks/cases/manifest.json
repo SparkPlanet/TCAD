@@ -1,0 +1,156 @@
+{
+  "schema": "tcad-benchmark-v1",
+  "root": "benchmarks/cases",
+  "cases": {
+    "sram18": {
+      "family": "memory",
+      "dimension": 18,
+      "n_devices": 6,
+      "params": [
+        "u0",
+        "voff",
+        "vth0"
+      ],
+      "threshold": 0.173115,
+      "direction": "gt",
+      "max_modes": 2,
+      "train_spice": 1024,
+      "mc_chunk": 250,
+      "circuit_dir": "benchmarks/cases/sram18",
+      "descriptor": "benchmarks/cases/sram18/circuit.txt",
+      "spice_dir": "benchmarks/cases/sram18/sp_data",
+      "mc_reference": {
+        "n": 1000000,
+        "pf": 5.8e-05,
+        "se": 7.616e-06,
+        "source": "HOIST Table 1"
+      },
+      "note": "6T SRAM cell read-disturb, 18D (6 MOS x vth0/u0/voff)"
+    },
+    "sram243": {
+      "family": "memory",
+      "dimension": 243,
+      "n_devices": 81,
+      "params": [
+        "u0",
+        "voff",
+        "vth0"
+      ],
+      "threshold": 1.085224e-05,
+      "direction": "gt",
+      "max_modes": 2,
+      "train_spice": 2048,
+      "mc_chunk": 32,
+      "circuit_dir": "benchmarks/cases/sram243",
+      "descriptor": "benchmarks/cases/sram243/circuit.txt",
+      "spice_dir": "benchmarks/cases/sram243/sp_data",
+      "mc_reference": {
+        "n": 1280000,
+        "pf": 6.18e-05,
+        "se": 6.948e-06,
+        "source": "HOIST Table 1"
+      },
+      "note": "medium 6T SRAM array read-disturb, 243D (81 MOS)"
+    },
+    "sram1203": {
+      "family": "memory",
+      "dimension": 1203,
+      "n_devices": 401,
+      "params": [
+        "u0",
+        "voff",
+        "vth0"
+      ],
+      "threshold": 0.0001171,
+      "direction": "gt",
+      "max_modes": 2,
+      "train_spice": 2048,
+      "mc_chunk": 8,
+      "circuit_dir": "benchmarks/cases/sram1203",
+      "descriptor": "benchmarks/cases/sram1203/circuit.txt",
+      "spice_dir": "benchmarks/cases/sram1203/sp_data",
+      "mc_reference": {
+        "n": 1680000,
+        "pf": 5.238e-05,
+        "se": 5.584e-06,
+        "source": "HOIST Table 1"
+      },
+      "note": "1x1 6T SRAM read-disturb, 1203D (401 MOS)"
+    },
+    "ota5_joint3m": {
+      "family": "analog",
+      "dimension": 15,
+      "n_devices": 5,
+      "params": [
+        "u0",
+        "voff",
+        "vth0"
+      ],
+      "threshold": 1.0,
+      "direction": "gt",
+      "max_modes": 6,
+      "train_spice": 1024,
+      "mc_chunk": 250,
+      "circuit_dir": "benchmarks/cases/ota5_joint3m",
+      "descriptor": "benchmarks/cases/ota5_joint3m/circuit.txt",
+      "spice_dir": "benchmarks/cases/ota5_joint3m/sp_data",
+      "mc_reference": {
+        "n": 500000,
+        "pf": 0.00015,
+        "se": 1.73e-05,
+        "source": "this work (real SPICE MC)"
+      },
+      "note": "5T-OTA joint AC-gain + quiescent power, 15D, 3 modes"
+    },
+    "strongarm30": {
+      "family": "mixed-signal",
+      "dimension": 30,
+      "n_devices": 10,
+      "params": [
+        "u0",
+        "voff",
+        "vth0"
+      ],
+      "threshold": -0.93036,
+      "direction": "lt",
+      "max_modes": 4,
+      "train_spice": 1024,
+      "mc_chunk": 100,
+      "circuit_dir": "benchmarks/cases/strongarm30",
+      "descriptor": "benchmarks/cases/strongarm30/circuit.txt",
+      "spice_dir": "benchmarks/cases/strongarm30/sp_data",
+      "mc_reference": {
+        "n": 100000,
+        "pf": 0.00073,
+        "se": 8.54e-05,
+        "source": "this work (real SPICE MC)"
+      },
+      "note": "StrongARM dynamic latch comparator, 30D, strongly nonlinear"
+    },
+    "ring7_band": {
+      "family": "analog/clock",
+      "dimension": 42,
+      "n_devices": 14,
+      "params": [
+        "u0",
+        "voff",
+        "vth0"
+      ],
+      "threshold": 28.75,
+      "direction": "gt",
+      "max_modes": 4,
+      "train_spice": 1024,
+      "mc_chunk": 50,
+      "circuit_dir": "benchmarks/cases/ring7_band",
+      "descriptor": "benchmarks/cases/ring7_band/circuit.txt",
+      "spice_dir": "benchmarks/cases/ring7_band/sp_data",
+      "mc_reference": {
+        "n": 200000,
+        "pf": 0.00019,
+        "se": 3.08e-05,
+        "source": "this work (real SPICE MC)"
+      },
+      "note": "7-stage ring oscillator two-sided period band, 42D, 2 opposing modes"
+    }
+  }
+}

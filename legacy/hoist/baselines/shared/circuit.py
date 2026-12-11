@@ -114,7 +114,10 @@ class CircuitTxtParser:
         if not active_sp or not mos_list:
             raise ValueError(f"incomplete circuit descriptor: {descriptor}")
         if not spice_dir.is_absolute():
-            spice_dir = (root / spice_dir).resolve()
+            # Prefer a path relative to the descriptor itself (portable case dirs);
+            # fall back to the legacy repo root for the original HOIST descriptors.
+            local = (descriptor.parent / spice_dir).resolve()
+            spice_dir = local if local.exists() else (root / spice_dir).resolve()
         return CircuitSpec(
             name=name,
             descriptor=descriptor,

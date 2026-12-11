@@ -1,0 +1,16 @@
+{
+  "case": "ring7_band",
+  "dim": 42,
+  "threshold": 28.75,
+  "direction": "gt",
+  "seed": 202601,
+  "n_samples": 200000,
+  "n_target": 200000,
+  "n_hits": 38,
+  "pf": 0.00019,
+  "se": 3.081914177909566e-05,
+  "fom": 0.1622,
+  "wall_s": 21677.26,
+  "sims_per_s": 9.23,
+  "status": "done"
+}

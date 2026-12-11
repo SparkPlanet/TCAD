@@ -1,0 +1,13 @@
+{
+  "case": "strongarm30",
+  "method": "acs",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 0.000392008848858,
+  "mc_pf": 0.00073,
+  "rel_err_pct": -46.3,
+  "fom": 0.3693447361280879,
+  "spice_calls": 25000,
+  "wall_s": 1024.65,
+  "log_path": "results/baselines/native/strongarm30/acs_seed46.log"
+}

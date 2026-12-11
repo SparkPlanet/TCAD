@@ -1,0 +1,13 @@
+{
+  "case": "ota5_joint3m",
+  "method": "optimis",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 0.0001695672317773,
+  "mc_pf": 0.00015,
+  "rel_err_pct": 13.04,
+  "fom": 0.14788940809071444,
+  "spice_calls": 40000,
+  "wall_s": 429.06,
+  "log_path": "results/baselines/native/ota5_joint3m/optimis_seed46.log"
+}

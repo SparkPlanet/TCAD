@@ -1,0 +1,13 @@
+{
+  "case": "strongarm30",
+  "method": "lrta",
+  "seed": 46,
+  "status": "converged",
+  "pf": 0.00065,
+  "mc_pf": 0.00073,
+  "rel_err_pct": -10.96,
+  "fom": 0.039210477406702644,
+  "spice_calls": 1281,
+  "wall_s": 74.17,
+  "log_path": "results/baselines/native/strongarm30/lrta_seed46.log"
+}

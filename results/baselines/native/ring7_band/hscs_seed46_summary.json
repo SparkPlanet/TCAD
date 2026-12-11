@@ -1,0 +1,13 @@
+{
+  "case": "ring7_band",
+  "method": "hscs",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 3.369912951355e-07,
+  "mc_pf": 0.00019,
+  "rel_err_pct": -99.82,
+  "fom": 0.444162856274997,
+  "spice_calls": 25000,
+  "wall_s": 3210.83,
+  "log_path": "results/baselines/native/ring7_band/hscs_seed46.log"
+}

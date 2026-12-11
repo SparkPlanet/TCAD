@@ -1,0 +1,13 @@
+{
+  "case": "ring7_band",
+  "method": "mnis",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 4.128731613103e-05,
+  "mc_pf": 0.00019,
+  "rel_err_pct": -78.27,
+  "fom": 0.27457482635890157,
+  "spice_calls": 25000,
+  "wall_s": 4192.73,
+  "log_path": "results/baselines/native/ring7_band/mnis_seed46.log"
+}

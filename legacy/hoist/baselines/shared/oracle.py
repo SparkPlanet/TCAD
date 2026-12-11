@@ -137,6 +137,7 @@ class SpiceOracle:
                     process = subprocess.run(
                         ["ngspice", "-b", active_sp],
                         cwd=self.circuit.spice_dir,
+                        stdin=subprocess.DEVNULL,  # never inherit the terminal (avoids SIGTTIN stop)
                         capture_output=True,
                         text=True,
                         timeout=self.timeout_s,

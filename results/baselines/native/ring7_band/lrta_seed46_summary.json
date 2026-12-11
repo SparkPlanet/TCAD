@@ -1,0 +1,13 @@
+{
+  "case": "ring7_band",
+  "method": "lrta",
+  "seed": 46,
+  "status": "converged",
+  "pf": 0.000156,
+  "mc_pf": 0.00019,
+  "rel_err_pct": -17.89,
+  "fom": 0.08005783166097125,
+  "spice_calls": 3073,
+  "wall_s": 461.53,
+  "log_path": "results/baselines/native/ring7_band/lrta_seed46.log"
+}

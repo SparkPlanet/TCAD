@@ -1,0 +1,13 @@
+{
+  "case": "ota5_joint3m",
+  "method": "hscs",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 6.972425970406e-05,
+  "mc_pf": 0.00015,
+  "rel_err_pct": -53.52,
+  "fom": 0.17772103163053682,
+  "spice_calls": 40000,
+  "wall_s": 43.35,
+  "log_path": "results/baselines/native/ota5_joint3m/hscs_seed46.log"
+}

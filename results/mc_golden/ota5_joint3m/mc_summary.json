@@ -1,0 +1,17 @@
+{
+  "case": "ota5_joint3m",
+  "dim": 15,
+  "threshold": 1.0,
+  "direction": "gt",
+  "seed": 202601,
+  "n_samples": 500000,
+  "n_target": 500000,
+  "n_hits": 75,
+  "pf": 0.00015,
+  "se": 1.731920898886551e-05,
+  "fom": 0.1155,
+  "wall_s": 1336.22,
+  "sims_per_s": 374.19,
+  "status": "done",
+  "note": "restored from the original 500k run log; mc_failures.npz (75x15) is the original data"
+}

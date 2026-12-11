@@ -1,0 +1,13 @@
+{
+  "case": "strongarm30",
+  "method": "mnis",
+  "seed": 46,
+  "status": "converged",
+  "pf": 0.0007345213355698,
+  "mc_pf": 0.00073,
+  "rel_err_pct": 0.62,
+  "fom": 0.07103769501332584,
+  "spice_calls": 4924,
+  "wall_s": 309.37,
+  "log_path": "results/baselines/native/strongarm30/mnis_seed46.log"
+}

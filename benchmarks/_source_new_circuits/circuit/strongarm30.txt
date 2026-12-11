@@ -1,0 +1,22 @@
+# name: strongarm30
+# spice_dir: ../sp_data/strongarm30
+# active_sp: strongarm30.sp
+# param_order: vth0 u0 voff
+# std: 0.05
+# measure: comp_margin
+# objective: min
+# source: FreePDK45 BSIM4 StrongARM dynamic latch comparator (30D, mixed-signal)
+
+# --- pmos_freepdk45 ---
+M0: vth0=1 u0=1 voff=1
+M1: vth0=1 u0=1 voff=1
+M2: vth0=1 u0=1 voff=1
+M3: vth0=1 u0=1 voff=1
+M4: vth0=1 u0=1 voff=1
+
+# --- nmos_freepdk45 ---
+M5: vth0=1 u0=1 voff=1
+M6: vth0=1 u0=1 voff=1
+M7: vth0=1 u0=1 voff=1
+M8: vth0=1 u0=1 voff=1
+M9: vth0=1 u0=1 voff=1

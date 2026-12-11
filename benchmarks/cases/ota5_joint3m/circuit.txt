@@ -1,0 +1,17 @@
+# name: ota5_joint3m
+# spice_dir: sp_data
+# active_sp: ota5_joint3m.sp
+# param_order: vth0 u0 voff
+# std: 0.05
+# measure: m_joint
+# objective: max
+# source: FreePDK45 BSIM4 5T-OTA joint AC-gain + quiescent power I_dd (15D, 3-mode coupled)
+
+# --- pmos_freepdk45 ---
+M0: vth0=1 u0=1 voff=1
+M1: vth0=1 u0=1 voff=1
+
+# --- nmos_freepdk45 ---
+M2: vth0=1 u0=1 voff=1
+M3: vth0=1 u0=1 voff=1
+M4: vth0=1 u0=1 voff=1

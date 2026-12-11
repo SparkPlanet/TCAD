@@ -3,3 +3,9 @@ __pycache__/
 .venv/
 runs/
 results/feedback_*/
+
+# ngspice runtime artifacts written next to the netlists
+.spice_eval.lock
+.*.ngspice_threads_*.sp
+bsim4.out
+*.raw

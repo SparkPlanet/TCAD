@@ -1,0 +1,13 @@
+{
+  "case": "strongarm30",
+  "method": "ais",
+  "seed": 46,
+  "status": "converged",
+  "pf": 0.000727173812068,
+  "mc_pf": 0.00073,
+  "rel_err_pct": -0.39,
+  "fom": 0.07140135015473657,
+  "spice_calls": 4472,
+  "wall_s": 194.31,
+  "log_path": "results/baselines/native/strongarm30/ais_seed46.log"
+}

@@ -1,0 +1,13 @@
+{
+  "case": "ota5_joint3m",
+  "method": "lrta",
+  "seed": 46,
+  "status": "converged",
+  "pf": 0.000141,
+  "mc_pf": 0.00015,
+  "rel_err_pct": -6.0,
+  "fom": 0.08420925472630834,
+  "spice_calls": 2305,
+  "wall_s": 47.84,
+  "log_path": "results/baselines/native/ota5_joint3m/lrta_seed46.log"
+}

@@ -1,0 +1,240 @@
+{
+  "case_M1": {
+    "seed": 45,
+    "surrogate": "CircuitSurrogateV16 (real HOIST device-structured)",
+    "num_mos": 30,
+    "dim": 90,
+    "threshold": 4.546346160892793,
+    "pf_exact": 5.000000000000171e-05,
+    "train_fails": 0,
+    "budget_cap_total": 3072,
+    "direction_alignment": {
+      "random_pool_cos_astar": 0.3974,
+      "random_pool_angle_astar_deg": 66.59,
+      "random_pool_cos_vnom": 0.8741,
+      "hoist_topk_cos_astar": 0.95,
+      "hoist_topk_angle_astar_deg": 18.2,
+      "hoist_topk_cos_vnom": 0.1228
+    },
+    "methods": {
+      "hoist_topk_1m_matched": {
+        "new_evals": 578,
+        "total_evals": 1602,
+        "pf": 4.8e-05,
+        "rel_err_pct": -4.0,
+        "fom": 0.1443,
+        "n_fail": 48
+      },
+      "blind_no_topk_is": {
+        "status": "budget_exhausted",
+        "new_evals": 2004,
+        "total_evals": 3028,
+        "pf": 6.458771390793498e-05,
+        "rel_err_pct": 29.18,
+        "fom": 0.2731,
+        "at_matched_budget": {
+          "total_evals": 1492,
+          "new_evals": 468,
+          "pf": 2.8076614591908053e-05,
+          "rel_err_pct": -43.85,
+          "fom": 0.5839
+        }
+      },
+      "static_topk_is": {
+        "status": "fom_reached",
+        "new_evals": 600,
+        "total_evals": 1624,
+        "pf": 4.319337255080645e-05,
+        "rel_err_pct": -13.61,
+        "fom": 0.0886,
+        "at_matched_budget": {
+          "total_evals": 1560,
+          "new_evals": 536,
+          "pf": 4.4674288016781356e-05,
+          "rel_err_pct": -10.65,
+          "fom": 0.0959
+        }
+      },
+      "full_hoist_bcdis": {
+        "status": "fom_reached",
+        "new_evals": 578,
+        "total_evals": 1602,
+        "pf": 4.866829109238754e-05,
+        "rel_err_pct": -2.66,
+        "fom": 0.0871
+      }
+    }
+  },
+  "case_M2_4mode": {
+    "seed": 45,
+    "surrogate": "CircuitSurrogateV16 (real HOIST device-structured)",
+    "num_mos": 30,
+    "dim": 90,
+    "threshold": 4.0,
+    "mode_names": [
+      "M1(+a1,visible)",
+      "M2(-a1,two-sided)",
+      "M3(a3,stealth-orth1)",
+      "M4(a4,stealth-orth2)"
+    ],
+    "pf_exact": 0.00015994401653596224,
+    "per_mode_pf_exact": [
+      3.756026557605343e-05,
+      3.6707413774006004e-05,
+      4.0726887571660614e-05,
+      4.495764405458538e-05
+    ],
+    "budget_cap_total": 4096,
+    "initial_topk_1024_gauss": {
+      "per_mode_in_topk128": [
+        118,
+        1,
+        7,
+        2
+      ],
+      "clustered_initial_modes": 1
+    },
+    "initial_topk_2048_sobol": {
+      "per_mode_in_topk128": [
+        122,
+        1,
+        4,
+        1
+      ],
+      "clustered_initial_modes": 1
+    },
+    "full_discovered_axes_alignment": [
+      {
+        "discovered_idx": 0,
+        "matched_true_mode": "M1(+a1,visible)",
+        "cos_matched": 0.9948,
+        "angle_matched_deg": 5.83,
+        "all_cosines": [
+          0.9948,
+          -0.9948,
+          -0.013,
+          0.0261
+        ]
+      },
+      {
+        "discovered_idx": 1,
+        "matched_true_mode": "M2(-a1,two-sided)",
+        "cos_matched": 0.9722,
+        "angle_matched_deg": 13.53,
+        "all_cosines": [
+          -0.9722,
+          0.9722,
+          0.127,
+          0.0829
+        ]
+      },
+      {
+        "discovered_idx": 2,
+        "matched_true_mode": "M3(a3,stealth-orth1)",
+        "cos_matched": 0.955,
+        "angle_matched_deg": 17.26,
+        "all_cosines": [
+          0.159,
+          -0.159,
+          0.955,
+          0.0492
+        ]
+      },
+      {
+        "discovered_idx": 3,
+        "matched_true_mode": "M4(a4,stealth-orth2)",
+        "cos_matched": 0.975,
+        "angle_matched_deg": 12.83,
+        "all_cosines": [
+          0.0293,
+          -0.0293,
+          0.0185,
+          0.975
+        ]
+      }
+    ],
+    "methods": {
+      "hoist_topk_1m_matched": {
+        "new_evals": 2472,
+        "total_evals": 3496,
+        "pf": 6.4e-05,
+        "rel_err_pct": -59.99,
+        "fom": 0.125,
+        "hits_per_mode": [
+          35,
+          15,
+          11,
+          3
+        ]
+      },
+      "static_topk_is_1024gauss": {
+        "status": "fom_reached",
+        "initial_modes": 1,
+        "final_modes": 1,
+        "new_evals": 472,
+        "total_evals": 1496,
+        "pf": 3.805113131100225e-05,
+        "rel_err_pct": -76.21,
+        "fom": 0.0979
+      },
+      "sobol2048_static_topk_is": {
+        "status": "fom_reached",
+        "initial_modes": 1,
+        "final_modes": 1,
+        "new_evals": 344,
+        "total_evals": 2392,
+        "pf": 3.679001369470398e-05,
+        "rel_err_pct": -77.0,
+        "fom": 0.0895
+      },
+      "full_closedloop_hoist_bcdis": {
+        "status": "fom_reached",
+        "initial_modes": 1,
+        "final_modes": 4,
+        "discovered_modes": [
+          {
+            "stage": "stage2_calibration",
+            "new_mode_idx": 1,
+            "trigger": "uncovered_topk_grad",
+            "c0_ray_before_mpp": 4.2052,
+            "c0_init": 4.2573,
+            "mpp_iters": 0,
+            "mpp_rot_deg": 0.0,
+            "max_cos_to_prev": -0.9387
+          },
+          {
+            "stage": "stage2_calibration",
+            "new_mode_idx": 2,
+            "trigger": "uncovered_topk_grad",
+            "c0_ray_before_mpp": 4.4949,
+            "c0_init": 4.2139,
+            "mpp_iters": 0,
+            "mpp_rot_deg": 0.0,
+            "max_cos_to_prev": 0.3783
+          },
+          {
+            "stage": "stage2_calibration",
+            "new_mode_idx": 3,
+            "trigger": "uncovered_topk_grad",
+            "c0_ray_before_mpp": 5.1894,
+            "c0_init": 4.2111,
+            "mpp_iters": 8,
+            "mpp_rot_deg": 94.06,
+            "max_cos_to_prev": 0.1503
+          }
+        ],
+        "new_evals": 2472,
+        "total_evals": 3496,
+        "pf": 0.00017882334687811634,
+        "per_mode_pf": [
+          3.519671629752098e-05,
+          4.684522204908817e-05,
+          4.525971283310777e-05,
+          5.152169569839944e-05
+        ],
+        "rel_err_pct": 11.8,
+        "fom": 0.0891
+      }
+    }
+  }
+}

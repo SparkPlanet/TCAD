@@ -1,0 +1,16 @@
+{
+  "case": "strongarm30",
+  "dim": 30,
+  "threshold": -0.93036,
+  "direction": "lt",
+  "seed": 202601,
+  "n_samples": 100000,
+  "n_target": 100000,
+  "n_hits": 73,
+  "pf": 0.00073,
+  "se": 8.54088461460521e-05,
+  "fom": 0.117,
+  "wall_s": 6009.8,
+  "sims_per_s": 16.64,
+  "status": "done"
+}

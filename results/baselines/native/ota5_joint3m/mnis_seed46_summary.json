@@ -1,0 +1,13 @@
+{
+  "case": "ota5_joint3m",
+  "method": "mnis",
+  "seed": 46,
+  "status": "converged",
+  "pf": 8.48291797248e-05,
+  "mc_pf": 0.00015,
+  "rel_err_pct": -43.45,
+  "fom": 0.09555141148299486,
+  "spice_calls": 5912,
+  "wall_s": 16.79,
+  "log_path": "results/baselines/native/ota5_joint3m/mnis_seed46.log"
+}
