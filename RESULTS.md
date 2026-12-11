@@ -98,13 +98,16 @@
 
 | 文件 | 内容 |
 |---|---|
+| `README.md` | 探针定义、变体说明、复现命令（含"不属于基准"的定位） |
 | `summary_strict_matched_budget_5seed.json` | **主结果**：M1/M2 × {Static, Sobol+Static, BCDIS} × 5 seed，严格同预算 |
 | `summary_multiseed.json` | 汇总 |
-| `<case>/seed<k>/*` | 单次运行记录 |
+| `seed_<k>/mechanism_report.json` | 单 seed 全部变体的原始报告 |
+| `seed_<k>/<case>_<variant>/{summary.json,records.npz}` | 单次运行记录 |
 
 关键数字：M1 `abs_err 15.52%→7.42%`、`FOM 0.131→0.0867`；M2 `1.0/4→4.0/4` 模态、`−77.3%→+3.2%`。
 
-**用于**：Table II（机理实验）、Fig.（M2 模态找回）。
+**用于**：Table II（机理实验）、Fig.（M2 模态找回）。这两个解析探针**不属于基准**，
+不进入精度对比表；变体与真值说明见 `results/mechanism/m1_m2_5seed/README.md`。
 
 ---
 

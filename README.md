@@ -73,6 +73,22 @@ benchmarks/
 | `strongarm30` | 30 | Mixed-signal | 动态锁存强非线性翻转（近单管 `M5_vth0` 主导，权重 0.87） |
 | `ring7_band` | 42 | Analog/Clock | 双侧频带 $\lvert T-T_{\mathrm{mid}}\rvert>28.75$ ps（两模态 $\cos=-0.998$） |
 
+### 解析机理探针（M1 / M2，不属于基准）
+
+另有 2 个**解析**探针，$d=90$（30 器件 × 3 参数），映射到真实的 HOIST `V16` 张量形状，
+但**不调用 SPICE**、**不在 `benchmarks/cases/` 里**、**不进入精度对比表**：
+
+| 探针 | 设定 | 真值 |
+| --- | --- | --- |
+| M1 | 单模态：主失效轴 softplus 陡升 + 名义漂移轴 tanh 饱和 + 4 个二次型曲率方向 | $\tau^*$ 由 `brentq` 反解到 $P_f=5\times10^{-5}$ |
+| M2 | 四模态：$+\mathbf a_1^*$、$-\mathbf a_1^*$、两个正交隐身模态 | 闭式 $P_f^*=1-(1-(P_{f1}+P_{f2}))(1-P_{f3})(1-P_{f4})$ |
+
+用途只有一个：**归因**（换掉 Top‑$K$ 轴 / 关掉闭环模态发现，误差如何变化）。它们能说
+"机制成立"，不能说"真实电路上省多少 SPICE"——后者只由上面 6 个 SPICE case 回答。
+代理仅用 $0\sigma$–$2\sigma$ **零失效**样本训练。代码
+[mechanism_math_study.py](experiments/scripts/mechanism_math_study.py)，变体与结果说明见
+**[results/mechanism/m1_m2_5seed/README.md](results/mechanism/m1_m2_5seed/README.md)**。
+
 ## A.4 三个新用例的主要结果
 
 真实 SPICE 蒙特卡洛参考由 `run_mc_golden.py` 给出（比特精确、可复现）：
