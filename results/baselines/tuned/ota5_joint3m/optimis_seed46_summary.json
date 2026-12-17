@@ -1,0 +1,12 @@
+{
+  "case": "ota5_joint3m",
+  "method": "optimis",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 0.0001224748424591,
+  "mc_pf": 0.00015,
+  "rel_err_pct": -18.35,
+  "fom": 0.1941,
+  "spice_calls": 25000,
+  "wall_s": 194.43
+}

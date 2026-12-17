@@ -1,0 +1,8 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper presented \method{}, a strictly unbiased, dimension-decoupled multimodal yield-estimation framework that extends our prior \hoist{} surrogate-screening methodology~\cite{hoist2026aspdac} to high-dimensional and cross-domain integrated circuits. By restricting importance sampling to a single orthogonalized axial coordinate ($w_\perp \equiv 1$) and combining analytic conditional tail integration $\Phi(-c(u))$ with a zero-expectation physical residual correction, \method{} eliminates both high-dimensional isotropic weight degeneracy and surrogate extrapolation bias. Building atop frozen \hoist{} Top-$K$ tail orientation, a parallel-line geometric diagnostic ($\mathrm{std}(c)\approx\tan\theta$) detects residual tilt and triggers low-cost physical HL-RF calibration, while complement-space closed-loop mode discovery and closed-form Voronoi partitioning prevent missed modes and overlap double-counting.
+
+Experiments across six FreePDK45 \spice{} benchmarks spanning $15$ to $1203$ process-variation dimensions demonstrate that \method{} achieves substantial simulation reductions over prior state-of-the-art methods---cutting total \spice{} calls by $1.9\times$--$2.4\times$ over \hoist{} and $3.0\times$--$5.4\times$ over OptiMIS on SRAM circuits---while converging reliably on curved, multimodal, and high-dimensional flat boundaries where native isotropic baselines suffer false convergence or structural collapse.
+
+Future work will extend \method{} to multi-metric joint yield optimization, correlated non-Gaussian process models, and full-chip hierarchical verification across larger industrial netlists.

@@ -94,20 +94,23 @@
 
 ---
 
-## 5. 机理实验 `results/mechanism/m1_m2_5seed/`
+## 5. 机理实验 `mechanism_study/`
 
 | 文件 | 内容 |
 |---|---|
-| `README.md` | 探针定义、变体说明、复现命令（含"不属于基准"的定位） |
-| `summary_strict_matched_budget_5seed.json` | **主结果**：M1/M2 × {Static, Sobol+Static, BCDIS} × 5 seed，严格同预算 |
-| `summary_multiseed.json` | 汇总 |
-| `seed_<k>/mechanism_report.json` | 单 seed 全部变体的原始报告 |
-| `seed_<k>/<case>_<variant>/{summary.json,records.npz}` | 单次运行记录 |
+| `README.md` | 3 大贡献 $\leftrightarrow$ 3 幅终稿机理图映射与复现说明 |
+| `run_mechanism_5seed.py` / `plot_all_figures.py` | 5-seed 机理实验主驱动与自包含一键出图脚本 |
+| `data/summary_strict_matched_budget_5seed.json` | **主结果**：M1/M2 × {Static, Sobol+Static, BCDIS} × 5 seed，严格同预算 |
+| `data/seed_<k>/` | 5-seed 原始报告与 `records.npz` |
+| `figures/fig_m1_c1_axial_unbiased.{pdf,png}` | 贡献 1：双 3D 曲面对比（各向同性 IS 偏心崩塌 vs 1D 正交切片 $w_\perp\equiv 1$） |
+| `figures/fig_m2_c2_topk_calibration.{pdf,png}` | 贡献 2：2D 局部梯度矢量（Top-$K$ 穿透漂移）+ 平行线段长度（HL-RF 校准） |
+| `figures/fig_m3_c3_multimodal_voronoi.{pdf,png}` | 贡献 3：2×2 浅底统一色表热力图（90D 四模态完整互斥覆盖） |
+| `figures/table_mechanism.tex` | 论文 Table II（IEEEtran `booktabs` 格式） |
 
 关键数字：M1 `abs_err 15.52%→7.42%`、`FOM 0.131→0.0867`；M2 `1.0/4→4.0/4` 模态、`−77.3%→+3.2%`。
 
-**用于**：Table II（机理实验）、Fig.（M2 模态找回）。这两个解析探针**不属于基准**，
-不进入精度对比表；变体与真值说明见 `results/mechanism/m1_m2_5seed/README.md`。
+**用于**：Methodology / Mechanism 节（3 幅 1-to-1 机理图）与 Table II。这两个解析探针**不属于基准**，
+不进入主精度对比表；详见 `mechanism_study/README.md`。
 
 ---
 

@@ -1,0 +1,20 @@
+# name: bgr24_band
+# spice_dir: sp_data
+# active_sp: bgr24_band.sp
+# param_order: vth0 u0 voff
+# std: 0.05
+# measure: vref_err_mv
+# objective: max
+# source: FreePDK45 BSIM4 8-MOS CMOS voltage reference two-sided regulation tolerance (24D)
+
+# --- pmos_freepdk45 ---
+M0: vth0=1 u0=1 voff=1
+M1: vth0=1 u0=1 voff=1
+M2: vth0=1 u0=1 voff=1
+M3: vth0=1 u0=1 voff=1
+
+# --- nmos_freepdk45 ---
+M4: vth0=1 u0=1 voff=1
+M5: vth0=1 u0=1 voff=1
+M6: vth0=1 u0=1 voff=1
+M7: vth0=1 u0=1 voff=1

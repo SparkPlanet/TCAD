@@ -1,0 +1,52 @@
+{
+  "cases": {
+    "sram18": {
+      "circuit": "repo:benchmarks/cases/sram18/circuit.txt",
+      "train": "repo:results/main/sram18/train.sdat",
+      "train_spice": 1024,
+      "ckpt": "repo:results/main/sram18/v16.pth",
+      "threshold": 0.173115,
+      "direction": "gt"
+    },
+    "sram243": {
+      "circuit": "repo:benchmarks/cases/sram243/circuit.txt",
+      "train": "repo:results/main/sram243/train.sdat",
+      "train_spice": 2048,
+      "ckpt": "repo:results/main/sram243/v16.pth",
+      "threshold": 1.085224e-05,
+      "direction": "gt"
+    },
+    "sram1203": {
+      "circuit": "repo:benchmarks/cases/sram1203/circuit.txt",
+      "train": "repo:results/main/sram1203/train.sdat",
+      "train_spice": 2048,
+      "ckpt": "repo:results/main/sram1203/v16.pth",
+      "threshold": 0.0001171,
+      "direction": "gt"
+    },
+    "ota5_joint3m": {
+      "circuit": "repo:benchmarks/cases/ota5_joint3m/circuit.txt",
+      "train": "repo:results/main/ota5_joint3m/train.sdat",
+      "train_spice": 1024,
+      "ckpt": "repo:results/main/ota5_joint3m/v16.pth",
+      "threshold": 1.0,
+      "direction": "gt"
+    },
+    "strongarm30": {
+      "circuit": "repo:benchmarks/cases/strongarm30/circuit.txt",
+      "train": "repo:results/main/strongarm30/train.sdat",
+      "train_spice": 1024,
+      "ckpt": "repo:results/main/strongarm30/v16.pth",
+      "threshold": -0.93036,
+      "direction": "lt"
+    },
+    "ring7_band": {
+      "circuit": "repo:benchmarks/cases/ring7_band/circuit.txt",
+      "train": "repo:results/main/ring7_band/train.sdat",
+      "train_spice": 1024,
+      "ckpt": "repo:results/main/ring7_band/v16.pth",
+      "threshold": 28.75,
+      "direction": "gt"
+    }
+  }
+}

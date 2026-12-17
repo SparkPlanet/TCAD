@@ -1,0 +1,12 @@
+{
+  "case": "strongarm30",
+  "method": "acs",
+  "seed": 46,
+  "status": "converged",
+  "pf": 0.0007734054125974,
+  "mc_pf": 0.00073,
+  "rel_err_pct": 5.95,
+  "fom": 0.099,
+  "spice_calls": 20023,
+  "wall_s": 601.24
+}

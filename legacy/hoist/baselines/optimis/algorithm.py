@@ -73,6 +73,9 @@ class OptimisConfig:
     center_scale: float = 1.0
     center_weighting: str = "uniform"
     center_weight_power: float | None = None
+    center_shrink: float = 1.0
+    flow_prior_beta: float = 0.0
+    flow_refit_every: int = 0
     is_batch: int = 512
     min_rounds: int = 5
     max_rounds: int | None = None
@@ -117,6 +120,12 @@ class OptimisConfig:
             raise ValueError("directional_max_samples must be positive when specified")
         if self.flow_lr <= 0.0:
             raise ValueError("flow_lr must be positive")
+        if not 0.0 < self.center_shrink <= 1.0:
+            raise ValueError("center_shrink must be in (0, 1]")
+        if self.flow_prior_beta < 0.0:
+            raise ValueError("flow_prior_beta must be non-negative")
+        if self.flow_refit_every < 0:
+            raise ValueError("flow_refit_every must be non-negative")
         if self.flow_weight_decay < 0.0:
             raise ValueError("flow_weight_decay must be non-negative")
         if self.flow_scale_clip <= 0.0:
@@ -985,15 +994,29 @@ def _train_flow(
         weight_decay=config.flow_weight_decay,
     )
     data = torch.from_numpy(train_data.astype(np.float32)).to(device)
+    if config.flow_prior_beta > 0.0:
+        lp_np = standard_normal_logpdf(failures.astype(np.float64))
+        lw = config.flow_prior_beta * (lp_np - lp_np.max())
+        sw = np.exp(np.clip(lw, -60.0, 0.0))
+        sw = sw / max(float(sw.sum()), 1e-30) * len(sw)
+        sample_weights = torch.from_numpy(sw.astype(np.float32)).to(device)
+    else:
+        sample_weights = None
     generator = torch.Generator(device=device).manual_seed(seed)
     final_loss = float("nan")
     for _ in range(config.flow_epochs):
         order = torch.randperm(data.size(0), generator=generator, device=device)
         for start in range(0, data.size(0), config.flow_batch_size):
-            batch = data[order[start : start + config.flow_batch_size]]
+            idx = order[start : start + config.flow_batch_size]
+            batch = data[idx]
             if config.flow_jitter > 0.0:
                 batch = batch + torch.randn_like(batch) * config.flow_jitter
-            loss = -flow.log_prob(batch).mean()
+            lp_batch = flow.log_prob(batch)
+            if sample_weights is not None:
+                bw = sample_weights[idx]
+                loss = -(bw * lp_batch).sum() / bw.sum().clamp_min(1e-12)
+            else:
+                loss = -lp_batch.mean()
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(flow.parameters(), 5.0)
@@ -1310,11 +1333,14 @@ def run_with_oracle(
     flows, final_losses = _train_flow_ensemble(failures, seed + 101, config)
     final_loss = float(np.mean(final_losses)) if final_losses else float("nan")
     device = _resolve_device(config.device)
+    proposal_centers = failures * config.center_shrink
     center_log_weights = _center_log_weights(
-        failures,
+        proposal_centers,
         config.center_weighting,
         config.center_weight_power,
     )
+    failure_pool = failures.copy()
+    refit_count = 0
     shell_edges = _onion_edges(config) if config.shell_ratio > 0.0 else None
     round_estimates: list[float] = []
     cumulative_estimates: list[float] = []
@@ -1336,7 +1362,7 @@ def run_with_oracle(
         count = min(config.is_batch, oracle.remaining)
         samples = _sample_proposal(
             flows,
-            failures,
+            proposal_centers,
             rng,
             count,
             dimension,
@@ -1363,7 +1389,7 @@ def run_with_oracle(
         log_center_q = (
             _center_mixture_log_prob(
                 valid_z,
-                failures,
+                proposal_centers,
                 config.center_scale,
                 center_log_weights=center_log_weights,
                 batch_size=max(256, min(4096, len(valid_z))),
@@ -1456,6 +1482,28 @@ def run_with_oracle(
             max_weight=max_weight,
             round_ess=round_ess,
         )
+        if (
+            config.flow_refit_every > 0
+            and refit_count < 3
+            and rounds % config.flow_refit_every == 0
+            and len(valid_z[failed]) > 0
+        ):
+            failure_pool = np.vstack([failure_pool, valid_z[failed]])
+            if len(failure_pool) > 512:
+                norms = np.linalg.norm(failure_pool, axis=1)
+                keep = np.argsort(norms)[:512]
+                failure_pool = failure_pool[keep]
+            refit_count += 1
+            flows, final_losses = _train_flow_ensemble(
+                failure_pool, seed + 101 + 97 * refit_count, config
+            )
+            final_loss = float(np.mean(final_losses)) if final_losses else final_loss
+            proposal_centers = failure_pool * config.center_shrink
+            center_log_weights = _center_log_weights(
+                proposal_centers,
+                config.center_weighting,
+                config.center_weight_power,
+            )
         if rounds >= config.min_rounds and fom <= config.fom_target:
             termination = "converged"
             break

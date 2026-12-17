@@ -1,0 +1,12 @@
+{
+  "case": "ring7_band",
+  "method": "optimis",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 2.972766484663e-06,
+  "mc_pf": 0.00019,
+  "rel_err_pct": -98.44,
+  "fom": 0.3218,
+  "spice_calls": 25000,
+  "wall_s": 2680.12
+}

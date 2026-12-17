@@ -1,0 +1,14 @@
+{
+  "case": "bgr24_band",
+  "method": "optimis",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 0.000180884811728,
+  "se": 0.000104928605215,
+  "fom": 0.5800852167334631,
+  "mc_pf": 0.00022,
+  "rel_err_pct": -17.779631032727274,
+  "spice_calls": 40000,
+  "invalid": 0,
+  "passed": false
+}

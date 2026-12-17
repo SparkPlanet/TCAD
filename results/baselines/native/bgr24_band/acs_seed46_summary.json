@@ -1,0 +1,13 @@
+{
+  "case": "bgr24_band",
+  "method": "acs",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 0.0001146301868841,
+  "mc_pf": 0.00022,
+  "rel_err_pct": -47.9,
+  "fom": 0.1893,
+  "spice_calls": 40000,
+  "wall_s": 55.01,
+  "log_path": "results/baselines/native/bgr24_band/acs_seed46.log"
+}

@@ -1,0 +1,55 @@
+% =============================================================
+% Clean IEEE TCAD journal settings aligned with HOIST style
+% =============================================================
+
+% -------------------- Basic packages --------------------
+\usepackage[hyphens]{url}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsthm,amsfonts,bm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{threeparttable}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+% -------------------- TikZ --------------------
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,fit,arrows.meta,shapes.geometric,backgrounds}
+
+% -------------------- Algorithms --------------------
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\algrenewcommand\textproc{\texttt}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+
+% -------------------- Captions and references --------------------
+\usepackage[capitalise,nameinlink,noabbrev]{cleveref}
+\Crefname{figure}{Fig.}{Figs.}
+\Crefname{table}{Table}{Tables}
+\Crefname{algorithm}{Algorithm}{Algorithms}
+\Crefname{equation}{Eq.}{Eqs.}
+
+% -------------------- Compact lists --------------------
+\setlist[itemize]{leftmargin=*,topsep=2pt,itemsep=1pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=*,topsep=2pt,itemsep=1pt,parsep=0pt}
+
+% -------------------- Local macros (aligned with HOIST) --------------------
+\newcommand{\method}{\textsc{HOIST-BCDIS}}
+\newcommand{\hoist}{\textsc{HOIST}}
+\newcommand{\mc}{MC}
+\newcommand{\spice}{SPICE}
+\newcommand{\etal}{\textit{et al.}}
+\newcommand{\ie}{i.e.,\ }
+\newcommand{\eg}{e.g.,\ }
+\DeclareRobustCommand{\TBD}[1]{\textcolor{blue!75!black}{\texttt{[#1]}}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Ind}{\mathbb{I}}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\minisection}[1]{\vspace{0.03in}\noindent\textbf{#1}.}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}

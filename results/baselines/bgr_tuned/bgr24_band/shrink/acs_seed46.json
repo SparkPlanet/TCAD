@@ -1,0 +1,14 @@
+{
+  "case": "bgr24_band",
+  "method": "acs",
+  "seed": 46,
+  "status": "converged",
+  "pf": 0.0002674807408555,
+  "se": 2.607672004424e-05,
+  "fom": 0.09749008456027311,
+  "mc_pf": 0.00022,
+  "rel_err_pct": 21.582154934318186,
+  "spice_calls": 13328,
+  "invalid": 0,
+  "passed": true
+}

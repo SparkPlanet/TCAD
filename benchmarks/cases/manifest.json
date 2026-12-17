@@ -20,10 +20,10 @@
       "descriptor": "benchmarks/cases/sram18/circuit.txt",
       "spice_dir": "benchmarks/cases/sram18/sp_data",
       "mc_reference": {
-        "n": 1000000,
-        "pf": 5.8e-05,
-        "se": 7.616e-06,
-        "source": "HOIST Table 1"
+        "n": 5000000,
+        "pf": 5.76e-05,
+        "se": 3.394e-06,
+        "source": "this work (5M real SPICE MC)"
       },
       "note": "6T SRAM cell read-disturb, 18D (6 MOS x vth0/u0/voff)"
     },
@@ -39,16 +39,16 @@
       "threshold": 1.085224e-05,
       "direction": "gt",
       "max_modes": 2,
-      "train_spice": 2048,
+      "train_spice": 1024,
       "mc_chunk": 32,
       "circuit_dir": "benchmarks/cases/sram243",
       "descriptor": "benchmarks/cases/sram243/circuit.txt",
       "spice_dir": "benchmarks/cases/sram243/sp_data",
       "mc_reference": {
-        "n": 1280000,
-        "pf": 6.18e-05,
-        "se": 6.948e-06,
-        "source": "HOIST Table 1"
+        "n": 5000000,
+        "pf": 5.95e-05,
+        "se": 3.45e-06,
+        "source": "this work (5M real SPICE MC)"
       },
       "note": "medium 6T SRAM array read-disturb, 243D (81 MOS)"
     },
@@ -70,10 +70,10 @@
       "descriptor": "benchmarks/cases/sram1203/circuit.txt",
       "spice_dir": "benchmarks/cases/sram1203/sp_data",
       "mc_reference": {
-        "n": 1680000,
-        "pf": 5.238e-05,
-        "se": 5.584e-06,
-        "source": "HOIST Table 1"
+        "n": 5000000,
+        "pf": 5.27e-05,
+        "se": 3.246e-06,
+        "source": "this work (5M real SPICE MC)"
       },
       "note": "1x1 6T SRAM read-disturb, 1203D (401 MOS)"
     },
@@ -95,10 +95,10 @@
       "descriptor": "benchmarks/cases/ota5_joint3m/circuit.txt",
       "spice_dir": "benchmarks/cases/ota5_joint3m/sp_data",
       "mc_reference": {
-        "n": 500000,
-        "pf": 0.00015,
-        "se": 1.73e-05,
-        "source": "this work (real SPICE MC)"
+        "n": 2000000,
+        "pf": 0.000164,
+        "se": 9.05e-06,
+        "source": "this work (2M real SPICE MC)"
       },
       "note": "5T-OTA joint AC-gain + quiescent power, 15D, 3 modes"
     },
@@ -120,12 +120,37 @@
       "descriptor": "benchmarks/cases/strongarm30/circuit.txt",
       "spice_dir": "benchmarks/cases/strongarm30/sp_data",
       "mc_reference": {
-        "n": 100000,
-        "pf": 0.00073,
-        "se": 8.54e-05,
-        "source": "this work (real SPICE MC)"
+        "n": 400000,
+        "pf": 0.0007825,
+        "se": 4.42e-05,
+        "source": "this work (400k real SPICE MC)"
       },
       "note": "StrongARM dynamic latch comparator, 30D, strongly nonlinear"
+    },
+    "bgr24_band": {
+      "family": "reference",
+      "dimension": 24,
+      "n_devices": 8,
+      "params": [
+        "u0",
+        "voff",
+        "vth0"
+      ],
+      "threshold": 350.0,
+      "direction": "gt",
+      "max_modes": 4,
+      "train_spice": 1024,
+      "mc_chunk": 500,
+      "circuit_dir": "benchmarks/cases/bgr24_band",
+      "descriptor": "benchmarks/cases/bgr24_band/circuit.txt",
+      "spice_dir": "benchmarks/cases/bgr24_band/sp_data",
+      "mc_reference": {
+        "n": 1000000,
+        "pf": 0.000295,
+        "se": 1.717e-05,
+        "source": "this work (1M real SPICE MC)"
+      },
+      "note": "8-MOS CMOS voltage reference two-sided tolerance band, 24D, 2 opposing modes"
     },
     "ring7_band": {
       "family": "analog/clock",

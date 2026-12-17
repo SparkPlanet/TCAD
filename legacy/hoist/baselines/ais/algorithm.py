@@ -57,8 +57,12 @@ class AisConfig:
     fom_target: float = 0.05
     initial_cache_in: str | None = None
     initial_cache_out: str | None = None
+    systematic_beta: float | None = None
+    center_shrink: float = 1.0
 
     def validate(self) -> None:
+        if not 0.0 < self.center_shrink <= 1.0:
+            raise ValueError("center_shrink must be in (0, 1]")
         positive = {
             "initial_failures": self.initial_failures,
             "pilot_batch": self.pilot_batch,
@@ -83,6 +87,8 @@ class AisConfig:
             raise ValueError("nominal_ratio must be in (0, 1)")
         if not 0.0 <= self.anchor_ratio <= 1.0:
             raise ValueError("anchor_ratio must be in [0, 1]")
+        if self.systematic_beta is not None and not 0 < self.systematic_beta <= 1:
+            raise ValueError("systematic_beta must be in (0, 1]")
         if self.fom_target < 0:
             raise ValueError("fom_target must be non-negative")
         if self.max_rounds is not None and self.max_rounds <= 0:
@@ -173,6 +179,14 @@ def _resample_by_importance(
     weight = log_f[failed] - log_g[failed]
     order = np.argsort(weight)[::-1]
     return failed_z[order[:retain]]
+
+
+def _systematic_indices(log_weights, beta, count, rng):
+    weights = np.exp(beta * (log_weights - log_weights.max()))
+    cdf = np.cumsum(weights)
+    cdf /= cdf[-1]
+    positions = (np.arange(count) + rng.random()) / count
+    return np.searchsorted(cdf, positions, side="right")
 
 
 def _project_anchor(
@@ -331,6 +345,9 @@ def run_with_oracle(
 
     accounting_offset = initial_samples if config.initial_cache_in else 0
     centers = list(discovered)
+    # The pilot seeds the first mixture. Only IS failures have a recorded p/q.
+    history = np.empty((0, dimension))
+    history_log_weights = np.empty(0)
     anchor = _select_anchor(
         oracle,
         np.asarray(centers, dtype=np.float64),
@@ -378,6 +395,8 @@ def run_with_oracle(
             config.is_batch,
             oracle.remaining,
         )
+        # Shrink only the proposal means. Keep the true failure samples for adaptation.
+        proposal_centers *= config.center_shrink
         samples = sample_isotropic_mixture(
             rng, count, proposal_centers, proposal_scale, proposal_weights
         )
@@ -428,38 +447,27 @@ def run_with_oracle(
         round_max_weights.append(max_weight)
         round_ess_values.append(round_ess)
 
-        # Merge old + new failures, keep top retained_centers by importance weight
-        merged_z = np.vstack([current, valid_z])
-        merged_log_f = np.concatenate(
-            [standard_normal_logpdf(current), log_f]
-        )
-        merged_log_g = np.concatenate(
-            [
-                isotropic_mixture_logpdf(
-                    current,
-                    proposal_centers,
-                    proposal_scale,
-                    proposal_weights,
-                ),
-                log_g,
-            ]
-        )
-        merged_failed = np.concatenate(
-            [failure_mask(np.zeros(len(current)), threshold, objective), failed]
-            if len(current)
-            else [failed]
-        )
-        if len(current):
-            # Existing centers are already failures by construction
-            merged_failed[: len(current)] = True
-
-        centers = _resample_by_importance(
-            merged_log_f,
-            merged_log_g,
-            merged_failed,
-            merged_z,
-            config.retained_centers,
-        )
+        if config.systematic_beta is None:
+            old_log_g = isotropic_mixture_logpdf(
+                current, proposal_centers, proposal_scale, proposal_weights
+            )
+            centers = _resample_by_importance(
+                np.concatenate([standard_normal_logpdf(current), log_f]),
+                np.concatenate([old_log_g, log_g]),
+                np.concatenate([np.ones(len(current), dtype=bool), failed]),
+                np.vstack([current, valid_z]),
+                config.retained_centers,
+            )
+        elif failed.any():
+            candidates = np.vstack([history, valid_z[failed]])
+            scores = np.concatenate([history_log_weights, log_f[failed] - log_g[failed]])
+            selected = _systematic_indices(scores, config.systematic_beta,
+                                           config.retained_centers, rng)
+            centers = candidates[selected]
+            # Multiplicity applies only to the next proposal, never to past observations.
+            unique = np.unique(selected)
+            history = candidates[unique]
+            history_log_weights = scores[unique]
         rounds += 1
         _append_progress_row(
             progress_log,
@@ -535,6 +543,8 @@ def run(
     progress_log: str | Path | None = None,
     initial_cache_in: str | None = None,
     initial_cache_out: str | None = None,
+    systematic_beta: float | None = None,
+    center_shrink: float = 1.0,
 ) -> tuple[YieldEstimate, AisTrace]:
     started = time.time()
     effective_budget = spice_budget
@@ -556,6 +566,7 @@ def run(
         initial_method=initial_method,
         proposal_variance=proposal_scale**2,
         nominal_ratio=nominal_ratio,
+        center_shrink=center_shrink,
         anchor_ratio=anchor_ratio,
         is_batch=is_batch,
         samples_per_center=samples_per_center,
@@ -566,6 +577,7 @@ def run(
         fom_target=fom_target,
         initial_cache_in=initial_cache_in,
         initial_cache_out=initial_cache_out,
+        systematic_beta=systematic_beta,
     )
     trace = run_with_oracle(
         oracle,
@@ -597,8 +609,10 @@ def run(
             "is_failures": trace.importance_failures,
             "fom": trace.foms[-1] if trace.foms else float("inf"),
             "proposal_scale": proposal_scale,
+            "center_shrink": center_shrink,
             "nominal_ratio": nominal_ratio,
             "anchor_ratio": anchor_ratio,
+            "systematic_beta": systematic_beta,
             "initial_bound": initial_bound,
             "threshold": threshold,
             "objective": objective,

@@ -1,0 +1,13 @@
+{
+  "case": "bgr24_band",
+  "method": "lrta",
+  "seed": 46,
+  "status": "converged",
+  "pf": 0.000246,
+  "mc_pf": 0.00022,
+  "rel_err_pct": 11.82,
+  "fom": 0.0637,
+  "spice_calls": 1921,
+  "wall_s": 36.2,
+  "log_path": "results/baselines/native/bgr24_band/lrta_seed46.log"
+}

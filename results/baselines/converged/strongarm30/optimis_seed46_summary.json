@@ -1,0 +1,12 @@
+{
+  "case": "strongarm30",
+  "method": "optimis",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 8.183175783237e-05,
+  "mc_pf": 0.00073,
+  "rel_err_pct": -88.79,
+  "fom": 0.4109,
+  "spice_calls": 25000,
+  "wall_s": 841.87
+}

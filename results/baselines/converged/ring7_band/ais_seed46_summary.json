@@ -1,0 +1,12 @@
+{
+  "case": "ring7_band",
+  "method": "ais",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 7.528483763117e-05,
+  "mc_pf": 0.00019,
+  "rel_err_pct": -60.38,
+  "fom": 0.1636,
+  "spice_calls": 45000,
+  "wall_s": 4477.94
+}

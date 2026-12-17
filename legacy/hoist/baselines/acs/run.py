@@ -43,6 +43,8 @@ def main() -> None:
         help="standard deviation multiplier for initial Gaussian exploration",
     )
     parser.add_argument("--proposal-scale", type=float, default=1.0)
+    parser.add_argument("--center-shrink", type=float, default=1.0,
+                        help="Multiply proposal means by this factor in (0, 1].")
     parser.add_argument("--nominal-ratio", type=float, default=0.1)
     parser.add_argument(
         "--center-ratio",
@@ -52,6 +54,10 @@ def main() -> None:
     )
     parser.add_argument("--is-batch", type=int, default=100)
     parser.add_argument("--max-centers", type=int, default=512)
+    parser.add_argument("--density-beta", type=float, default=1.0,
+                        help="Exponent on nominal density for center probabilities.")
+    parser.add_argument("--max-center-cosine", type=float, default=None,
+                        help="Discard near-parallel centers above this cosine similarity.")
     parser.add_argument("--fom-window", type=int, default=10)
     parser.add_argument("--progress-log", default=None)
     parser.add_argument("--initial-cache-in", default=None)
@@ -79,10 +85,13 @@ def main() -> None:
         initial_samples=args.initial_samples,
         initial_method=args.initial_method,
         proposal_scale=args.proposal_scale,
+        center_shrink=args.center_shrink,
         nominal_ratio=args.nominal_ratio,
         center_ratio=args.center_ratio,
         is_batch=args.is_batch,
         max_centers=args.max_centers,
+        density_beta=args.density_beta,
+        max_center_cosine=args.max_center_cosine,
         fom_window=args.fom_window,
         min_rounds=args.min_rounds,
         fom_target=args.fom_target,

@@ -11,7 +11,7 @@
     "sram243": {
       "circuit": "repo:benchmarks/cases/sram243/circuit.txt",
       "train": "repo:results/main/sram243/train.sdat",
-      "train_spice": 2048,
+      "train_spice": 1024,
       "ckpt": "repo:results/main/sram243/v16.pth",
       "threshold": 1.085224e-05,
       "direction": "gt"
@@ -39,6 +39,14 @@
       "ckpt": "repo:results/main/strongarm30/v16.pth",
       "threshold": -0.93036,
       "direction": "lt"
+    },
+    "bgr24_band": {
+      "circuit": "repo:benchmarks/cases/bgr24_band/circuit.txt",
+      "train": "repo:results/main/bgr24_band/train.sdat",
+      "train_spice": 1024,
+      "ckpt": "repo:results/main/bgr24_band/v16.pth",
+      "threshold": 350.0,
+      "direction": "gt"
     },
     "ring7_band": {
       "circuit": "repo:benchmarks/cases/ring7_band/circuit.txt",

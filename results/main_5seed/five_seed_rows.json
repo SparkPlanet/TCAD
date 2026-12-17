@@ -1,19 +1,77 @@
 [
   {
-    "case": "ota5_joint3m",
+    "case": "strongarm30",
     "variant": "full",
     "seed": 42,
     "status": "fom_reached",
-    "m_init": 2,
-    "m_final": 3,
-    "new_spice": 648,
-    "total_spice": 1672,
-    "pf": 0.00015487816819357788,
+    "m_init": 3,
+    "m_final": 1,
+    "new_spice": 1216,
+    "total_spice": 2240,
+    "pf": 0.0007190165309967075,
     "per_mode_pf": [
-      8.37664636925641e-05,
-      4.842717519325737e-05,
-      2.268452930775639e-05
+      0.0007190165309967075
     ],
-    "fom": 0.02105337949275409
+    "fom": 0.08691577718734125
+  },
+  {
+    "case": "strongarm30",
+    "variant": "full",
+    "seed": 43,
+    "status": "fom_reached",
+    "m_init": 3,
+    "m_final": 1,
+    "new_spice": 824,
+    "total_spice": 1848,
+    "pf": 0.0007767202773236437,
+    "per_mode_pf": [
+      0.0007767202773236437
+    ],
+    "fom": 0.07636613444584861
+  },
+  {
+    "case": "strongarm30",
+    "variant": "full",
+    "seed": 44,
+    "status": "fom_reached",
+    "m_init": 2,
+    "m_final": 1,
+    "new_spice": 716,
+    "total_spice": 1740,
+    "pf": 0.0007496226886579875,
+    "per_mode_pf": [
+      0.0007496226886579875
+    ],
+    "fom": 0.08847600956629043
+  },
+  {
+    "case": "strongarm30",
+    "variant": "full",
+    "seed": 45,
+    "status": "fom_reached",
+    "m_init": 3,
+    "m_final": 1,
+    "new_spice": 952,
+    "total_spice": 1976,
+    "pf": 0.0007105624797984016,
+    "per_mode_pf": [
+      0.0007105624797984016
+    ],
+    "fom": 0.08828138202608413
+  },
+  {
+    "case": "strongarm30",
+    "variant": "full",
+    "seed": 46,
+    "status": "fom_reached",
+    "m_init": 3,
+    "m_final": 1,
+    "new_spice": 752,
+    "total_spice": 1776,
+    "pf": 0.0007694088209237841,
+    "per_mode_pf": [
+      0.0007694088209237841
+    ],
+    "fom": 0.08276284381395606
   }
 ]

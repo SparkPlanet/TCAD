@@ -1,0 +1,16 @@
+{
+  "case": "bgr24_band",
+  "dim": 24,
+  "threshold": 350.0,
+  "direction": "gt",
+  "seed": 2026,
+  "n_samples": 1000000,
+  "n_target": 1000000,
+  "n_hits": 295,
+  "pf": 0.000295,
+  "se": 1.7173030454756667e-05,
+  "fom": 0.0582,
+  "wall_s": 1271.45,
+  "sims_per_s": 786.5,
+  "status": "done"
+}

@@ -43,6 +43,8 @@ def main() -> None:
         help="standard deviation multiplier for initial Gaussian exploration",
     )
     parser.add_argument("--proposal-scale", type=float, default=1.0)
+    parser.add_argument("--center-shrink", type=float, default=1.0,
+                        help="Multiply proposal means by this factor in (0, 1].")
     parser.add_argument("--nominal-ratio", type=float, default=0.1)
     parser.add_argument(
         "--anchor-ratio",
@@ -56,6 +58,8 @@ def main() -> None:
     parser.add_argument("--is-batch", type=int, default=512)
     parser.add_argument("--samples-per-center", type=int, default=1)
     parser.add_argument("--retained-centers", type=int, default=150)
+    parser.add_argument("--systematic-beta", type=float, default=None,
+                        help="Systematically resample IS failure centers with weights (p/q)^beta.")
     parser.add_argument("--min-rounds", type=int, default=35)
     parser.add_argument("--max-rounds", type=int, default=None)
     parser.add_argument("--fom-window", type=int, default=11)
@@ -87,11 +91,13 @@ def main() -> None:
         initial_samples=args.initial_samples,
         initial_method=args.initial_method,
         proposal_scale=args.proposal_scale,
+        center_shrink=args.center_shrink,
         nominal_ratio=args.nominal_ratio,
         anchor_ratio=args.anchor_ratio,
         is_batch=args.is_batch,
         samples_per_center=args.samples_per_center,
         retained_centers=args.retained_centers,
+        systematic_beta=args.systematic_beta,
         min_rounds=args.min_rounds,
         fom_window=args.fom_window,
         fom_target=args.fom_target,

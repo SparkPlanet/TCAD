@@ -1,0 +1,12 @@
+{
+  "case": "ring7_band",
+  "method": "mnis",
+  "seed": 46,
+  "status": "converged",
+  "pf": 0.0001287533265022,
+  "mc_pf": 0.00019,
+  "rel_err_pct": -32.24,
+  "fom": 0.0974,
+  "spice_calls": 9682,
+  "wall_s": 1452.1
+}

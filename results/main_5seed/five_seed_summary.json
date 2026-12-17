@@ -1,15 +1,15 @@
 [
   {
-    "case": "ota5_joint3m",
+    "case": "strongarm30",
     "variant": "full",
-    "n_seeds": 1,
-    "pf_mean": 0.00015487816819357788,
-    "pf_std": 0.0,
-    "rel_err_pct": 3.2521121290519317,
-    "fom_mean": 0.02105337949275409,
-    "spice_mean": 648,
-    "n_converged": 1,
-    "mc_pf": 0.00015,
-    "mc_n": 500000
+    "n_seeds": 5,
+    "pf_mean": 0.0007450661595401049,
+    "pf_std": 2.9514392067530957e-05,
+    "rel_err_pct": -4.783877375066462,
+    "fom_mean": 0.08456042940790409,
+    "spice_mean": 892,
+    "n_converged": 5,
+    "mc_pf": 0.0007825,
+    "mc_n": 400000
   }
 ]

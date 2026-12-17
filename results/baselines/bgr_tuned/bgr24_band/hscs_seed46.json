@@ -1,0 +1,14 @@
+{
+  "case": "bgr24_band",
+  "method": "hscs",
+  "seed": 46,
+  "status": "converged",
+  "pf": 0.0002817833277495,
+  "se": 2.551316421972e-05,
+  "fom": 0.09054178053571843,
+  "mc_pf": 0.00022,
+  "rel_err_pct": 28.08333079522727,
+  "spice_calls": 6428,
+  "invalid": 0,
+  "passed": true
+}

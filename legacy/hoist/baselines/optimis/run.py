@@ -185,6 +185,9 @@ def main() -> None:
             "0 is uniform, 1 is nominal weighting."
         ),
     )
+    parser.add_argument("--center-shrink", type=float, default=1.0)
+    parser.add_argument("--flow-prior-beta", type=float, default=0.0)
+    parser.add_argument("--flow-refit-every", type=int, default=0)
     parser.add_argument("--is-batch", type=int, default=512)
     parser.add_argument("--min-rounds", type=int, default=5)
     parser.add_argument("--max-rounds", type=int, default=None)
@@ -238,6 +241,9 @@ def main() -> None:
         center_scale=args.center_scale,
         center_weighting=args.center_weighting,
         center_weight_power=args.center_weight_power,
+        center_shrink=args.center_shrink,
+        flow_prior_beta=args.flow_prior_beta,
+        flow_refit_every=args.flow_refit_every,
         is_batch=args.is_batch,
         min_rounds=args.min_rounds,
         max_rounds=args.max_rounds,

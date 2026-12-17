@@ -1190,9 +1190,6 @@ def run_bcdis_core(
                 if gn <= 1e-12:
                     break
                 a_try = g_full / gn
-                if other_axes is not None and len(other_axes) > 0:
-                    if float(np.max(other_axes @ a_try)) >= 0.70:
-                        break
                 ang_try = math.degrees(math.acos(float(np.clip(np.dot(a_cur, a_try), -1.0, 1.0))))
                 if ang_try < 1.5:
                     break
@@ -1204,13 +1201,33 @@ def run_bcdis_core(
                 timer.add("spice_anchor_s", time.perf_counter() - t_r0)
                 phys_x_chunks.append(rx_try)
                 phys_y_chunks.append(ry_try)
-                if c0_try < c0_cur - 0.03:
+                if c0_try < c0_cur - 0.02:
                     a_cur = a_try
                     c0_cur = float(c0_try)
                     mpp_iters += 1
                     mpp_total_rot_deg += float(ang_try)
                 else:
-                    break
+                    # Standard iHL-RF half-step damping fallback on curved surfaces
+                    a_half = a_cur + a_try
+                    hn = float(np.linalg.norm(a_half))
+                    if hn <= 1e-12:
+                        break
+                    a_half = a_half / hn
+                    ang_half = math.degrees(math.acos(float(np.clip(np.dot(a_cur, a_half), -1.0, 1.0))))
+                    t_rh = time.perf_counter()
+                    c0_half, rx_h, ry_h = ray_bracket_physical_boundary(
+                        a_half, max(1.0, c0_cur - 2.0), spec, spice_pool
+                    )
+                    timer.add("spice_anchor_s", time.perf_counter() - t_rh)
+                    phys_x_chunks.append(rx_h)
+                    phys_y_chunks.append(ry_h)
+                    if c0_half < c0_cur - 0.02:
+                        a_cur = a_half
+                        c0_cur = float(c0_half)
+                        mpp_iters += 1
+                        mpp_total_rot_deg += float(ang_half)
+                    else:
+                        break
 
             # Re-anchor clean physical crossings around the converged MPP axis a_cur
             if mpp_iters > 0:
@@ -1296,6 +1313,25 @@ def run_bcdis_core(
             mode_phys_x = [mode_phys_x[m] for m in keep_ids]
             mode_phys_hit = [mode_phys_hit[m] for m in keep_ids]
             anchor_summary_modes = [anchor_summary_modes[m] for m in keep_ids]
+            for new_i, inf in enumerate(anchor_summary_modes):
+                inf["mode"] = new_i
+
+    # Merge any calibrated modes that converged to the same physical MPP axis (cos > 0.85)
+    if geom.num_modes > 1:
+        order_m = sorted(range(geom.num_modes), key=lambda m: float(geom.offsets[m]))
+        dedup_ids: List[int] = []
+        for m in order_m:
+            if not dedup_ids or all(float(np.dot(geom.axes[m], geom.axes[k])) <= 0.85 for k in dedup_ids):
+                dedup_ids.append(m)
+        if len(dedup_ids) < geom.num_modes:
+            geom.axes = geom.axes[dedup_ids]
+            geom.offsets = geom.offsets[dedup_ids]
+            heads = [heads[m] for m in dedup_ids]
+            proposals = [proposals[m] for m in dedup_ids]
+            mode_cross_x = [mode_cross_x[m] for m in dedup_ids]
+            mode_phys_x = [mode_phys_x[m] for m in dedup_ids]
+            mode_phys_hit = [mode_phys_hit[m] for m in dedup_ids]
+            anchor_summary_modes = [anchor_summary_modes[m] for m in dedup_ids]
             for new_i, inf in enumerate(anchor_summary_modes):
                 inf["mode"] = new_i
 

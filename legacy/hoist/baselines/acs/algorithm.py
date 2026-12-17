@@ -57,8 +57,13 @@ class AcsConfig:
     progress_log: str | None = None
     initial_cache_in: str | None = None
     initial_cache_out: str | None = None
+    density_beta: float = 1.0
+    max_center_cosine: float | None = None
+    center_shrink: float = 1.0
 
     def validate(self) -> None:
+        if not 0.0 < self.center_shrink <= 1.0:
+            raise ValueError("center_shrink must be in (0, 1]")
         positive = {
             "initial_failures": self.initial_failures,
             "pilot_batch": self.pilot_batch,
@@ -82,6 +87,10 @@ class AcsConfig:
             raise ValueError("nominal_ratio must be in (0, 1)")
         if not 0.0 <= self.center_ratio <= 1.0:
             raise ValueError("center_ratio must be in [0, 1]")
+        if not 0 < self.density_beta <= 1:
+            raise ValueError("density_beta must be in (0, 1]")
+        if self.max_center_cosine is not None and not 0 < self.max_center_cosine < 1:
+            raise ValueError("max_center_cosine must be in (0, 1)")
         if self.fom_target < 0:
             raise ValueError("fom_target must be non-negative")
         if self.max_rounds is not None and self.max_rounds <= 0:
@@ -104,12 +113,26 @@ class AcsTrace:
     contribution_square_sum: float
 
 
-def _density_weights(points: np.ndarray) -> np.ndarray:
-    """Normalised standard-normal density weights (OpenYield _calculate_weight)."""
-    logpdf = standard_normal_logpdf(np.asarray(points, dtype=np.float64))
+def _density_weights(points: np.ndarray, beta: float = 1.0) -> np.ndarray:
+    """Temper only the proposal component probabilities."""
+    logpdf = beta * standard_normal_logpdf(np.asarray(points, dtype=np.float64))
     weights = np.exp(logpdf - logpdf.max())
     weights /= weights.sum()
     return weights
+
+
+def _distinct_centers(points: np.ndarray, limit: int, max_cosine: float) -> list[np.ndarray]:
+    norms = np.linalg.norm(points, axis=1)
+    directions = points / np.where(norms > 0, norms, 1.0)[:, None]
+    kept = []
+    for index in np.argsort(norms, kind="stable"):
+        if kept:
+            if norms[index] == 0 or np.any(directions[kept] @ directions[index] > max_cosine):
+                continue
+        kept.append(index)
+        if len(kept) == limit:
+            break
+    return list(points[kept])
 
 
 def _fom_from_window(estimates: list[float], window: int) -> float:
@@ -321,6 +344,8 @@ def run_with_oracle(
     failures = list(discovered)
     initial_centers = np.asarray(failures, dtype=np.float64)
     anchor = _select_anchor(oracle, initial_centers, threshold, objective)
+    if config.max_center_cosine is not None:
+        failures = _distinct_centers(initial_centers, config.max_centers, config.max_center_cosine)
 
     # ---- phase 2: adaptive IS with growing GMM ----
     round_estimates: list[float] = []
@@ -349,7 +374,7 @@ def run_with_oracle(
 
         centers = np.asarray(failures, dtype=np.float64)
         if config.center_ratio > 0.0 and len(centers):
-            weights = _density_weights(centers)
+            weights = _density_weights(centers, config.density_beta)
             proposal_centers = np.vstack(
                 [np.zeros((1, dimension)), anchor[None, :], centers]
             )
@@ -367,6 +392,8 @@ def run_with_oracle(
                 dtype=np.float64,
             )
         count = min(config.is_batch, oracle.remaining)
+        # Shrink only the proposal means. Keep the true failure samples for adaptation.
+        proposal_centers *= config.center_shrink
         samples = sample_isotropic_mixture(
             rng, count, proposal_centers, proposal_scale, proposal_weights
         )
@@ -412,7 +439,10 @@ def run_with_oracle(
 
         # Add newly discovered failures to the GMM pool
         failures.extend(valid_samples[failed])
-        if len(failures) > config.max_centers:
+        if config.max_center_cosine is not None:
+            failures = _distinct_centers(np.asarray(failures), config.max_centers,
+                                         config.max_center_cosine)
+        elif len(failures) > config.max_centers:
             failure_array = np.asarray(failures, dtype=np.float64)
             order = np.argsort(np.linalg.norm(failure_array, axis=1))
             failures = list(failure_array[order[: config.max_centers]])
@@ -484,6 +514,9 @@ def run(
     progress_log: str | None = None,
     initial_cache_in: str | None = None,
     initial_cache_out: str | None = None,
+    density_beta: float = 1.0,
+    max_center_cosine: float | None = None,
+    center_shrink: float = 1.0,
 ) -> tuple[YieldEstimate, AcsTrace]:
     started = time.time()
     effective_budget = spice_budget
@@ -505,6 +538,7 @@ def run(
         initial_method=initial_method,
         proposal_variance=proposal_scale**2,
         nominal_ratio=nominal_ratio,
+        center_shrink=center_shrink,
         center_ratio=center_ratio,
         max_centers=max_centers,
         is_batch=is_batch,
@@ -515,6 +549,8 @@ def run(
         progress_log=progress_log,
         initial_cache_in=initial_cache_in,
         initial_cache_out=initial_cache_out,
+        density_beta=density_beta,
+        max_center_cosine=max_center_cosine,
     )
     trace = run_with_oracle(
         oracle, circuit.dimension, threshold, objective, seed, config
@@ -534,11 +570,14 @@ def run(
         metadata={
             "status": trace.termination,
             "failure_centers": trace.total_failure_centers,
+            "density_beta": density_beta,
+            "max_center_cosine": max_center_cosine,
             "is_rounds": len(trace.round_estimates),
             "is_samples": trace.importance_samples,
             "is_failures": trace.importance_failures,
             "fom": trace.foms[-1] if trace.foms else float("inf"),
             "proposal_scale": proposal_scale,
+            "center_shrink": center_shrink,
             "initial_bound": initial_bound,
             "threshold": threshold,
             "objective": objective,

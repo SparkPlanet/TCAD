@@ -1,0 +1,12 @@
+{
+  "case": "ota5_joint3m",
+  "method": "hscs",
+  "seed": 46,
+  "status": "converged",
+  "pf": 6.883478140743e-05,
+  "mc_pf": 0.00015,
+  "rel_err_pct": -54.11,
+  "fom": 0.0997,
+  "spice_calls": 96634,
+  "wall_s": 102.52
+}

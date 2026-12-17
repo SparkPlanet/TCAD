@@ -1,0 +1,224 @@
+\section{\method{} Methodology}
+\label{sec:method}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+    font=\scriptsize,
+    block/.style={draw=#1!75!black, fill=#1!7, rounded corners=2pt,
+        line width=0.5pt, align=center, minimum height=8.5mm,
+        minimum width=24mm, inner sep=3.0pt},
+    core/.style={draw=#1!85!black, fill=#1!12, rounded corners=2pt,
+        line width=0.65pt, align=center, minimum height=8.5mm,
+        minimum width=26mm, inner sep=3.0pt},
+    arrow/.style={-{Latex[length=1.8mm,width=1.1mm]}, line width=0.55pt,
+        draw=black!58},
+    group/.style={font=\tiny\bfseries, text=#1!70!black},
+    brace/.style={draw=#1!55, line width=0.45pt},
+    node distance=8.0mm and 9.5mm
+]
+    \definecolor{hoistblue}{RGB}{55,101,164}
+    \definecolor{hoistgreen}{RGB}{50,137,111}
+    \definecolor{hoistorange}{RGB}{204,120,48}
+    \definecolor{hoistred}{RGB}{165,45,58}
+
+    % Row 1: Frozen surrogate + Top-K Orientation + Parallel-line Calibration
+    \node[block=hoistblue] (spice0)
+        {\shortstack{Initial \spice{}\\prior labels $\mathcal{D}_0$}};
+    \node[core=hoistblue, right=of spice0] (sur)
+        {\shortstack{Frozen \hoist{}\\surrogate $\hat{y}(x)$}};
+    \node[block=hoistgreen, right=12mm of sur] (topk)
+        {\shortstack{Top-$K$ tail\\gradient clustering}};
+    \node[core=hoistgreen, right=of topk] (cal)
+        {\shortstack{Parallel-line diag.\\\& HL-RF calib.}};
+
+    % Row 2: Complement discovery -> Voronoi partition -> 1D Axial BCDIS -> Estimate
+    \node[block=hoistorange, below=13mm of cal] (comp)
+        {\shortstack{Complement-space\\mode discovery}};
+    \node[core=hoistorange, left=of comp] (vor)
+        {\shortstack{Closed-form\\Voronoi $t_{\mathrm{low}}(u)$}};
+    \node[core=hoistred, left=12mm of vor] (bcdis)
+        {\shortstack{1D Axial BCDIS\\$\Phi(-c)+$ residual}};
+    \node[block=hoistred, left=of bcdis] (est)
+        {\shortstack{Unbiased $\widehat{P}_f$\\and FOM $\le \rho^\star$}};
+
+    % Forward arrows
+    \draw[arrow] (spice0) -- (sur);
+    \draw[arrow] (sur) -- (topk);
+    \draw[arrow] (topk) -- (cal);
+    \draw[arrow] (cal) -- (comp);
+    \draw[arrow] (comp) -- (vor);
+    \draw[arrow] (vor) -- (bcdis);
+    \draw[arrow] (bcdis) -- (est);
+
+    % Closed-loop complement discovery feedback arrow
+    \draw[-{Latex[length=1.6mm,width=1.0mm]}, dashed, line width=0.5pt,
+        draw=hoistorange!80!black] (comp.north west) to[out=135,in=-45,looseness=0.7]
+        node[above, sloped, font=\tiny, text=hoistorange!80!black] {new mode axis}
+        (topk.south east);
+
+    % Stage braces
+    \draw[brace=hoistblue] ($(spice0.north west)+(0,2.2mm)$)
+        -- node[group=hoistblue, above=1.0mm] {frozen front-end (once)}
+        ($(sur.north east)+(0,2.2mm)$);
+    \draw[brace=hoistgreen] ($(topk.north west)+(0,2.2mm)$)
+        -- node[group=hoistgreen, above=1.0mm] {C2: orientation \& physical calibration}
+        ($(cal.north east)+(0,2.2mm)$);
+    \draw[brace=hoistorange] ($(vor.south west)+(0,-2.2mm)$)
+        -- node[group=hoistorange, below=1.0mm] {C3: multimodal Voronoi}
+        ($(comp.south east)+(0,-2.2mm)$);
+    \draw[brace=hoistred] ($(est.south west)+(0,-2.2mm)$)
+        -- node[group=hoistred, below=1.0mm] {C1: unbiased 1D axial IS}
+        ($(bcdis.south east)+(0,-2.2mm)$);
+\end{tikzpicture}
+\caption{Overview of \method{}. A frozen \hoist{} device-structured surrogate~\cite{hoist2026aspdac} supplies zero-\spice{} Top-$K$ gradient axes, which are physically diagnosed and HL-RF calibrated via parallel lines (C2). Complement-space closed-loop discovery uncovers stealth/opposing modes and partitions $\R^d$ via closed-form Voronoi bounds (C3), after which orthogonal 1D axial BCDIS produces a strictly unbiased $\widehat{P}_f$ with unit orthogonal likelihood ratio (C1).}
+\label{fig:overview}
+\end{figure*}
+
+\subsection{Algorithmic Overview}
+\label{sec:algo_overview}
+
+\Cref{fig:overview} and \Cref{alg:bcdis} summarize the end-to-end \method{} flow. Rather than relying on a surrogate to count failures or fitting a full-dimensional $d$-variate proposal, \method{} trains a device-structured \hoist{} \texttt{V16} surrogate $\hat{y}(x)$~\cite{hoist2026aspdac} once on $N_{\mathrm{train}}$ zero-failure prior \spice{} samples and freezes it permanently. All subsequent estimation proceeds in three tightly coupled stages:
+\begin{enumerate}
+    \item \textbf{Top-$K$ Orientation \& Physical Calibration:} Extract initial modal axes from the input gradients of frozen \hoist{} Top-$K$ candidates, verify each axis via parallel-line crossing dispersion, and physically calibrate tilted axes with HL-RF.
+    \item \textbf{Closed-Loop Complement-Space Mode Discovery:} Mask covered half-spaces and re-query Top-$K$ inside the complement region to uncover opposing and stealth failure modes.
+    \item \textbf{Orthogonal 1D Axial Boundary-Calibrated IS:} Partition $\R^d$ via closed-form Voronoi bounds and integrate each mode strictly along its 1D axis using analytic tail probability plus a zero-expectation physical residual correction.
+\end{enumerate}
+Crucially, the frozen surrogate is \emph{never} used to output probability estimates; every failure label enters strictly through physical \spice{} evaluation, guaranteeing exact statistical unbiasedness.
+
+\begin{algorithm}[t]
+\caption{\method{} Yield-Estimation Flow}
+\label{alg:bcdis}
+\begin{algorithmic}[1]
+\Require Prior labels $\mathcal{D}_0$, threshold $\tau$, direction $s$, target $\rho^\star$, \spice{} budget
+\Ensure Strictly unbiased $\widehat{P}_f$ and $\mathrm{FOM}$
+\State Train \hoist{} \texttt{V16} surrogate $\hat{y}(x)$ on $\mathcal{D}_0$ and freeze $\hat{y}$
+\State Screen $16{,}384$ Gaussian candidates via $\hat{y}$; cluster Top-$K$ gradients $\nabla_x \hat{y}(x)$ into initial axes $\{\hat{\bm{a}}_m\}$
+\State \textbf{repeat} (Complement-space closed-loop discovery)
+    \State \quad For each unverified axis $\hat{\bm{a}}_m$: bracket ray $c_0$ and probe $n_a=10$ parallel anchor lines by \spice{}
+    \State \quad \textbf{if} $\mathrm{std}(c(u)) > \tan(19^\circ)$ \textbf{then} run sketch-based HL-RF calibration to obtain $\hat{\bm{a}}_{\mathrm{cal}}$
+    \State \quad Prune hallucinated modes with zero physical failures
+    \State \quad Mask covered region $\max_m \bm{a}_m^\top x \le \gamma$ and re-query Top-$K$ gradients for new angularly distinct modes
+\State \textbf{until} no new physical failure mode is discovered
+\State Construct closed-form Voronoi lower bounds $t_{\mathrm{low}}^{(m)}(u)$ from verified axes $\{\bm{a}_1,\dots,\bm{a}_M\}$
+\Repeat
+    \State Draw antithetic orthogonal pairs $(u, -u)\sim p_\perp$ for active modes
+    \State Predict $c_m(u)$ via secant/residual head; enforce $\tilde{c}_m(u)=\max(c_m(u), t_{\mathrm{low}}^{(m)}(u))$
+    \State Evaluate $N_r=2$ physical \spice{} probes per line; compute unbiased $\hat{g}_m(u)$ via \eqref{eq:bcd_identity}
+    \State Apply zero-\spice{} outer CV and balance-heuristic MIS pooling to update $\widehat{P}_f$ and $\mathrm{FOM}$
+\Until{$\mathrm{FOM}\le \rho^\star$ for two consecutive batches or budget exhausted}
+\end{algorithmic}
+\end{algorithm}
+
+% ---------------------------------------------------------------------------
+\subsection{Contribution 1: Orthogonal 1D Axial Boundary-Calibrated IS}
+\label{sec:method_c1}
+
+\subsubsection{Orthogonal Decomposition and Dimension Decoupling}
+Given a unit failure axis $\bm{a} \in \R^d$ ($\lVert\bm{a}\rVert_2=1$), any parameter vector $x \sim \mathcal{N}(0, I_d)$ decomposes uniquely into two independent components: an axial scalar $t = \bm{a}^\top x \sim \mathcal{N}(0, 1)$ and an orthogonal vector $u = (I - \bm{a}\bm{a}^\top)x \sim p_\perp(u) = \mathcal{N}(0, I - \bm{a}\bm{a}^\top)$, such that $x = u + t\bm{a}$. By Fubini's theorem, \eqref{eq:pf_def} rewrites as $P_f = \E_{u \sim p_\perp}[P_f(u)]$, where $P_f(u) = \int_{-\infty}^{+\infty} \Ind_F(u + t\bm{a})\,\varphi(t)\,dt$ and $\varphi(t)$ is the 1D standard normal PDF.
+
+Instead of shifting a $d$-dimensional ball to an off-axis failure point $x_c$, \method{} leaves all $d-1$ orthogonal coordinates at their exact prior distribution $p_\perp(u)$ and shifts \emph{only} the 1D axial coordinate $t$ via a 1D proposal $q_t(t\mid u)$:
+\begin{equation}
+    q(x) = q_t(\bm{a}^\top x \mid u)\, p_\perp(u) \implies \frac{p(x)}{q(x)} = \frac{\varphi(t)}{q_t(t\mid u)} \cdot \mathbf{1}.
+    \label{eq:1d_weight}
+\end{equation}
+Because the $(d-1)$-dimensional orthogonal density $p_\perp(u)$ cancels identically, the orthogonal likelihood ratio is strictly $w_\perp \equiv 1$ regardless of whether $d=15$ or $d=1203$. \Cref{fig:m1_c1} visually contrasts this orthogonal 1D slicing against high-dimensional off-axis isotropic IS on a curved failure surface.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig_m1_c1_axial_unbiased.pdf}
+    \caption{Conceptual illustration of Contribution 1 on a curved failure surface. (a) High-dimensional isotropic IS centered at a typical real failure point $x_c$ sits on the low-density flank ($\lVert u_c\rVert\sim\sqrt{d-1}$), causing exponential weight degeneracy. (b) Orthogonal 1D axial BCDIS draws $u_\perp \sim p_\perp$ directly ($w_\perp \equiv 1$), slicing through the high-probability ridge and tracking the curved boundary line by line.}
+    \label{fig:m1_c1}
+\end{figure}
+
+\subsubsection{Analytic Tail + Zero-Expectation 1D Residual Identity}
+For each sampled line $u$, let $c(u) \in \R$ be an estimate of the local boundary crossing along $t \mapsto u + t\bm{a}$ (obtained via two-point secant interpolation guided by the surrogate). We evaluate the conditional failure probability $P_f(u)$ using the exact control-variate identity:
+\begin{align}
+    \hat{g}(u) &= \Phi\!\big(-c(u)\big) \nonumber \\
+    &\quad + \frac{1}{N_r}\sum_{r=1}^{N_r} \frac{\varphi(t_r)}{q_t(t_r\mid u)}\Big[\Ind_F(u + t_r\bm{a}) - \Ind_{\{t_r > c(u)\}}\Big],
+    \label{eq:bcd_identity}
+\end{align}
+where $t_r \sim q_t(\cdot\mid u)$ are $N_r=2$ physical \spice{} probes drawn around $c(u)$ (using a Gaussian proposal $q_t$ with full support on $\R$).
+
+\begin{proposition}[Strict Unbiasedness and Variance Decoupling]
+For any unit axis $\bm{a}$, any full-support 1D proposal $q_t(\cdot\mid u)$, and \emph{any} finite boundary estimate $c(u)$ (even if predicted inaccurately by a surrogate), $\E[\hat{g}(u) \mid u] = P_f(u)$ and hence $\E[\hat{g}(u)] = P_f$ identically.
+\end{proposition}
+\begin{proof}
+Because $q_t(\cdot\mid u)$ has full support on $\R$,
+\begin{align*}
+    &\E_{t \sim q_t}\!\left[\frac{\varphi(t)}{q_t(t\mid u)}\big(\Ind_F(u+t\bm{a}) - \Ind_{\{t>c(u)\}}\big)\right] \\
+    &\quad = \int_{\R} \varphi(t)\Ind_F(u+t\bm{a})\,dt - \int_{c(u)}^{\infty} \varphi(t)\,dt \\
+    &\quad = P_f(u) - \Phi\!\big(-c(u)\big).
+\end{align*}
+Adding $\Phi(-c(u))$ cancels the control term exactly, leaving $P_f(u)$. Taking the outer expectation over $u \sim p_\perp$ yields $P_f$.
+\end{proof}
+
+\begin{remark}[Generalization Beyond FORM and Classical Line Sampling]
+Setting $c(u) \equiv \beta$ recovers the classical FORM approximation $\Phi(-\beta)$, which systematically underestimates curved boundaries by Jensen's inequality ($7.7$--$25\times$ on our dynamic latch benchmark). Classical line sampling~\cite{koutsourelakis2004linesampling,deangelis2015als} avoids linearization bias by numerically root-finding $c(u)$ along every parallel line, but requires repeated \spice{} evaluations per line and incurs bias if root-finding fails on non-monotone cuts. By combining a surrogate-guided estimate $c(u)$ with the exact zero-expectation residual in \eqref{eq:bcd_identity}, \method{} achieves strict unbiasedness with just $N_r=2$ physical probes per line---surrogate/secant precision affects \emph{only} the variance of the residual term.
+\end{remark}
+
+% ---------------------------------------------------------------------------
+\subsection{Contribution 2: Top-$K$ Orientation and Parallel-Line Physical Calibration}
+\label{sec:method_c2}
+
+Although \eqref{eq:bcd_identity} is unbiased for any axis $\bm{a}$, estimator variance depends strongly on how closely $\bm{a}$ aligns with the true failure-surface normal $\bm{a}^*$ at the MPP.
+
+\subsubsection{HOIST Top-$K$ Tail Orientation (Zero Extra SPICE)}
+In high-dimensional circuits trained solely on $0\sigma$--$2\sigma$ prior data, gradients evaluated near the nominal origin are frequently dominated by non-failing nominal-region drift directions. Leveraging the frozen \hoist{} device-structured surrogate, we screen a candidate pool of $16{,}384$ standard Gaussian samples at zero \spice{} cost and select the Top-$K$ tail set (64 highest-margin plus 64 closest-to-boundary candidates). Evaluating input gradients $\nabla_x \hat{y}(x)$ on this Top-$K$ set penetrates nominal drift and locks onto the failure region; spherical cosine clustering of the normalized gradients produces the initial modal axis $\hat{\bm{a}}_0$.
+
+\subsubsection{Parallel-Line Geometric Diagnostic and HL-RF Calibration}
+Under strong circuit nonlinearity, surrogate tail extrapolation can still leave a residual tilt angle $\theta = \angle(\hat{\bm{a}}_0, \bm{a}^*)$. To detect and correct this cheaply using physical \spice{}, we first bracket the ray crossing $c_0$ along $t\hat{\bm{a}}_0$ (4--8 \spice{} calls) and then evaluate $n_a = 10$ parallel anchor lines $u_1,\dots,u_{n_a} \sim p_\perp$ (2 \spice{} calls per line via secant root-finding).
+
+On a locally planar boundary $\bm{a}^{*\top} x = \beta$, a parallel line along a tilted axis $\hat{\bm{a}}_0$ satisfies $t\cos\theta + u_\parallel \sin\theta = \beta$, where $u_\parallel \sim \mathcal{N}(0,1)$ is the component of $u$ in $\mathrm{span}(\hat{\bm{a}}_0, \bm{a}^*)$. Consequently, the empirical standard deviation of the anchor crossings directly measures the tilt angle:
+\begin{equation}
+    c(u) = \frac{\beta}{\cos\theta} - u_\parallel \tan\theta \implies \mathrm{std}\big(c(u)\big) \approx \tan\theta.
+    \label{eq:tilt_law}
+\end{equation}
+Whenever $\mathrm{std}(c(u)) > \tan(19^\circ) \approx 0.344$ (where line-to-line variance begins to grow rapidly), \method{} automatically triggers a physical Hasofer--Lind--Rackwitz--Fiessler (HL-RF) update~\cite{hasofer1974exact,rackwitz1978structural}. To avoid $O(d)$ finite-difference \spice{} calls, we estimate the physical boundary gradient within a compact $12$-dimensional directional sketch spanned by the current axis, top surrogate gradient principal components, and anchor crossing regressors, rotating $\hat{\bm{a}}_0$ onto the calibrated MPP normal $\hat{\bm{a}}_{\mathrm{cal}}$.
+\Cref{fig:m2_c2} illustrates this complete three-step geometric progression from nominal drift, through \hoist{} Top-$K$ orientation and uneven parallel-line probing, to HL-RF physical alignment at the MPP.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig_m2_c2_topk_calibration.pdf}
+    \caption{Geometric mechanism of Contribution 2. Nominal-region gradients are pulled off-axis by nominal drift; frozen \hoist{} Top-$K$ anchors penetrate the drift to supply a strong initial direction $\hat{\bm{a}}_0$; uneven parallel-line crossing depths $c_j$ ($\mathrm{std}(c)\approx\tan\theta$) physically diagnose residual tilt and trigger HL-RF rotation onto the orthogonal MPP normal $\hat{\bm{a}}_{\mathrm{cal}}$.}
+    \label{fig:m2_c2}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\subsection{Contribution 3: Complement-Space Mode Discovery and Closed-Form Voronoi Partitioning}
+\label{sec:method_c3}
+
+\subsubsection{Complement-Space Closed-Loop Mode Discovery}
+Analog and mixed-signal circuits frequently exhibit multiple distinct failure mechanisms (\eg two-sided frequency bands or orthogonal power vs.\ gain failures). In static Top-$K$ screening, a single mode with steep nominal-region slope monopolizes the initial Top-$K$ list, causing an IS estimator to converge rapidly on the visible mode ($\mathrm{FOM}<0.1$) while missing the remaining modes---a dangerous \emph{false convergence}.
+
+To eliminate this blind spot, \method{} runs a closed-loop complement-space search after calibrating the current axis set $\{\bm{a}_1,\dots,\bm{a}_M\}$. We mask out the already-covered half-spaces and re-run Top-$K$ screening strictly inside the uncovered complement region:
+\begin{equation}
+    \mathcal{C}_M = \Big\{x \in \R^d : \max_{1\le m \le M} \bm{a}_m^\top x \le \gamma\Big\}, \qquad \gamma = 0.25.
+    \label{eq:complement}
+\end{equation}
+Any newly surfaced candidate cluster whose gradient axis is angularly distinct from existing modes undergoes the same physical ray bracketing and anchor-line verification; spurious surrogate hallucinations (zero failures across 24 physical probes) are automatically pruned.
+
+\subsubsection{Closed-Form Voronoi Partitioning}
+Given $M$ verified unit axes $\{\bm{a}_1,\dots,\bm{a}_M\}$, naive summation of per-mode integrals double-counts overlapping failure regions. We partition $\R^d$ into $M$ mutually disjoint, collectively exhaustive Voronoi cones $V_m = \{x \in \R^d : \bm{a}_m^\top x \ge \bm{a}_j^\top x,\; \forall j \ne m\}$ ($\sum_{m=1}^M \Ind_{V_m}(x) = 1$).
+Along any parallel line $x(t) = u + t\bm{a}_m$ of mode $m$ (with $u \perp \bm{a}_m$), membership $x(t) \in V_m$ reduces to the linear inequality $t(1 - \bm{a}_j^\top \bm{a}_m) \ge \bm{a}_j^\top u$ for all $j\ne m$. This yields an \emph{exact closed-form lower truncation bound} along each 1D line:
+\begin{equation}
+    t_{\mathrm{low}}^{(m)}(u) = \max_{j \ne m:\; \bm{a}_j^\top \bm{a}_m < 1} \frac{\bm{a}_j^\top u}{1 - \bm{a}_j^\top \bm{a}_m}.
+    \label{eq:t_low}
+\end{equation}
+For two-sided opposing modes ($\bm{a}_2 = -\bm{a}_1$), \eqref{eq:t_low} simplifies to $t_{\mathrm{low}}(u) = 0$. Replacing $c(u)$ in \eqref{eq:bcd_identity} by $\tilde{c}_m(u) = \max(c_m(u),\, t_{\mathrm{low}}^{(m)}(u))$ and gating the physical failure indicator by $\Ind_{V_m}(x)$ guarantees exact decomposition $P_f = \sum_{m=1}^M P_{f,m}$ with zero overlap bias and zero uncovered gaps. \Cref{fig:m3_c3} illustrates this multimodal recovery on a 90-dimensional four-mode analytical probe containing one visible mode, one opposing two-sided mode, and two orthogonal stealth modes.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig_m3_c3_multimodal_voronoi.pdf}
+    \caption{Mechanistic illustration of Contribution 3 on a 90D four-mode analytical probe (Case M2) projected onto its two orthogonal 2D modal subspaces: (a) visible M1, opposing M2, and stealth M3; (b) orthogonal stealth M3 and M4. Top: ground-truth $\log(p(x)\Ind_F(x))$. Bottom: \method{} recovers all four modes without overlap via complement-space discovery and closed-form Voronoi partitioning.}
+    \label{fig:m3_c3}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\subsection{Variance Reduction and Stopping Implementation Details}
+\label{sec:method_impl}
+To maximize sample efficiency without compromising unbiasedness, \method{} incorporates four lightweight statistical refinements:
+(i) \emph{Antithetic line pairs} $(u, -u)$ reduce outer line-to-line variance;
+(ii) \emph{Online residual head} fits a lightweight ridge/MLP correction on physical anchor crossings to tighten $c(u)$ predictions online;
+(iii) \emph{Zero-\spice{} outer control variate} evaluates $2{,}048$ pure-surrogate line pairs to subtract correlated outer fluctuation; and
+(iv) \emph{Martingale-valid batch pooling} combines independent batches with balance-heuristic MIS~\cite{veach1995optimally} (weight cap 20) and halts once $\mathrm{FOM} \le \rho^\star = 0.1$ holds across two consecutive batches.

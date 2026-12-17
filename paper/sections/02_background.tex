@@ -1,0 +1,41 @@
+\section{Preliminaries}
+\label{sec:background}
+
+\subsection{High-Sigma Yield Formulation}
+\label{sec:formulation}
+
+Let $x \in \R^d$ denote a normalized process-variation vector drawn from the independent standard Gaussian prior $p(x) = \mathcal{N}(0, I_d)$. Given a circuit and a variation sample $x$, transistor-level simulation returns a scalar performance metric $y = f_{\text{SPICE}}(x)$, such as delay, offset, read margin, gain, or oscillation frequency.
+
+Given a specification threshold $\tau$ and a direction $s \in \{+1, -1\}$ ($s=+1$ for larger-is-worse, $s=-1$ for smaller-is-worse), the failure indicator and target failure probability are defined as
+\begin{equation}
+    I_\tau(x) = \Ind\big[s(f_{\text{SPICE}}(x) - \tau) \ge 0\big], \qquad P_f = \E_{x \sim p}\big[I_\tau(x)\big],
+    \label{eq:pf_def}
+\end{equation}
+with parametric yield $Y = 1 - P_f$. For brevity in \Cref{sec:method}, we denote the signed margin as $g(x) = s(f_{\text{SPICE}}(x) - \tau)$ and write $\Ind_F(x) \equiv I_\tau(x)$ for the failure domain $F = \{x \in \R^d : g(x) \ge 0\}$.
+
+In practice, $x$ may combine device-local mismatch components with chip- or batch-level global offset components; while individual variation variables are independent under $p(x) = \mathcal{N}(0, I_d)$, coordinated device-level failure patterns arise from how $f_{\text{SPICE}}(x)$ nonlinearly combines them. This structure motivates reusing the frozen device-level local--global interaction surrogate from \hoist{}~\cite{hoist2026aspdac} to extract cross-device failure directions from limited prior labels.
+
+\subsection{Monte Carlo Accuracy}
+\label{sec:mc_accuracy}
+
+Direct Monte Carlo (\mc{}) simulation draws $N$ independent samples $\{x_i\}_{i=1}^N \sim p(x)$ and evaluates every sample by \spice{}, yielding
+\begin{equation}
+    \hat{P}_f^{\text{MC}} = \frac{1}{N}\sum_{i=1}^N I_\tau(x_i).
+    \label{eq:mc_estimator}
+\end{equation}
+For a general unbiased estimator $\hat{P}_f$, statistical uncertainty is measured by the relative standard deviation, referred to as the Figure of Merit (FOM):
+\begin{equation}
+    \mathrm{FOM}(\hat{P}_f) = \frac{\sqrt{\mathrm{Var}(\hat{P}_f)}}{\E[\hat{P}_f]}.
+    \label{eq:fom_def}
+\end{equation}
+For direct \mc{}, the estimator follows a binomial distribution, giving
+\begin{equation}
+    \mathrm{FOM}_{\text{MC}} = \sqrt{\frac{1-P_f}{NP_f}} \approx (NP_f)^{-1/2}, \qquad P_f \ll 1.
+    \label{eq:fom_mc}
+\end{equation}
+Thus, direct \mc{} accuracy is governed by the expected number of observed failures $NP_f$; at $P_f \approx 10^{-5}$, reaching the standard convergence criterion $\mathrm{FOM} \le 0.1$~\cite{wu2016hscs,shi2019lrta,liu2023optimis} requires $N \approx 10^7$ \spice{} simulations.
+
+\subsection{Yield-Estimation Objective}
+\label{sec:objective}
+
+Given $p(x)$, $f_{\text{SPICE}}(x)$, $\tau$, and $s$, the objective is to obtain a strictly unbiased estimate $\hat{P}_f$ satisfying a prescribed precision target $\mathrm{FOM}(\hat{P}_f) \le \rho^\star$ ($\rho^\star = 0.1$) while minimizing the total number of transistor-level \spice{} simulations (including upfront surrogate training and calibration costs). The proposed \method{} framework for solving this problem is presented in \Cref{sec:method}.

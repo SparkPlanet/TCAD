@@ -1,0 +1,14 @@
+{
+  "case": "bgr24_band",
+  "method": "ais",
+  "seed": 46,
+  "status": "budget_exhausted",
+  "pf": 0.0001856231265557,
+  "se": 7.334935348524e-05,
+  "fom": 0.39515202036648556,
+  "mc_pf": 0.00022,
+  "rel_err_pct": -15.62585156559091,
+  "spice_calls": 40000,
+  "invalid": 0,
+  "passed": false
+}
