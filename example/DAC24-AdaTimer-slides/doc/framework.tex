@@ -1,0 +1,171 @@
+\section{Algorithm}
+\framecard[white]{%
+  \textcolor{CUHKblue}{Method}
+}
+\begin{frame}{Overall Architecture}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.23]{figs-dag/overview.pdf}
+    \end{figure}
+    \begin{itemize}
+        \item Timing Path Feature Extractor
+        \item Timing Feature Disentanglement and Alignment
+        \item Bayesian-based Timing Prediction
+    \end{itemize}
+\end{frame}
+\begin{frame}{Multimodal Timing Path Feature Extractor}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.35]{figs-dag/feature_extractor.pdf}
+    \end{figure}
+    \begin{itemize}
+    \item Inspired by Wang \emph{et. al.}~\footfullcite{wang2023restructure}, we first collect two types of input: the netlist graph $\mathcal{H}$ and the layout image set $\mathcal{X}$.
+    \item The netlist $\mathcal{H}$ is constructed as a heterogeneous graph with two types of edges: the net edge connecting a net's drive pin and one of its sink pins, and the cell edge connecting one of a cell's input pins and its output pin. 
+    \item  We first use a GNN and CNN to extract features from netlist and layout,  respectively, and then concatenate them.
+  
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Disentangle Intertwined Features}
+    \begin{figure}
+        \centering
+       \includegraphics[scale=0.3]{figs-dag/disentangle.pdf}
+        \label{fig:setting-transfer}
+\end{figure}
+     \begin{itemize}
+         \item Each netlist contains two parts of information: the functionality information encoded in the design specification and the standard cell information.
+         \item For any path feature $\bm{u}$, we further adopt two MLPs to disentangle the equal-sized node-dependent features $\bm{u}^n$ and design-dependent features $\bm{u}^d$ by:
+\begin{equation*}
+    \bm{u}^{n}=\mathrm{MLP}_{n}(\bm{u}) \in \mathbb{R}^{m/2}, \quad \bm{u}^{d}=\mathrm{MLP}_{d}(\bm{u}) \in \mathbb{R}^{m/2}.
+    \label{eq:distengle}
+\end{equation*} 
+     \end{itemize}
+
+\end{frame}
+
+\begin{frame}{Align Node-based Features}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.4]{figs-dag/align_node.pdf}
+    \end{figure}    
+    \begin{itemize}
+        \item \textbf{Motivation:} The netlist on the same node should share the same standard cells, including the gate structures and their characteristics. On the other hand, the node-dependent features should be distinguishable for netlists in different nodes.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Node-based Contrastive Loss}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.4]{figs-dag/align_node.pdf}
+    \end{figure}    
+    \begin{itemize}
+    
+        \item Denote the set of all the node-dependent features as $\mathcal{A}=\mathcal{U}^{n}_{S} \cup \mathcal{U}^{n}_{T}$. Given any node-dependent feature set $\mathcal{U}^{n}$ ($\mathcal{U}^{n}_S$ or $\mathcal{U}^{n}_{T}$), the contrastive loss for the feature set can be defined as:
+    \begin{equation*}
+        \mathcal{L}_{Set}(\mathcal{U}^n)=\sum_{\vec{u} \in \mathcal{U}^{n}}\frac{-1}{|\mathcal{U}^n|-1}\sum_{\vec{m} \in \mathcal{U}^n \textbackslash \{\vec{u}\}}\frac{\exp(\vec{u} \cdot \vec{m}/\tau)}{\sum_{\vec{a} \in \mathcal{A} \textbackslash \{\vec{u}\}}\exp(\vec{u} \cdot \vec{a} / \tau)},
+        \label{eq:contrastive-set}
+    \end{equation*}
+    \begin{equation*}
+\mathcal{L}_{CLR}=\frac{1}{|\mathcal{U}^{n}_{S}|}\mathcal{L}_{Set}(\mathcal{U}^{n}_{S}) + \frac{1}{|\mathcal{U}^{n}_{T}|}\mathcal{L}_{Set}(\mathcal{U}^{n}_{T}).
+\label{eq:contrastive-all}
+\end{equation*}
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Align Design-based Features}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.45]{figs-dag/align_design.pdf}
+    \end{figure}    
+    \begin{itemize}
+        \item \textbf{Motivation:} The design-dependent features represent the abstract logical functionality of each netlist. For each design, we can opt for different technology nodes for synthesis.  
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Design-based Discrepancy Loss}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.4]{figs-dag/align_design.pdf}
+    \end{figure}   
+    \begin{itemize}
+        \item  To align the design-dependent features, we optimize the Central Moment Discrepancy (CMD) between the feature sets from different nodes, which can be formulated as:
+    \begin{equation*}
+            \label{eq:cmd-loss}
+            \mathcal{L}_{CMD}(\mathcal{U}^{d}_S, \mathcal{U}^{d}_T) =\frac{1}{b-a}\left\|\mathbb{E}(\mathcal{U}^d_S)-\mathbb{E}(\mathcal{U}^{d}_T)\right\|\notag + \sum_{k=2}^{\infty}\frac{1}{|b-a|^k}\left\|c_{k}(\mathcal{U}^d_S)-c_k(\mathcal{U}^d_T)\right\|,
+    \end{equation*}   
+    where $\left[a,b\right]$ is the interval that bounds $\mathcal{U}^d_S$ and $\mathcal{U}^d_T$, $\mathbb{E}(\cdot)$ denotes the expectation and $c_k(\cdot)$ is the k-th order moment.
+    \end{itemize}
+\end{frame}
+
+
+\begin{frame}{Bayesian-based Timing Prediction}
+\begin{figure}
+    \centering
+    \subfloat[]{\includegraphics[width=0.25\linewidth]{figs-dag/dist1.png}}
+    \subfloat[]
+    {\includegraphics[width=0.25\linewidth]{figs-dag/dist2.png}}
+    \label{fig:arrival-time}
+\end{figure}
+    \begin{itemize}
+        \item To predict highly variable timing information and prevent overfitting, we propose a Bayesian-based timing prediction model that can be formulated as:
+        \begin{equation*}
+        \log p(y|\mathcal{G}^\prime,\mathcal{N})=\log \int p(y|\mathcal{G}^\prime, \vec{W})p(\vec{W}|\mathcal{N})d\vec{W},
+        \label{eq:prob-objective}
+    \end{equation*}
+    where $\mathcal{N}$ represents the overall distribution for all the timing paths and $\vec{W}$ denotes the model parameters. 
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Evidence Lower Bound}
+    \begin{itemize}
+        \item With a variational posterior distribution $q(\bm{W}|\mathcal{G}^\prime)$ only conditioning on single timing path input, we can derive the evidence lower bound (ELBO) by:
+\begin{equation*}
+    \begin{aligned}
+        \log p(y|\mathcal{G}^\prime,\mathcal{N})&=\log \int p(y|\mathcal{G}^\prime, \bm{W})p(\bm{W}|\mathcal{N})d\bm{W} \\
+        &=\log \int p(y|\mathcal{G}^\prime, \bm{W})\frac{p(\bm{W}|\mathcal{N})}{q(\bm{W}|\mathcal{G}^\prime)}q(\bm{W}|\mathcal{G}^\prime)d\bm{W} \\
+        & = \log \mathbb{E}_{q}\left[p(y|\mathcal{G}^\prime, \bm{W}) \frac{p(\bm{W}|\mathcal{N}))}{q(\bm{W}|\mathcal{G}^\prime)}\right] \\
+        & \geq \mathbb{E}_{q}\left[\log p(y|\mathcal{G}^\prime,\bm{W})\right] - \mathrm{KL}(q(\bm{W}|\mathcal{G}^\prime)||p(\bm{W}|\mathcal{N}))).
+    \end{aligned}
+    \label{eq:elbo}
+\end{equation*}
+where the first term is the log-likelihood with the variational posterior, while the second term is the KL divergence between the variational posterior and the prior distribution.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Approximated by Gaussian Distribution}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.21]{figs-dag/Timing prediction.pdf}
+    \end{figure}
+    \begin{itemize}
+        \item We use Gaussian distribution to approximate the variational posterior:
+        \begin{equation*}
+        \vec{W}_{q} \sim N(\mu([\vec{u}^n,\vec{u}^d ]), \Sigma([\vec{u}^n,\vec{u}^d])).
+    \end{equation*}
+    \item In addition, the prior distribution is modeled as:
+    \begin{equation*}
+    \vec{W}_{p} \sim N(\mu(\tilde{\vec{u}}(\mathcal{N})), \Sigma(\tilde{\vec{u}}(\mathcal{N}))),
+\end{equation*}
+where  $\tilde{\vec{u}}(\mathcal{N}) \in \mathbb{R}^{m}$ is a dummy timing path feature that represents the true distribution of all the timing paths within the whole technology node $\mathcal{N}$.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Training Objective}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.3]{figs-dag/Timing prediction.pdf}
+    \end{figure}
+    \begin{itemize}
+        \item To construct a representative $\vec{\tilde{u}}$, we can simply use the mean of all the node-dependent features to represent the node information. 
+        
+        \item For the design-related information, we can collect all the design-dependent features in both the source preceding technology node and the target advanced technology node.
+
+        \item The final ELBO objective is formulated as:
+        \begin{equation*}
+        \mathcal{L}_{ELBO}(y, \mathcal{G}^\prime, \mathcal{N})=\frac{1}{K}\sum_{i=1}^{K}\log p(y|\mathcal{G}^\prime, \vec{W}_q^{i}) - \mathrm{KL}(q(\vec{W}|\mathcal{G}^\prime)||p(\vec{W}|\mathcal{N})).
+        \label{eq:monte-carlo-elbo}
+        \end{equation*}
+    \end{itemize}
+\end{frame}
+

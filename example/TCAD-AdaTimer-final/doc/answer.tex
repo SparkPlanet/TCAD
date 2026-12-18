@@ -1,0 +1,81 @@
+{
+	\onecolumn
+	%\normalsize
+	
+	\noindent\textbf{Responses to reviewers and editor}
+	
+	\section*{\textbf{Reviewer 1}}
+	
+	\begin{myblock}{Comment 1-0}
+        This paper is well-written and builds over prior work (published at DAC 2024). The methodology is well-thought and the evaluation is thorough and with very good results in relevant cases.
+	\end{myblock}
+	\textbf{Authors’ answer:}
+    Thank you very much for your positive comments!
+ 
+    \section*{\textbf{Reviewer 2}}
+	
+	\begin{myblock}{Comment 2-0}
+        The term `pre-routing' stage is unclear in this manuscript. While it is mentioned that `Cadence Innovus is used for placement, timing optimization, routing, and static timing analysis,' it is not specified whether the prediction is performed at post-CTS or pre-CTS. Additionally, there is ambiguity about whether timing/power optimization is conducted after routing. From TABLE II, we observe that prediction results from previous methods do not correlate well with post-route timing. Typically, post-CTS timing in commercial tools has a reasonable correlation with post-routing timing.
+	\end{myblock}
+	\textbf{Authors’ answer:}
+    % Thanks for your question. In our experimental setting, the prediction is performed at pre-CTS stage. Besides, we do not conduct power/timing optimization after routing. 
+    Thanks for your question. In our experimental setting, the prediction is performed at pre-CTS stage. Besides, we employ the \texttt{routeDesign -globalDetail} command with default settings as the final step in our flow, without further power/timing optimization.
+    
+    \textbf{Authors’ action:}
+        We add some explanations about the mentioned experimental setting in \Cref{sec:implementation-details}.
+
+    \begin{myblock}{Comment 2-1}
+        Experiments are conducted to transfer timing knowledge from a 130nm technology node to a 7nm node. It would be interesting to include an additional experiment, transferring knowledge from another node, such as Nangate45, to the 7nm node. Comparing the transferability between 130nm to 7nm and 45nm to 7nm would provide further insights.
+	\end{myblock}
+	
+	\textbf{Authors’ answer:}
+        Thanks for your question. We conducted another experiment on transferring from $45nm$ to $7nm$ node. The results are shown in \Cref{tab:main-results-45}. Similar to the results of transferring from $130nm$ to $7nm$ node, we observe that: (1) our method outperforms the strongest baseline, pretraining-then-finetuning, by a large margin (around 50\% improvement in the $\text{R}^2$ score) and (2) the proposed transferability-based re-weighting algorithm leads to a further 3.2\% improvement in the $\text{R}^2$ score. Additionally, comparing the results on the $130nm$-to-$7nm$ and $45nm$-to-$7nm$ settings, we find that models trained on the $45nm$ node data perform slightly better, indicating better transferability. We also updated the training time for the $45nm$-to-$7nm$ setting, as shown in \Cref{tab:runtime-train}.
+       
+	\textbf{Authors’ action:}
+        We add additional $45nm$-to-$7nm$  experimental results in \Cref{sec: results}.
+
+    \begin{myblock}{Comment 2-2}
+        The manuscript mentions that `the key idea for transferability estimation is to measure the cell type distribution discrepancy.' Does this imply that cell type distribution is the primary factor in transferability? For instance, if we have three netlists with the same cell type distribution at 130nm, 45nm, and 7nm nodes respectively, would the transferability from 130nm to 7nm be similar to that from 45nm to 7nm?
+	\end{myblock}
+	
+	\textbf{Authors’ answer:}
+       Thanks for your question. Generally, the similarity between source and target domain data significantly affects the effectiveness of transfer learning \cite{wang2019characterizing}. Typically, similar data leads to better performance. Therefore, we estimate transferability by measuring the similarity between netlists from the source and target technology nodes. Cell type distribution is a direct and clear indicator for measuring this similarity. While other factors, such as netlist structure, also affect similarity, they are difficult to quantify and calculate. Thus, we can say that cell type distribution is an important factor for transferability, though other factors also play a role. We cannot claim that different netlists with the same cell type distribution will have exactly the same transferability, as their netlist graph structures may differ. However, given some netlists from a source node, we can further improve the transferability of the training paradigm using this cell type distribution-based re-weighting algorithm.
+       
+	\textbf{Authors’ action:} We add extra explanation about the transferability to \Cref{sec:cell-transfer}.
+      
+
+    \begin{myblock}{Comment 2-3}
+         Several new concepts are introduced in the manuscript, such as Bayesian ML, optimal transport distance, and central moment discrepancy. These concepts may not be familiar to many EDA readers. I recommend briefly introducing them in the Preliminaries section.
+	\end{myblock}
+	\textbf{Authors’ answer:}
+        Thanks for your suggestions.
+        
+	\textbf{Authors’ action:}
+        We add three sections to briefly introduce Bayesian-based ML, optimal transport, and central moment discrepancy in the Preliminaries (\Cref{sec:prelim-bayesian}, \Cref{sec:prelim-ot} and \Cref{sec:prelim-cmd}).
+
+
+    \begin{myblock}{Comment 2-4}
+        Minor suggestions: a) The notations in Section IV-A are somewhat confusing; b) The first paragraphs in Sections III and IV have significant overlap.
+	\end{myblock}
+	
+	\textbf{Authors’ answer:}
+        Thanks for your suggestions.
+        
+	\textbf{Authors’ action:}
+        We re-organize \Cref{sec:feature-extractor} and rewrite the first paragraph in \Cref{sec:disentangle-alignment}. 
+ 
+        
+        
+    \section*{\textbf{Associate Editor}}
+    \begin{myblock}{Comment}
+        This is a paper about knowledge transfer across different process nodes, specifically with respect to timing.
+
+This is an interesting topic and a good fit for the TCAD journal.  However, the reviewers have identified a number of issues that need to be addressed before this manuscript would be ready for publication.  Some of the issues relate to clarity of the language. Please address these in any future submissions to TCAD.
+	\end{myblock}
+	
+	\textbf{Authors’ response:}
+    Thank you very much for the comments.
+	We have solved the reviewers' comments in our revision. All the recent changes in the current version are highlighted with \revise{blue} color.
+	
+	%\textbf{Authors’ action:}
+	%Detailed responses to reviewers' comments are appended by the end of this manuscript.

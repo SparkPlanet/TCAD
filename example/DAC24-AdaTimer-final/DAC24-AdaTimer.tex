@@ -1,0 +1,80 @@
+\documentclass[sigconf,screen=true,anonymous=false,bookmarks=false]{acmart}
+\settopmatter{printacmref=false} 
+\settopmatter{authorsperrow=4}
+\input{setting-acm}
+\graphicspath{{./figs/}{../}}
+\setcopyright{none}
+\usetikzlibrary{backgrounds}
+
+\copyrightyear{2024}
+\acmYear{2024}
+\setcopyright{acmlicensed}\acmConference[DAC '24]{61st ACM/IEEE Design Automation Conference}{June 23--27, 2024}{San Francisco, CA, USA}
+\acmBooktitle{61st ACM/IEEE Design Automation Conference (DAC '24), June 23--27, 2024, San Francisco, CA, USA}
+\acmDOI{10.1145/3649329.3656251}
+\acmISBN{979-8-4007-0601-1/24/06}
+
+% \newcommand\blfootnote[1]{%
+%   \begingroup
+%   \renewcommand\thefootnote{}\footnote{#1}%
+%   \addtocounter{footnote}{-1}%
+%   \endgroup
+% }
+
+
+\begin{document}
+
+\title{Disentangle, Align and Generalize: Learning A Timing Predictor from Different Technology Nodes}
+\titlenote{This work is partially supported by The Research Grants Council of Hong Kong SAR (No.~CUHK14210723).}
+% TRACK: EDA3. Timing and Power Analysis and Optimization
+
+\iftrue
+\author{Xinyun Zhang} 
+\authornote{Both authors contributed equally to this research.}
+\affiliation{\institution{CUHK}}
+\author{Binwu Zhu}
+\authornotemark[2]
+\affiliation{\institution{CUHK}}
+\author{Fangzhou Liu}
+\affiliation{\institution{CUHK}}
+\author{Ziyi Wang}
+\affiliation{\institution{CUHK}}
+\author{Peng Xu}
+\affiliation{\institution{CUHK}}
+\author{Hong Xu}
+\affiliation{\institution{CUHK}}
+\author{Bei Yu}
+\affiliation{\institution{CUHK}}
+\fi
+
+% \author{
+%     Xinyun Zhang$^{*}$ \quad
+%     Binwu Zhu$^{*}$ \quad
+%     Fangzhou Liu \quad
+%     Ziyi Wang \quad
+%     Peng Xu \quad
+%     Hong Xu \quad
+%     Bei Yu \\
+%     The Chinese University of Hong Kong
+% }
+
+
+\input{doc/abstract}
+\maketitle
+% \blfootnote{$^{*}$ denotes equal contribution.}
+% \blfootnote{This work is partially supported by The Research Grants Council of Hong Kong SAR (No.~CUHK14210723).}
+\pagestyle{empty}
+
+\input{doc/intro}
+\input{doc/prelim}
+\input{doc/architecture}
+\input{doc/result}
+\input{doc/conclusion}
+
+%\balance
+{
+\bibliographystyle{IEEEtran}
+\bibliography{ref/Top-sim,ref/Timing}
+}
+
+
+\end{document}

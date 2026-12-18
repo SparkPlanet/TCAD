@@ -1,0 +1,131 @@
+\begin{column}{\colwidth}
+
+  \begin{block}{Timing Feature Disentanglement and Alignment}
+       % Each netlist contains two parts of information: the functionality information encoded in the design specification and the standard cell information, including its structures and parameters, such as the load and capacitance.
+%        \begin{figure}
+%     \centering
+%     \includegraphics[width=0.67\linewidth]{figs/comparison}
+   
+%     \caption{A netlist can be characterized by two parts of information: the functionality and the standard cell information.}
+%     \label{fig:motivation-disentangle}
+% \end{figure}
+% As shown in \Cref{fig:feature-alignment}, for any path feature $\bm{u}$, we further adopt two multi-layer perceptrons ($\mathrm{MLP}(\cdot)$) to disentangle the equal-sized node-dependent features $\bm{u}^n$ and design-dependent features $\bm{u}^d$ by:
+% \begin{equation}
+%     \bm{u}^{n}=\mathrm{MLP}_{n}(\bm{u}) \in \mathbb{R}^{m/2}, \quad \bm{u}^{d}=\mathrm{MLP}_{d}(\bm{u}) \in \mathbb{R}^{m/2}.
+%     \label{eq:distengle}
+% \end{equation}
+\begin{figure}
+    \centering
+{\includegraphics[width=0.7\linewidth]{figs/Feature disentanglement}}
+    \caption{Timing path feature alignment. }
+    \label{fig:feature-alignment}
+\end{figure}
+We further adopt two loss functions as the objectives to disentangle the different features:
+
+{\color{black}\itshape\textbf{Node-based contrastive loss}}: Pull together the features from the same node and push apart the features from different nodes.
+% Denote the set of all the node-dependent features as $\mathcal{A}=\mathcal{U}^{n}_{S} \cup \mathcal{U}^{n}_{T}$. Given any node-dependent feature set $\mathcal{U}^{n}$ ($\mathcal{U}^{n}_S$ or $\mathcal{U}^{n}_{T}$), the contrastive loss for the feature set can be defined as:
+% \begin{equation}
+%     \mathcal{L}_{Set}(\mathcal{U}^n)=\sum_{\bm{u} \in \mathcal{U}^{n}}\frac{-1}{|\mathcal{U}^n|-1}\sum_{\bm{m} \in \mathcal{U}^n \textbackslash \{\bm{u}\}}\frac{\exp(\bm{u} \cdot \bm{m}/\tau)}{\sum_{\bm{a} \in \mathcal{A} \textbackslash \{\bm{u}\}}\exp(\bm{u} \cdot \bm{a} / \tau)},
+%     \label{eq:contrastive-set}
+% \end{equation}
+% and the total contrastive loss can be formulated as:
+% \begin{equation}
+% \mathcal{L}_{CLR}=\frac{1}{|\mathcal{U}^{n}_{S}|}\mathcal{L}_{Set}(\mathcal{U}^{n}_{S}) + \frac{1}{|\mathcal{U}^{n}_{T}|}\mathcal{L}_{Set}(\mathcal{U}^{n}_{T}).
+% \label{eq:contrastive-all}
+% \end{equation}
+
+{\color{black}\itshape\textbf{Design-based discrepancy loss}}: Close the gap between design-based features from different technology nodes.
+% To align the design-dependent features, we optimize the Central Moment Discrepancy (CMD) between the feature sets from different nodes, which can be formulated as:
+% \begin{align}
+%         \label{eq:cmd-loss}
+%         \mathcal{L}_{CMD}(\mathcal{U}^{d}_S, \mathcal{U}^{d}_T) & =\frac{1}{b-a}\left\|\mathbb{E}(\mathcal{U}^d_S)-\mathbb{E}(\mathcal{U}^{d}_T)\right\|\notag \\ & + \sum_{k=2}^{\infty}\frac{1}{|b-a|^k}\left\|c_{k}(\mathcal{U}^d_S)-c_k(\mathcal{U}^d_T)\right\|,
+% \end{align}    
+% where $\left[a,b\right]$ is the interval that bounds $\mathcal{U}^d_S$ and $\mathcal{U}^d_T$, $\mathbb{E}(\cdot)$ denotes the expectation and $c_k(\cdot)$ is the k-th order moment. Since we apply a tanh activation function after $\mathrm{MLP}_d$, we limit the value of the node-dependent features in $\left(-1,1\right)$.
+      \end{block}
+\begin{block}{Bayesian-based Timing Prediction }
+\begin{figure}
+    \centering
+{\includegraphics[width=0.7\linewidth]{figs/Timing prediction.pdf}}
+    \caption{Timing path feature alignment. }
+    \label{fig:feature-alignment}
+\end{figure}
+\begin{itemize}
+    \item Modeling the final fully-connected layer as a distribution.
+    \item Optimizing the evidence lower bound (ELBO).
+    \item For the target technology node, using the node-based feature from the target node and the design-based feature from both nodes as the prior.
+\end{itemize}
+\end{block}
+
+\begin{block}{Experiments}
+
+% \textbf{Setting}:
+% \begin{itemize}
+%     \item Training on one 7nm design and four 130nm designs
+%     \item Testing on five 7nm designs.
+% \end{itemize}
+\textbf{Dataset Statistics:}
+\begin{table}[tb!]
+    \centering
+    \caption{Statistics of the dataset (edp stands for endpoint, $e_n$ and $e_c$ denote net edge and cell edge, respectively)}
+    \label{tab:dataset}
+    \resizebox{0.55\linewidth}{!}
+    {
+        \begin{tabular}{|cc|ccccc|}
+            \hline
+            \multicolumn{2}{|c|}{\multirow{2}{*}{Benchmark}} & \multicolumn{5}{c|}{Input information}   \\
+            & & tech node & \#pin & \#edp & \#$e_n$ & \#$e_c$ \\ \hline \hline
+            \multirow{5}{*}{train}
+            & smallboom & $7nm$ &694441 &61764 & 488052&423344 \\
+            & jpeg  & $130nm$   & 1527166                 & 39783                  & 1150173                   & 749294                   \\
+            & linkruncca   & $130nm$      &       186546            &      17796               &     151617                &     84393    \\
+            & spiMaster   & $130nm$      &           99507        &  4739                   &   75718                  &        44917     \\ 
+            & usbf\_device  & $130nm$   &        48104           &   4777                 &   37557                  &    21706           \\ \hline
+            \multirow{5}{*}{test}       & arm9    & $7nm$      & 44469                  & 2500                   & 33065                    & 29287                   \\
+            & chacha   & $7nm$     & 35687                  & 1986                   & 25117                    & 23083                     \\
+            & hwacha  & $7nm$      & 1357798                & 61313                  & 985057                   & 922085                   \\
+            & or1200  & $7nm$      & 1165114                & 172401                 & 844443                   & 658961                    \\
+            & sha3     & $7nm$     & 794720                 & 60323                  & 552021                   & 485596                  \\ \hline
+            \multirow{2}{*}{Avg}   & train    & $7nm \& 130nm$     &   511153        & 25772            & 380623             & 264731      \\
+            & test    & $7nm$      & 679558                 & 59705                  & 487941                   & 423802                   \\ \hline
+        \end{tabular}
+    }
+    \label{tab:data-stats}
+\end{table}
+% IP-level
+\textbf{Main results:}
+   \begin{table}
+    \centering
+    \caption{
+        The evaluation results on $7 nm$ netlist data.
+        %During inference, all the baselines share the same model architecture, leading to the same runtime. 
+    }
+    \label{tab:main-results}
+    \resizebox{0.99\linewidth}{!}
+    {
+    \begin{tabular}{|c|cc|cc|cc|cc|cc|}
+        \hline
+         Baseline & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-AdvOnly }  
+         & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-SimpleMerge } 
+         & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-ParamShare \cite{zhang2014facial}} 
+         & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-PT-FT \cite{devlin-etal-2019-bert} } 
+         & \multicolumn{2}{c|}{Ours} \\ 
+         & $R^2$ score & runtime & $R^2$ score & runtime &$R^2$ score & runtime & $R^2$ score & runtime &$R^2$ score & runtime \\ \hline \hline
+        arm9 & 0.603 & 2.546 & -2.069 & 2.546 & 0.567 & 2.546 & 0.837 & 2.546 & \textbf{0.864} & 2.621\\
+        chacha & 0.624 & 1.188 & -1.983 & 1.188 & 0.568 & 1.188 & 0.726 & 1.188 & \textbf{0.890} & 1.234\\
+        hwacha & 0.170 & 5.229 & -2.203 & 5.229 & 0.499 & 5.229 & 0.818 & 5.229 & \textbf{0.828} & 5.400\\
+        or1200 & 0.156 & 14.257 & -6.037 & 14.257 & 0.240 &  14.257 & 0.209 & 14.257 & \textbf{0.682} & 14.793\\
+        sha3 & 0.425 & 1.690 & -4.741 & 1.690 & 0.195 & 14.257 & 0.284 & 1.690 & \textbf{0.785} & 1.725\\ \hline
+        average & 0.396 & 4.982 & -3.407 & 4.982 & 0.414 & 4.982 & 0.575 & 4.982 & \textbf{0.810} & 5.154 \\
+        \hline
+    \end{tabular}
+    }
+\end{table}
+\end{block}
+\begin{block}{References}
+
+        \nocite{*}
+        \footnotesize{\bibliographystyle{plain}\bibliography{ref/top-sim,ref/poster}}
+
+      \end{block}
+
+\end{column}

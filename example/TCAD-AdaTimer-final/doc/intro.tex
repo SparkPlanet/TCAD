@@ -1,0 +1,63 @@
+\section{Introduction}
+
+% \IEEEPARstart{M}{odern}
+% chips impose stringent demands on timing constraints. To comply with these rigorous timing constraints, placement and routing (PnR) processes are frequently performed in an iterative manner, which can be highly time-consuming. As a result, researchers are endeavoring to predict the timing report before the routing step. This ‘look-ahead’ mechanism provides preliminary feedback for timing optimization, potentially expediting the chip design process.
+
+\IEEEPARstart{T}{he} design of contemporary integrated circuits (ICs) imposes stringent demands on timing constraints to ensure optimal performance and reliability. To adhere to these rigorous timing requirements, the placement and routing (PnR) processes are frequently conducted in an iterative manner, necessitating multiple iterations to meet the specified timing objectives. This iterative nature of PnR can be highly time-consuming and resource-intensive, often prolonging the design cycle significantly. As a consequence, researchers are actively developing methodologies to predict the timing report prior to the completion of the routing step. This `look-ahead' mechanism provides preliminary feedback that can be utilized for early-stage timing optimization, potentially expediting the overall chip design process and reducing the number of required iterations.
+\begin{figure}
+    \centering
+    \subfloat[]{\includegraphics[scale=0.2]{vanilla-learning}
+    \label{fig:setting-limited-data}}\\
+    \subfloat[]{\includegraphics[scale=0.2]{overview-learning}
+    \label{fig:setting-transfer}}
+    \caption{(a). Trained on limited 7nm netlist data. (b). Trained on both limited 7nm netlist data and 130nm netlist data.}
+    
+\end{figure}
+The widely-used timing prediction approach is the linear RC static timing analysis (STA) model, e.g., Elmore's model~\cite{rubinstein1983signal}, which quickly evaluates timing using placement results. However, the efficacy of such models is compromised by the absence of detailed routing information, which is indispensable for precise timing analysis. Recent studies have achieved remarkable achievements in pre-routing timing prediction by leveraging machine learning (ML) methodologies. 
+% In~\cite{han2014deep}, Han \emph{et al.} introduce a deep learning approach to improve timing outcomes correlation. 
+For instance, Barboza \emph{et al.} \cite{barboza2019machine} introduced a method to predict local net/cell delay and slew using features derived from high-level placement results. Similarly, Guo \emph{et al.} \cite{guo2022timing} proposed an end-to-end graph neural network (GNN) framework for predicting pre-routing arrival time and slack values at critical timing endpoints. Additionally, Wang \emph{et al.} \cite{wang2023restructure} developed an endpoint embedding framework that integrates both netlist and layout information to enhance timing optimization.
+
+% Although great success has been achieved, training a precise and highly generalizable ML-based timing model necessitates a substantial volume of training data at the target technology node. When only trained on limited data, the timing predictor may suffer from severe performance drop, as shown in \Cref{fig:setting-limited-data}.
+Despite the considerable progress achieved through these ML-based approaches, a critical challenge persists: training a precise and highly generalizable ML-based timing model necessitates a substantial volume of training data at the target technology node. When trained on limited data, the performance of the timing predictor can deteriorate markedly, as illustrated in \Cref{fig:setting-limited-data}. This issue is exacerbated by the rapid advancement of technology nodes, where the collection of comprehensive timing data necessitates the execution of a series of computationally intensive tools, rendering the data collection process exceptionally time-consuming and resource-demanding. This presents a formidable challenge for training accurate timing predictors for advanced technology nodes. To address this issue, we propose a transfer learning framework to leverage extensive data from preceding technology nodes in conjunction with limited data from the target node. This approach aims to enhance the performance of timing prediction at the target node, as depicted in \Cref{fig:setting-transfer}.
+
+
+% \begin{figure}[tb!]
+%     \centering
+%     {\includegraphics[width=0.9\linewidth]{tsne-all}}
+%     \caption{t-SNE \cite{van2008visualizing} visualization of timing path features from different designs and technology nodes. We use the SOTA timing predictor \cite{wang2023restructure} trained with $7nm$ and $130nm$ netlist data to extract the features. We can observe the feature distribution discrepancy between the two nodes and the designs within one node. }
+%     \label{fig:tsne}
+% \end{figure}
+
+In the context of transfer learning for VLSI timing prediction, three primary challenges must be addressed to ensure efficacy and reliability. First, transfer learning endeavors to exploit common and transferable knowledge across disparate data distributions. Netlist data intrinsically comprises two distinct types of knowledge: node-dependent and design-dependent. Node-dependent knowledge pertains to the characteristics of standard cell types, which can vary markedly across different technology nodes, including variations in cell libraries and electrical properties. Conversely, design-dependent knowledge encapsulates the intrinsic functionalities of timing paths, which remain consistent irrespective of the technology node. These two types of knowledge are intricately interwoven within the netlist graph, complicating the isolation and utilization of the transferable components across different nodes. The effective disentanglement of these intertwined features is paramount for successful transfer learning.
+% Why it is challenging for netlist data?
+% For the netlist data, different technology nodes employ distinct standard cells, influencing netlist structure and parameters like capacitance. 
+% Consequently, achieving the same logic function often requires different cell types and quantities across technology nodes. Nevertheless, for netlists on various nodes, the node-dependent and design-dependent knowledge, such as functionality, are highly intertwined in the netlist graph. Therefore, filtering the transferable features across nodes is challenging. 
+% For the netlist data, different technology nodes employ distinct standard cells, and therefore, achieving the same logic function often requires different standard cells, resulting in different netlist structures across technology nodes. Filtering the transferable design-dependent features is challenging. 
+% Nevertheless, for netlists on various nodes, the node-dependent and design-dependent knowledge, such as functionality, are highly intertwined in the netlist graph. Therefore, filtering the transferable features across nodes is challenging. 
+Second, the arrival time values of different timing paths in VLSI circuits can exhibit substantial variability, sometimes differing by one or even two orders of magnitude. This significant variability poses a formidable challenge for machine learning-based regression models, which must accurately predict timing across a wide range of values. 
+Third, the limited data availability at the target technology node exacerbates the difficulty of training a reliable timing predictor. With only a sparse dataset available for the target node, there is a heightened risk of overfitting the model to the training designs. Overfitting impairs the model's ability to generalize to new and unseen designs, thereby limiting its practical applicability. This scarcity of data necessitates innovative approaches to maximize the utility of the available information and enhance the model's generalization capabilities.
+
+To mitigate these challenges, we propose a novel framework tailored for timing prediction that first disentangles the features of the timing path into node-dependent and design-dependent parts in the latent feature space,
+then, we align these two parts separately by minimizing a node-based contrastive loss and a design-based discrepancy loss. 
+Subsequently, with the disentangled features, we propose a new Bayesian machine learning-based framework that can adapt to highly variable arrival time values and generalize well to new designs. We further provide a new algorithm to estimate data transferability by calculating the discrepancy between the distributions of the cell type. With this estimation, we reweight the data from source technology nodes, leading to better transfer learning efficacy. 
+% \textcolor{red}{method corresponding to the second challenge.}
+
+
+To validate the effectiveness of our proposed method, we collect abundant data at the $130nm$ and $45nm$ node and limited data at the $7nm$ node as our training set,
+then test its performance using the $7nm$ data.
+The experimental results show that our method outperforms its counterparts by a significant margin.  
+The main contribution can be summarized as follows:
+\begin{itemize}
+    \item To the best of our knowledge, we are the first to investigate transfer learning from different technology nodes in timing prediction. 
+    \item A new feature disentanglement framework is proposed, which first decouples the timing path features into node-dependent and design-dependent parts and aligns them separately.
+    \item To enable effective generalization to new designs, we propose a novel Bayesian machine learning-based timing predictor. %that enables the model to be generalized to new designs.
+    \item We also propose a new algorithm to estimate the data transferability by calculating the optimal transport distance between the cell-type distributions of different technology nodes. 
+    \item With the transferability estimation, we assign different importance to data from source technology nodes during training to further improve the transfer learning efficacy.
+    \item The experimental results on transfer learning from $130nm$ or $45nm$ node to $7nm$ node verify the effectiveness of our method.
+    
+\end{itemize}
+
+The remainder of this article is organized as follows. ~\Cref{sec:pre} lists some preliminaries about timing prediction and illustrates the problem formulation. ~\Cref{sec:method-overview} gives an overview of our pre-routing timing prediction across different technology nodes.
+~\Cref{sec:disentangle-alignment} -- \Cref{sec:cell-transfer} illustrate the details of each part, including the feature disentanglement and alignment, Bayesian-based prediction method, and transferability estimation.
+~\Cref{sec: results} presents our experimental
+results, followed by a conclusion in~\Cref{sec: conclusion}.

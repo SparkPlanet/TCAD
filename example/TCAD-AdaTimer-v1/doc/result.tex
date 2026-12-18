@@ -1,0 +1,114 @@
+\section{Experimental Results}
+\label{sec: results}
+\subsection{Implementation Details}
+
+% \begin{table}[tb!]
+%     \caption{The statistics of end-point arrival time (ps) for different technology nodes.}
+%     \label{tab:arrival-time}
+%     \small
+%     \begin{tabular}{|c|cccc|}
+%         \hline
+%         Tech Node  & Mean & Var & Max & Min \\ \hline \hline
+%         7nm       &  $5.35 \times 10^2$ & $9.84\times10^4$   & $1.79 \times 10^3$& 0.00  \\ 
+%         130nm     &    $1.2\times 10^4$  & $1.51\times 10 ^5$  & $3.09\times 10 ^5$&  0.00 \\ \hline
+%     \end{tabular}
+% \end{table}
+
+We implement our entire framework with the widely used deep learning library, DGL~\cite{wang2019deep} and Pytorch~\cite{paszke2019pytorch}. The model is trained and tested on a Linux system with a 2.3GHz Intel Xeon CPU and a single NVIDIA GeForce RTX 3090 GPU. Regarding the hyperparameters of our model in the experiments, we implement all the MLPs with a hidden dimension of 256 for the GNN. As for the CNN, we set the input size to $3\times512\times512$. Besides, the dimension of endpoint-wise netlist and layout embedding is set to 128. The weights for the node-based contrastive loss $\gamma_1$ and the designed-based discrepancy loss $\gamma_2$ are set to 10 and 100, respectively. Our model is trained with a learning rate of 0.0001 and batch size of 2048 for 200 epochs.
+
+We collect netlists from two different technology nodes, $7nm$ and $130nm$. We use four $130nm$ netlists and one $7nm$ netlist as the training set, and five $7nm$ netlists as the test set. The statistics of all the designs are shown in \Cref{tab:data-stats}.
+Specifically, we collect open-source designs from Freecores \cite{freecores} and Chipyard~\cite{chipyard}. In the dataset generation workflow, we employ Cadence Genus with $130nm$ SkyWater~\cite{sky130} and $7nm$ ASAP7 PDK \cite{clark2016asap7} for synthesis. We further adopt Cadence Innovus for placement, timing optimization, routing and static timing analysis. Note that timing constraints for each design in the PnR phase are derived from estimated values provided by Cadence Genus during synthesis to ensure effective timing optimization. DEF files and netlists are acquired at each phase of the flow, enabling the retrieval of pin and cell locations, as well as other available features, in accordance with PDK rules. 
+
+To verify the effectiveness of our proposed learning strategy, we set the following baselines for comparison. By default, all the baseline models are the previous state-of-the-art (SOTA) model published in DAC23 \cite{wang2023restructure}, but trained with different strategies. (1) The first baseline is only trained with limited advanced $7 nm$ node netlist data, denoted as \textbf{DAC23-AdvOnly}. (2) The second baseline is simply merging the $7 nm$ and the $130 nm$ netlist data as the training set, denoted as \textbf{DAC23-SimpleMerge}. (3) The third baseline is parameter sharing \cite{zhang2014facial}, which is a common practice in transfer learning and multi-task learning, denoted as \textbf{DAC23-ParamShare}. For the $130 nm$ and $7 nm$ data, they share the same feature extractor, but adopt a node-specific linear layer for the final prediction. (4) The fourth baseline is pretraining-then-finetuning \cite{devlin-etal-2019-bert}, denoted as \textbf{DAC23-PT-FT}. As a widely used technique in transfer learning, this strategy first trains the timing prediction model with $130 nm$ netlist data and then fine-tunes it with $7 nm$ netlist data.
+
+
+\subsection{Main Results}
+
+\label{sec:main-res}
+
+\begin{table*}[!tbp]
+    \centering
+    \small
+    \caption{Ablation study on the number of $130nm$ designs. We report the $\mathrm{R}^2$ score.}
+    \label{tab:ablation-130data}
+    %\resizebox{.8\linewidth}{!}
+    {
+    \centering
+        \begin{tabular}{|cccc|ccccc|c|}
+            \hline
+            jpeg & linkruncca & spiMaster & usbf\_device & arm9 & chacha & hwacha & or1200 & sha3 & average \\ \hline \hline
+            \checkmark & & & & 0.675 & 0.601 & 0.684 & 0.372 & 0.631 & 0.593 \\
+            \checkmark & \checkmark & & & 0.770 & 0.653 & 0.440 & 0.544  & 0.673 & 0.616 \\
+            \checkmark & \checkmark & \checkmark & & 0.861 & 0.718 & 0.794 & 0.637 & 0.733 & 0.749 \\
+            \checkmark & \checkmark & \checkmark& \checkmark & \textbf{0.898} & \textbf{0.868} & \textbf{0.832} & \textbf{0.747} & \textbf{0.821} & \textbf{0.833} \\
+            \hline
+        \end{tabular}
+    }
+\end{table*}
+% \begin{table*}[!tbp]
+%     \centering
+%     \caption{Ablation study on the number of $130nm$ designs. We report the $\mathrm{R}^2$ score.}
+%     \label{tab:ablation-130data}
+%     \resizebox{.8\linewidth}{!}
+%     {
+%     \centering
+%         \begin{tabular}{|cccc|ccccc|c|}
+%             \hline
+%             jpeg & linkruncca & spiMaster & usbf\_device & arm9 & chacha & hwacha & or1200 & sha3 & average \\ \hline \hline
+%             \checkmark & & & & 0.496 & 0.394 & 0.649 & 0.363 & 0.631 & 0.507 \\
+%             \checkmark & \checkmark & & & 0.312 & 0.773 & 0.470 & 0.616  & 0.599 & 0.554 \\
+%             \checkmark & \checkmark & \checkmark & & 0.564 & 0.821 & 0.804 & 0.531 & 0.673 & 0.679 \\
+%             \checkmark & \checkmark & \checkmark& \checkmark & \textbf{0.864} & \textbf{0.890} & \textbf{0.828} & \textbf{0.682} & \textbf{0.785} & \textbf{0.810} \\
+%             \hline
+%         \end{tabular}
+%     }
+% \end{table*}
+% \begin{table*}[!tbp]
+%     \centering
+%     \caption{Ablation study on the number of $130nm$ designs. We report the $\mathrm{R}^2$ score.}
+%     \label{tab:ablation-130data}
+%     \resizebox{.99\linewidth}{!}
+%     {
+%     \centering
+%         \begin{tabular}{|cccc|cc|cc|cc|cc|cc|cc|}
+%             \hline
+%             {\multirow{2}{*}{jpeg}} & {\multirow{2}{*}{linkruncca }}& {\multirow{2}{*}{spiMaster}} & {\multirow{2}{*}{usbf\_device}} & \multicolumn{2}{c|}{arm9} & \multicolumn{2}{c|}{chacha} & \multicolumn{2}{c|}{hwacha} & \multicolumn{2}{c|}{or1200} & \multicolumn{2}{c|}{sha3} & \multicolumn{2}{c|}{average} \\ & & & &DAC24\cite{zhang2024disentangle} & Ours&DAC24\cite{zhang2024disentangle} &Ours&DAC24\cite{zhang2024disentangle}&Ours&DAC24\cite{zhang2024disentangle} &Ours& DAC24\cite{zhang2024disentangle}& Ours & DAC24\cite{zhang2024disentangle}& Ours \\\hline \hline
+%             \checkmark & & & & 0.496 & & 0.394& & 0.649& & 0.363& & 0.631& & 0.507 & \\
+%             \checkmark & \checkmark & & & 0.312& & 0.773& & 0.470& & 0.616&  & 0.599& & 0.554 &\\
+%             \checkmark & \checkmark & \checkmark & & 0.564& & 0.821& & 0.804& & 0.531& & 0.673& & 0.679 &\\
+%             \checkmark & \checkmark & \checkmark& \checkmark & 0.864 & & \textbf{0.890} & & 0.828 & & 0.682 & & 0.785 & & 0.810 & \\
+%             \hline
+%         \end{tabular}
+%     }
+% \end{table*}
+The main results are shown in \Cref{tab:main-results}. First of all, we can observe that only training with limited 7nm data (DAC23-AdvOnly) achieves poor performance, indicating the necessity of massive training data belonging to the same distribution as the test data. 
+
+The rest of the baselines investigate different approaches to leveraging the data from the $130nm$ node to help the learning on the $7nm$ node. The most intuitive one is to merge the limited $7nm$ and abundant $130nm$ data directly (DAC23-SimpleMerge). However, since the arrival time on $7nm$ and $130nm$ suffer from a large distribution discrepancy, as shown in \Cref{fig:arrival-time}, this strategy is infeasible to handle them simultaneously, leading to a negative $\mathrm{R}^2$ score. The next baseline parameter sharing (DAC23-ParamShare), as a common practice in transfer learning, obtains some improvements compared with DAC23-AdvOnly, demonstrating that it somehow leverages the knowledge from the $130nm$ data to help the learning for $7nm$ data. Another common practice in transfer learning, pretraining-then-finetuning (DAC23-PT-FT), achieves superior regression performance compared with DAC23-ParamShare with a substantial margin, indicating its effective knowledge transfer capability. 
+
+Our method outperforms all the baselines with a significant margin (about 40\% improvements on $\mathrm{R}^2$ score compared with its best counterpart DAC23-PT-FT). This validates that our method is effective in handling the distribution shifts in the $130nm$ and $7nm$ data and is capable of transferring the knowledge to different technology nodes. Meanwhile, our method only takes around an extra $4\%$ runtime to achieve this remarkable improvement due to the added parameters. Note that all the baseline models share the same runtime since they only differ in training strategy, and they are the same during inference. 
+Moreover, compared with \cite{zhang2024disentangle}, we can observe further improvements on most benchmarks, and the average $\mathrm{R}^2$ score improves by around $3\%$, indicating the effectiveness of the proposed transferability-based re-weighting algorithm.
+
+\subsection{Runtime Analysis}
+\label{sec:runtime}
+The runtime analysis is shown in \Cref{tab:runtime-test} and \Cref{tab:runtime-train}. First of all, since our method is used for pre-routing timing predictions, we do not have to run time-consuming timing optimization and routing to get detailed wire information for the timing information. Therefore, we compare our method with an advanced commercial tool, which requires running complex timing optimization and routing. As shown in \Cref{tab:runtime-test}, given the results from the placement stage, the following timing optimization and routing stage will take up much time for commercial tool usage. Moreover, the post-routing static timing analysis stage also consumes some extra time. As for our method, with the netlist and layout as the input, we only need two steps to get the final timing prediction. First, we process the data to the required multimodal format, and then we only need a single model inference to output the timing delay. As we can see in \Cref{tab:runtime-test}, for smaller designs the data processing time is neglectable, while it will increase as the design gets larger and will dominate the whole test-time runtime for large designs, for example, or1200. The inference time also increases with the design size but with a much smaller speed compared with the data processing time. In all, the total test-time runtime for our method is much smaller than that required by the commercial tools to run full timing optimization and routing process. We can get on average 2000 times acceleration for timing prediction, which validates the efficiency and necessity of ML-based pre-routing timing prediction methods. 
+
+
+We also show the training time comparison in \Cref{tab:runtime-train}. Compared with our baseline model \cite{wang2023restructure}, the proposed feature disentanglement and Bayesian prediction framework introduces around 9\% extra training time. Compared with \cite{zhang2024disentangle}, our proposed transferability estimation algorithm requires solving an optimal transport problem for each iteration, which further introduces another 11\% training time. Generally, the training on one $7nm$ design and four $130nm$ designs ends in less than two days with only one Nvidia 3090 GPU. 
+
+
+\subsection{Ablation Study}
+To further validate the effectiveness of our method, we conduct two ablation studies to show (1) the effectiveness of each module in our method and (2) the effect of the number of $130 nm$ netlist data. 
+
+
+
+\minisection{Effectiveness of different modules}
+To verify the effectiveness of the feature disentanglement and alignment (DA), the Bayesian-based timing prediction module (Bay.), and the transferability-based re-weighting algorithm (Re.), we conduct ablation studies as shown in \Cref{fig:ablation-module}.
+For the two core modules, DA and Bayesian-based timing prediction module, the performance drops by a substantial margin without any of them, demonstrating the effectiveness of both of them. In addition, these two modules lead to different improvements on different designs. For instance, the model with DA only outperforms the model with Bayesian only on or1200 and sha3, but on arm9 and chacha model with Bayesian only owns substantial advantages. Moreover, the transferability-based re-weighting algorithm further boosts the performance of our proposed transfer learning framework. 
+
+\minisection{The number of $130 nm$ netlist data}
+We also investigate how the number of $130nm$ data used in transfer learning affects the performance of the timing predictor.
+% The results are shown in \Cref{tab:ablation-130data}.
+As shown in~\Cref{tab:ablation-130data}, when we increase the number of $130nm$ data, the timing prediction performance improves consistently.
+This indicates that, on the one hand, our method is effective in transferring the knowledge in different nodes to enhance the performance on the target node; 
+on the other hand, the involvement of more $130 nm$ data can improve the timing predictor's generalization ability on various $7 nm$ designs. 
+

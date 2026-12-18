@@ -1,0 +1,135 @@
+% \begin{table}[tb!]
+% 	\centering
+%     \caption{Experiments on different decomposition algorithms. The cases can be solved by all the 4 decomposers.}
+%     \label{tab:result}
+%     \renewcommand{\arraystretch}{1.06}
+%     \resizebox{\columnwidth}{!}{	
+%     \begin{tabular}{|c|rrr|rrr|rrr|}
+% 	\hline
+% 	& \multicolumn{3}{c|}{ILP}& \multicolumn{3}{c|}{CSDP}& \multicolumn{3}{c|}{Ours}\\ 
+% 	%\cline{2-3} \cmidrule(lr){4-7} \cmidrule(lr){8-11} \cmidrule(lr){12-15} \cmidrule(lr){16-19} 
+% 	test case&	 conflict&	 stitch&	 time/s&	 conflict&	 stitch&	 time/s&	 conflict&	 stitch&	 time/s\\
+% 	\hline \hline
+%         test1 100  & 241   & 299    & 88.9    & 269   & 287    & 4.5      & 262    & 285     & 2.8    \\
+%         test1 101  & 78    & 138    & 3739.1  & 94    & 134    & 34.1     & 98     & 141     & 4.8    \\
+%         test1 102  & 1     & 1      & 2.2     & 1     & 1      & 0.1      & 1      & 1       & 0.1    \\
+%         test2 100  & 5046  & 8934   & 22120.4 & 6439  & 8179   & 330.1    & 6456   & 8202    & 101.2  \\
+%         test2 102  & 213   & 502    & 12243.6 & 479   & 475    & 579.8    & 297    & 486     & 28.6   \\
+%         test3 100  & 680   & 757    & 24566.2 & 1058  & 1109   & 13577.3  & 911    & 733     & 168.3  \\
+%         test3 101  & 130   & 270    & 10422.4 & 196   & 276    & 854.4    & 194    & 266     & 30.7   \\
+%         test3 102  & 2     & 1      & 0.1     & 2     & 1      & 0.0      & 2      & 1       & 0.0    \\
+%         test5 100  & 354   & 330    & 5523.0  & 396   & 329    & 43.9     & 402    & 321     & 6.8    \\
+%         test5 101  & 467   & 232    & 113.1   & 527   & 228    & 9.9      & 496    & 229     & 3.8    \\
+%         test5 102  & 197   & 174    & 7225.2  & 262   & 151    & 1526.5   & 238    & 144     & 40.8   \\
+%         test6 102  & 115   & 482    & 451.1   & 144   & 477    & 65.0     & 150    & 479     & 10.8   \\
+%         test7 100  & 8424  & 9740   & 36696.6 & 9020  & 9509   & 2936.4   & 9089   & 9490    & 698.6  \\
+%         test8 100  & 5683  & 4606   & 158.2   & 5750  & 4547   & 47.2     & 5752   & 4549    & 38.0   \\
+%         test8 101  & 6199  & 13139  & 52660.6 & 7275  & 12741  & 7466.4   & 7235   & 12840   & 820.7  \\
+%         test9 100  & 8739  & 6969   & 249.3   & 8842  & 6880   & 73.1     & 8841   & 6879    & 60.3   \\
+%         test10 100 & 9775  & 9580   & 409.3   & 9963  & 9457   & 115.9    & 9964   & 9457    & 94.7   \\
+%         \hline \hline
+%         ratio      & 0.87  & 1.03   & 186.62  & 1.05  & 1.03   & 12.48    & 1.00   & 1.00    & 1.00  \\
+% 	\hline
+% 	\end{tabular}}
+% \end{table}
+
+% \begin{figure}[tb!]
+%     \centering
+%     \includegraphics[width=\columnwidth]{result_fig.pdf}
+%     \caption{Comparison of ILP, CSDP, and our LRSDP.}
+%     \label{fig:compare}
+% \end{figure}
+
+% \begin{table}[tb!]
+% 	\centering
+%     \caption{Experiments on different decomposition algorithms on test cases with large subgraphs. Some algorithms crash (`\Failed') or exceed the time limit of 16 hours (`\TLE').}
+%     \label{tab:large_result}
+%     \renewcommand{\arraystretch}{1.2}
+%     \resizebox{\columnwidth}{!}{
+% 	\begin{tabular}{|c|rrr|rrr|rrr|}
+% 	\hline
+% 	& \multicolumn{3}{c|}{ILP}& \multicolumn{3}{c|}{CSDP}& \multicolumn{3}{c|}{Ours}\\ 
+% 	%\cmidrule(lr){2-3} \cmidrule(lr){4-7} \cmidrule(lr){8-11} \cmidrule(lr){12-15} \cmidrule(lr){16-19} 
+% 	test case&	 conflict&	 stitch&	 time/s&	 conflict&	 stitch&	 time/s&	 conflict&	 stitch&	 time/s\\
+% 	\hline \hline
+%     test2 101  & \TLE & \TLE & \TLE & 4553                   & 5026                   & 12327.0                & 3837     & 5124   & 489.5   \\
+%     test4 100  & \TLE & \TLE & \TLE & \Failed & \Failed & \Failed & 16377    & 10559  & 18357.1 \\
+%     test4 101  & 18012               & 6250                & 30439.1             & \TLE    & \TLE    & \TLE    & 12041    & 7238   & 41421.6 \\
+%     test6 100  & 14954               & 23427               & 11318.6             & 17657                  & 22134                  & 407.9                  & 17596    & 22215  & 213.8   \\
+%     test6 101  & \TLE & \TLE & \TLE & \Failed & \Failed & \Failed & 8851     & 12238  & 7469.2  \\
+%     test7 101  & \TLE & \TLE & \TLE & \Failed & \Failed & \Failed & 13831    & 18247  & 23700.9 \\
+%     test7 102  & \TLE & \TLE & \TLE & \TLE    & \TLE    & \TLE    & 6480     & 6192   & 1880.9  \\
+%     test8 102  & \TLE & \TLE & \TLE & \Failed & \Failed & \Failed & 97885    & 8937   & 16016.8 \\
+%     test9 101  & \TLE & \TLE & \TLE & 24475                  & 21418                  & 11375.8                & 12031    & 21909  & 2471.8  \\
+%     test9 102  & \TLE & \TLE & \TLE & \Failed & \Failed & \Failed & 10015    & 17668  & 33270.6 \\
+%     test10 101 & \TLE & \TLE & \TLE & \Failed & \Failed & \Failed & 18480    & 28608  & 9748.4  \\
+% 	\hline
+% 	\end{tabular}}
+% \end{table}
+
+
+
+\begin{table}[tb!]
+    \centering
+    % \setlength{\abovecaptionskip}{0cm}
+    \setlength{\belowcaptionskip}{-1cm}
+	\caption{Optimized WinoGen IP under different resource constraints \scriptsize{( $^*$ is used to test the throughput of the IP)}}
+	\label{tab:dse}
+	\renewcommand{\arraystretch}{1.2}
+    \resizebox{\columnwidth}{!}
+    {
+		\begin{tabular}{|c|c|cccc|ccc|cccc|c|}
+			\hline
+			\multirow{2}{*}{IP Type} & \multirow{2}{*}{Config. Type} & \multicolumn{4}{c|}{IP Config.}                                                                  & \multicolumn{3}{c|}{Resource Util. (Constraint)}          & \multicolumn{4}{c|}{Thro. /GOPS}                                                                                 & \multirow{2}{*}{Supported Winograd Type}                                                                                      \\ \cline{3-13}
+			&                               & \multicolumn{1}{c|}{$PN_{IT}$} & \multicolumn{1}{c|}{$PN_{EWM}$} & \multicolumn{1}{c|}{$PN_{OT}$} & $PN_{C}$ & \multicolumn{1}{c|}{DSP} & \multicolumn{1}{c|}{LUT} & FF & \multicolumn{1}{c|}{$1\times 1$ Kernel} & \multicolumn{1}{c|}{$3\times 3$ Kernel} & \multicolumn{1}{c|}{$5\times 5$ Kernel} & $7\times 7$ Kernel &  \\ \hline \hline
+			\multirow{3}{*}{F(4,1)}  & $PN_{min}$                           & \multicolumn{1}{c|}{1}      & \multicolumn{1}{c|}{1}       & \multicolumn{1}{c|}{1}      & 1     & \multicolumn{1}{c|}{4}    & \multicolumn{1}{c|}{1689}    & \multicolumn{1}{c|}{2191}   & \multicolumn{1}{c|}{1.308}           & \multicolumn{1}{c|}{5.559}           & \multicolumn{1}{c|}{-}          & -          & \multirow{3}{*}{F(2,3)$^*$, F(4,1)$^*$}                                                                                               \\ \cline{2-13}
+			& Constrained                   & \multicolumn{1}{c|}{4}       & \multicolumn{1}{c|}{4}        & \multicolumn{1}{c|}{4}       & \multicolumn{1}{c|}{1}      & \multicolumn{1}{c|}{16(20)}    & \multicolumn{1}{c|}{2267(2400)}    & \multicolumn{1}{c|}{2901}   & \multicolumn{1}{c|}{5.232}           & \multicolumn{1}{c|}{22.236}           & \multicolumn{1}{c|}{-}          & -          &                                                                                                                               \\ \cline{2-13}
+			& $PN_{max}$                           & \multicolumn{1}{c|}{4}      & \multicolumn{1}{c|}{4}       & \multicolumn{1}{c|}{4}      & 4     & \multicolumn{1}{c|}{64}    & \multicolumn{1}{c|}{4858}    &\multicolumn{1}{c|}{7579}    & \multicolumn{1}{c|}{36.624}           & \multicolumn{1}{c|}{92.868}           & \multicolumn{1}{c|}{-}          & -          &                                                                                                                               \\ \hline
+			\multirow{3}{*}{F(4,3)}  & $PN_{min}$                           & \multicolumn{1}{c|}{1}      & \multicolumn{1}{c|}{1}       & \multicolumn{1}{c|}{1}      & 1     & \multicolumn{1}{c|}{6}    & \multicolumn{1}{c|}{2441}    & \multicolumn{1}{c|}{3587}   & \multicolumn{1}{c|}{1.308}           & \multicolumn{1}{c|}{9.883}           & \multicolumn{1}{c|}{7.121}           & -          & \multirow{3}{*}{\begin{tabular}[c]{@{}c@{}}F(2,5)$^*$, F(4,3)$^*$;\\ F(2,3), F(4,1)$^*$\end{tabular}}                                     \\ \cline{2-13}
+			& Constrained                   & \multicolumn{1}{c|}{2}       & \multicolumn{1}{c|}{2}        & \multicolumn{1}{c|}{3}       & \multicolumn{1}{c|}{4}      & \multicolumn{1}{c|}{48(64)}    & \multicolumn{1}{c|}{8267(8400)}    & \multicolumn{1}{c|}{11678}   & \multicolumn{1}{c|}{12.208}           & \multicolumn{1}{c|}{123.824}           & \multicolumn{1}{c|}{86.764}           & -          &                                                                                                                               \\ \cline{2-13}
+			& $PN_{max}$                           & \multicolumn{1}{c|}{6}      & \multicolumn{1}{c|}{6}       & \multicolumn{1}{c|}{9}      & 4     & \multicolumn{1}{c|}{144}    & \multicolumn{1}{c|}{17472}    & \multicolumn{1}{c|}{18476}    & \multicolumn{1}{c|}{36.624}           & \multicolumn{1}{c|}{371.472}           & \multicolumn{1}{c|}{260.292}           & -          &                                                                                                                               \\ \hline
+			\multirow{3}{*}{F(6,3)}  & $PN_{min}$                           & \multicolumn{1}{c|}{1}      & \multicolumn{1}{c|}{1}       & \multicolumn{1}{c|}{1}      & 1     & \multicolumn{1}{c|}{8}    & \multicolumn{1}{c|}{3757}    & \multicolumn{1}{c|}{5703}   & \multicolumn{1}{c|}{1.308}           & \multicolumn{1}{c|}{12.508}           & \multicolumn{1}{c|}{16.023}           & \multicolumn{1}{c|}{7.930}           & \multirow{3}{*}{\begin{tabular}[c]{@{}c@{}}F(2,7)$^*$, F(4,5)$^*$, F(6,3)$^*$; \\ F(2,5), F(4,3), F(6,1)$^*$; \\ F(2,3), F(4,1)\end{tabular}} \\ \cline{2-13}
+			& Constrained                   & \multicolumn{1}{c|}{8}       & \multicolumn{1}{c|}{8}        & \multicolumn{1}{c|}{16}       & \multicolumn{1}{c|}{2}      & \multicolumn{1}{c|}{128(128)}    & \multicolumn{1}{c|}{31899(40000)}    & \multicolumn{1}{c|}{25307}   & \multicolumn{1}{c|}{35.316}           & \multicolumn{1}{c|}{412.02}           & \multicolumn{1}{c|}{517.968}           &  \multicolumn{1}{c|}{255.06}          &                                                                                                                               \\ \cline{2-13}
+			& $PN_{max}$                           & \multicolumn{1}{c|}{8}      & \multicolumn{1}{c|}{8}       & \multicolumn{1}{c|}{16}     & 4     & \multicolumn{1}{c|}{256}    & \multicolumn{1}{c|}{41093}    & \multicolumn{1}{c|}{40238}    & \multicolumn{1}{c|}{82.404}           & \multicolumn{1}{c|}{835.812}           & \multicolumn{1}{c|}{1041.168}           & \multicolumn{1}{c|}{511.428}           &                                                                                                                               \\ \hline
+		\end{tabular}
+	}
+     %    \begin{tablenotes}
+	    % 	\footnotesize
+	    % 	\item[] The Winograd type marked with $^*$ is used to calculate the throughput of this IP.
+	    % \end{tablenotes}
+    % \end{threeparttable}
+\end{table}
+
+\begin{table}[tb!]
+    \centering
+    % \setlength{\abovecaptionskip}{0cm}
+    \setlength{\belowcaptionskip}{-1cm}
+	\caption{WinoGen evaluation and comparison with state-of-the-art designs.}
+	\label{tab:comparison}
+	\renewcommand{\arraystretch}{1.2}
+    \resizebox{\columnwidth}{!}
+    {
+		\begin{tabular}{|c|cc|c|c|cc|cc|ccc|ccc|}
+			\hline
+			& \multicolumn{2}{c|}{\cite{zhang2018dnnbuilder}}      & \cite{shen2019template} & \cite{ye2020hybriddnn} & \multicolumn{2}{c|}{Vitis-AI}     & \multicolumn{2}{c|}{\cite{WinoCNN}}      & \multicolumn{3}{c|}{WinoGen IP-F(4,3)$\times$12}                           & \multicolumn{3}{c|}{WinoGen IP-F(6,3)$\times$5}                            \\ \hline
+			Platform             & \multicolumn{2}{c|}{KU115}           & VCU118         & VU9P      & \multicolumn{2}{c|}{ZCU102}       & \multicolumn{2}{c|}{ZCU102}       & \multicolumn{3}{c|}{ZCU104}                                      & \multicolumn{3}{c|}{ZCU104}                                       \\ \hline
+			CNN Model            & \multicolumn{1}{c|}{VGG16} & AlexNet & VGG16          & VGG16     & \multicolumn{1}{c|}{VGG16} & YOLOv2 & \multicolumn{1}{c|}{VGG16} & YOLOv2 & \multicolumn{1}{c|}{VGG16} & \multicolumn{1}{c|}{AlexNet} & YOLOv2 & \multicolumn{1}{c|}{VGG16} & \multicolumn{1}{c|}{AlexNet} & YOLOv2 \\ \hline \hline
+			Freq. (MHz)          & \multicolumn{1}{c|}{235}      & \multicolumn{1}{c|}{220}        &\multicolumn{1}{c|}{200} &\multicolumn{1}{c|}{167} & \multicolumn{2}{c|}{281}             & \multicolumn{2}{c|}{214}             & \multicolumn{3}{c|}{317}                                            & \multicolumn{3}{c|}{317}                                             \\ \hline
+			Supported Precision  & \multicolumn{1}{c|}{8 bit / 16 bit}      & \multicolumn{1}{c|}{8 bit / 16 bit}     &\multicolumn{1}{c|}{16 bit}    &\multicolumn{1}{c|}{12 bit} & \multicolumn{2}{c|}{8 bit}             & \multicolumn{2}{c|}{8-16 bit}             & \multicolumn{3}{c|}{8-16 bit}                                            & \multicolumn{3}{c|}{8-16 bit}                                             \\ \hline
+			DSP (\% of total)    & \multicolumn{1}{c|}{4318 (78\%)}      &\multicolumn{1}{c|}{4318 (88\%)} &\multicolumn{1}{c|}{3224 (47\%)}              & \multicolumn{1}{c|}{5163 (75\%)} & \multicolumn{2}{c|}{1926 (76\%)}             & \multicolumn{2}{c|}{2345 (93\%)}             & \multicolumn{3}{c|}{1728 (100\%)}                                            & \multicolumn{3}{c|}{1280 (74.1\%)}                                             \\ \hline
+			LUT (\% of total)    & \multicolumn{1}{c|}{257862 (39\%)}      &\multicolumn{1}{c|}{257862 (40\%)}  &\multicolumn{1}{c|}{-}  & \multicolumn{1}{c|}{-}          & \multicolumn{2}{c|}{-}             & \multicolumn{2}{c|}{-}             & \multicolumn{3}{c|}{209664 (91\%)}                                            & \multicolumn{3}{c|}{205465 (89.2\%)}                                             \\ \hline
+			Power (W)            & \multicolumn{1}{c|}{22.3}      &\multicolumn{1}{c|}{22.9}          &\multicolumn{1}{c|}{-}& \multicolumn{1}{c|}{45.9} & \multicolumn{2}{c|}{-}             & \multicolumn{2}{c|}{-}             & \multicolumn{3}{c|}{8.25}                                            & \multicolumn{3}{c|}{7.45}                                             \\ \hline
+			Thro. (GOPS)         & \multicolumn{1}{c|}{4022}      &\multicolumn{1}{c|}{3265}         & \multicolumn{1}{c|}{3772}  &\multicolumn{1}{c|}{3775.7}  & \multicolumn{1}{c|}{1225.2}      &\multicolumn{1}{c|}{1008} & \multicolumn{1}{c|}{3120.3} &\multicolumn{1}{c|}{1717.7} & \multicolumn{1}{c|}{4453.2}      & \multicolumn{1}{c|}{4190.8}        &\multicolumn{1}{c|}{2408.6}& \multicolumn{1}{c|}{4170.7}      & \multicolumn{1}{c|}{4863.1}        & {2640.8} \\ \hline
+			DSP Eff. (GOPS/DSP)  & \multicolumn{1}{c|}{0.991}      &\multicolumn{1}{c|}{0.764}         &\multicolumn{1}{c|}{1.17}                &\multicolumn{1}{c|}{0.65} & \multicolumn{1}{c|}{0.636}      &\multicolumn{1}{c|}{0.523} & \multicolumn{1}{c|}{\textbf{1.33}}  & \multicolumn{1}{c|}{0.73}     & \multicolumn{1}{c|}{2.58}      & \multicolumn{1}{c|}{2.43}  & \multicolumn{1}{c|}{1.39} & \multicolumn{1}{c|}{\textbf{3.26}}      & \multicolumn{1}{c|}{\textbf{3.80}}        & {2.06} \\ \hline
+			Energy Eff. (GOPS/W) & \multicolumn{1}{c|}{\textbf{180.4}}      &\multicolumn{1}{c|}{98.3}         &\multicolumn{1}{c|}{-} &\multicolumn{1}{c|}{73.5} & \multicolumn{1}{c|}{-} &\multicolumn{1}{c|}{-} & \multicolumn{1}{c|}{-}      & \multicolumn{1}{c|}{-}     & \multicolumn{1}{c|}{539.78}      & \multicolumn{1}{c|}{507.98}        & \multicolumn{1}{c|}{291.95} & \multicolumn{1}{c|}{\textbf{559.83}}      & \multicolumn{1}{c|}{\textbf{652.77}}        &{354.47} \\ \hline
+		\end{tabular}
+	}
+	%  \begin{tablenotes}
+	%     	\footnotesize
+	%     	\item[1] Except \cite{zhang2018dnnbuilder}, the throughput, DSP efficiency and energy efficiency are only for the convolution layers.
+	%     	\item[2] The test results for Vitis-AI are quoted from \cite{WinoCNN}.
+	%     	\item[3] For \cite{zhang2018dnnbuilder}, only the metrics for 8-bit configuration are listed here.
+	%     	\item[4] The first layer of AlexNet is not considered because the non-1 convolution stride.
+	%  \end{tablenotes}
+	% \end{threeparttable}
+\end{table}

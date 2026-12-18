@@ -1,0 +1,48 @@
+\documentclass[sigconf,screen=true,anonymous=false,bookmarks=false,nonacm]{acmart}
+\settopmatter{printacmref=false} 
+\input{setting-acm}
+\graphicspath{{./figs/}{../}}
+\setcopyright{none}
+\usetikzlibrary{backgrounds}
+\begin{document}
+
+\title{
+    Disentangle, Align and Generalize: Learning A Timing Predictor from Different Technology Nodes
+}
+% TRACK: EDA3. Timing and Power Analysis and Optimization
+
+\iffalse
+\author{Xinyun Zhang}
+\affiliation{\institution{The Chinese University of Hong Kong}}
+\author{Binwu Zhu}
+\affiliation{\institution{The Chinese University of Hong Kong}}
+\author{Fangzhou Liu}
+\affiliation{\institution{The Chinese University of Hong Kong}}
+\author{Ziyi Wang}
+\affiliation{\institution{The Chinese University of Hong Kong}}
+\author{Peng Xu}
+\affiliation{\institution{The Chinese University of Hong Kong}}
+\author{Henry Xu}
+\affiliation{\institution{The Chinese University of Hong Kong}}
+\author{Bei Yu}
+\affiliation{\institution{The Chinese University of Hong Kong}}
+\fi
+
+\input{doc/abstract}
+\maketitle
+\pagestyle{empty}
+
+\input{doc/intro}
+\input{doc/prelim}
+\input{doc/architecture}
+\input{doc/result}
+\input{doc/conclusion}
+
+%\balance
+{
+\bibliographystyle{IEEEtran}
+\bibliography{ref/Top-sim,ref/Timing}
+}
+
+
+\end{document}

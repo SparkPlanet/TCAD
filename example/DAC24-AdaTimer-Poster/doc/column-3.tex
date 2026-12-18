@@ -1,0 +1,22 @@
+
+\begin{column}{\colwidth}
+
+  \begin{block}{Evaluation Results}
+  % \textbf{LRSDP} is integrated into the OpenMPL framework \cite{li2020openmpl} as an optional coloring solver. The experiments are conducted on the ISPD’19 benchmarks under the same problem setting as OpenMPL.
+    \input{result}
+    \textbf{Conclusion}
+    \begin{itemize}
+        \item Among two SDP-based approaches, our method is $12.48\times$ 
+        faster than CSDP on average with $5\%$ lower cost. 
+        \item Our method is $186.62 \times$ faster than ILP and only increases about $11\%$ cost, which makes a better trade-off between performance and efficiency.
+        \item Our method is able to deal with fairly large cases within the time limit, whereas CSDP is prone to fail on these large layouts.
+    \end{itemize}
+  \end{block}
+ 
+  \begin{block}{References}
+      \bibliographystyle{plain}
+      \bibliography{ref/poster}
+  \end{block}
+
+\end{column}
+

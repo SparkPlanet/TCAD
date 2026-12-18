@@ -1,0 +1,548 @@
+\section{Overview}
+\label{sec:method-overview}
+We build our timing prediction model in an endpoint-based manner. 
+The main idea is first to disentangle the node-dependent and design-dependent features for each timing path.
+Then, we try to make the node-dependent features consistent in one technology node and distinguishable in different nodes.
+Meanwhile, since the design-dependent features are node-agnostic, we try to minimize the gap between the design-dependent features in different nodes.
+These two objectives serve as the target of feature alignment. 
+Later, we propose a Bayesian-based timing predictor to output the highly variable timing delay for each endpoint.  
+Then, we estimate the transferability for each timing path in source technology nodes by calculating the cell type distribution discrepancy. With the estimated transferability, we reweight the samples in the source node to improve the transfer learning efficacy. The overview of our method is shown in \Cref{fig:overview-method}. We detail our methods in the following sections.
+\section{Feature Disentanglement and Alignment}
+\label{sec:disentangle-alignment}
+\textcolor{blue}{The feature disentanglement and alignment process consists of three parts: feature extraction, node-based contrastive learning, and design-based discrepancy minimization.} 
+% Finally, with the disentangled features, the Bayesian machine learning-based timing predictor enables the model to learn from the distribution of the whole target technology node, ensuring good adaptation and generalization ability.
+
+\begin{figure}[tb!]
+    \centering
+    \includegraphics[width=\linewidth]{overview}
+    \caption{Overview of the method. Timing path feature alignment and the re-weighting are only computed during the training stage.}
+    \label{fig:overview-method}
+\end{figure}
+
+\subsection{Timing Path Feature Extractor}
+\label{sec:feature-extractor}
+Following \cite{wang2023restructure}, we build a multimodal timing path feature extractor $F(\cdot)$ that is capable of handling netlist restructuring, as shown in \Cref{fig:feature_extrac}. The netlist is first transformed into a heterogeneous graph $\mathcal{G}$, where each pin is treated as a node, and each net edge and cell edge is represented as an edge in the graph. Besides, the output of cell edges is referred as cell nodes, and the sink of net edges is regarded as net nodes. We denote the set of all the timing paths as $\mathrm{Path}(\mathcal{G})=\{\mathcal{G}^\prime_{i}\}_{i=1}^{M}$, where $\mathcal{G}^\prime$ represents a timing path and $M$ is the total number of timing paths. Here $\mathcal{G}^\prime$ is the whole fanin cone for the timing endpoint, a sub-graph of the netlist $\mathcal{G}$. \textcolor{blue}{Each timing path graph $\mathcal{G}^\prime$ consists of pin and net information. Besides, we also collect the corresponding layout image set $\mathcal{X}$ for each timing path.} 
+
+\textcolor{blue}{The heterogeneous graph $\mathcal{G}^\prime$ has two types of edge, the net edge and the cell edge. The nodes in $\mathcal{G}^\prime$ represent the pins in the netlist.} The net distance, cell driving strength, gate type, and pin capacitance are used as the node features. Note that we use one-hot representation for the gate type and merge all the gates in different technology nodes as the total gate set. Then, we use a GNN to propagate on \textcolor{blue}{$\mathcal{G}^\prime$} from the primary inputs to the endpoints to obtain the feature for each timing path. The GNN model propagates information in topological order, eventually gathering at the timing endpoints. The final netlist embeddings for the endpoint $e$ is denoted as $\vec{{u}}_{n}^{e}$. 
+
+\textcolor{blue}{The layout image set $\mathcal{X}$ includes the cell density map, rectangular uniform wire density map, and the macro cells region map. Considering that the impact of timing optimization varies for different endpoints, an endpoint-wise masking technique is proposed, which consists of two steps: path-finding and mask generation. The path-finding is to search the longest path $P_e$ for the endpoint $e$, which can be solved by depth-first-search (DFS). After obtaining the longest path $P_e$ for each endpoint $e$, the critical region $\mathbf{M}^e$ of endpoint $e$ will be constructed, which is achieved by taking the union region covered by the bounding boxes of the two-pin net edges along $P_e$. Then, with the region mask $\mathbf{M}^e$ and the layout information map $\mathbf{M}^L$, the endpoint-wise layout embedding $\mathbf{u}_l^{e}$ can be calculated as follows,
+\begin{equation}
+\mathbf{u}_l^{e}= \mathrm{CNN}(\mathbf{M}^e \odot \mathbf{M}^L),
+\end{equation}
+where $\mathrm{CNN}(\cdot)$ denotes a convolution neural network.
+The final output of the multimodal feature extractor $\vec{u}$ is the concatenation of $\vec{{u}}_{n}^{e}$ and $\vec{{u}}_{l}^{e}$.}
+
+% In addition, a CNN with an endpoint-wise masking technique is used to extract the unique layout information for each timing endpoint. Specifically, given the corresponding layout $\mathbf{M}$ of the netlist, the layout feature is extracted by a CNN model 
+% \begin{equation}
+%     \mathbf{M}^{L} = \mathrm{CNN}(\mathbf{M}).
+% \end{equation}
+
+\begin{figure}[tb!]
+    \centering
+    \includegraphics[width=0.9\linewidth]{feature_extractor}
+    \caption{Timing path feature extractor.}
+    \label{fig:feature_extrac}
+\end{figure}
+\subsection{Timing Path Feature Disentanglement}
+\begin{figure}[tb!]
+    \centering
+    \includegraphics[width=0.8\linewidth]{comparison}
+    % \caption{A motivating example of timing path feature disentanglement and alignment. A function can be mapped to different netlists on different technology nodes.}
+    \caption{A netlist can be characterized by two parts of information: the functionality and the standard cell information.}
+    \label{fig:motivation-disentangle}
+\end{figure}
+
+\begin{figure*}[tb!]
+    \centering
+    \includegraphics[width=.7\linewidth]{Feature disentanglement}
+    \caption{Timing path feature alignment.}
+    \label{fig:feature-alignment}
+\end{figure*}
+
+% Feeding the combined features $\text{CONCAT}(\mathbf{u}_l^{e}, \mathbf{u}_n^{e})$ into another MLP layer and the output result is the final arrival time prediction for the endpoint $e$. 
+
+% With the extracted feature for each timing path, we can further use a linear layer $\vec{W} \in \mathbb{R}^{1 \times m}$ to be multiplied on the timing path feature to generate the final prediction.
+
+% Given any netlist $\mathcal{G}$, we denote the set of all the timing paths as $\mathrm{Path}(\mathcal{G})=\{\mathcal{G}^\prime_{i}\}_{i=1}^{M}$, where $\mathcal{G}^\prime$ represents a timing path and $M$ is the total number of timing paths. Here $\mathcal{G}^\prime$ is the whole fanin cone for the timing endpoint, a sub-graph of the netlist $\mathcal{G}$. For each timing path $\mathcal{G}^\prime$, we can collect two types of input: the graph consisting of pin and net information $\mathcal{H}$ and the corresponding layout image set $\mathcal{X}$. 
+% % (including the cell density map, rectangular uniform wire density map, and the macro cells region map). 
+
+% Specifically, the layout image set $\mathcal{X}$ includes the cell density map, rectangular uniform wire density map, and the macro cells region map. Besides, $\mathcal{H}$ is a heterogeneous graph with two types of edges: the net edge connecting a net's drive pin and one of its sink pins, and the cell edge connecting one of a cell's input pins and its output pin. The nodes in $\mathcal{H}$ represent the pins in the netlist. The net distance, cell driving strength, gate type, and pin capacitance are used as the node features. Note that we use one-hot representation for the gate type and merge all the gates in different technology nodes as the total gate set. 
+% Then, we use a GNN to propagate on $\mathcal{H}$ from the primary inputs to the endpoints to obtain the feature for each timing path $\mathcal{G}^\prime$. 
+% Meanwhile, we mask each timing path with the pin locations on the layout image and use a convolution neural network (CNN) to extract the features of the timing path there. The final feature of a given timing path is the concatenation of these two parts, which can be denoted as:
+% \begin{equation}
+%     \vec{u}=F(\mathcal{G}^\prime) = \left[\mathrm{GNN}(\mathcal{H}), \mathrm{CNN}(\mathcal{X})\right] \in \mathbb{R}^m.
+%     \label{eq:feature-extractor}
+% \end{equation}
+
+% However, the gap between different technology nodes can lead to large distribution discrepancies in the netlist data, including the netlist graph structure and features for the cells and nets in it. Besides, due to the scarce netlists on the target node, it is hard to guarantee good generalization ability to new designs. 
+% These challenges are infeasible to solve by the traditional transfer learning methods. 
+% In the following section, we will detail how we learn a transferable timing path feature across various nodes and a more generalizable linear weight $\vec{W}$ conditioned on the timing path feature in the following sections. 
+% Each netlist is synthesized with the standard cells, given a register-transfer level (RTL) design.
+% Therefore, 
+
+\begin{figure*}[tb!]
+    \centering
+    \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v1/figs/statistics/smallboom.png}}
+    \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v1/figs/statistics/arm9.png}}
+    \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v1/figs/statistics/chacha.png}}
+    \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v1/figs/statistics/hwacha.png}}
+    \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v1/figs/statistics/or1200.png}}
+    \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v1/figs/statistics/sha3.png}}
+    \\
+    \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v1/figs/statistics/jpeg.png}}
+    \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v1/figs/statistics/spiMaster.png}}
+    \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v1/figs/statistics/usbf_device.png}}
+    \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v2/figs/jpeg-45.png}}
+        \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v2/figs/spimaster-45.png}}
+    \subfloat[]{\includegraphics[width=0.15\linewidth]{TCAD-AdaTimer-v2/figs/usbf_45.png}}
+        
+    \caption{
+        Kernel density estimation of the different designs' arrival time distribution.
+    }
+    \label{fig:arrival-time}
+\end{figure*}
+
+As shown in \Cref{fig:motivation-disentangle}, each netlist contains two parts of information: the functionality information encoded in the design specification and the standard cell information, including its structures and parameters, such as the load and capacitance. For a given design, mapping to different technology nodes may produce two utterly different netlist graphs, but they will share the same logical functionality. Inspired by this, we aim to separate these two kinds of knowledge to facilitate transfer learning. However, these two pieces of knowledge are highly coupled in the netlist graphs, which is infeasible to separate directly from the raw input. Therefore, we propose disentangling the design-dependent knowledge and the node-dependent knowledge from the feature space of the timing path.
+
+% \begin{equation}
+%     \mathcal{P}_{S} =\bigcup\limits_{i=1}^{N_S} E(\mathcal{G}^{S}_i), \quad \mathcal{P}_{T} =\bigcup\limits_{i=1}^{N_T} E(\mathcal{G}^{T}_i). 
+% \end{equation}
+Since we aim to learn a performant timing predictor from only limited data in the target advanced technology node and abundant data in the source preceding technology node, we may assume that our training set is composed of two parts $\mathcal{N}_{S}=\{\mathcal{G}^{S}_1, \cdots, \mathcal{G}^{S}_{L_S}\}$ and $\mathcal{N}_{T}=\{\mathcal{G}^{T}_1, \cdots, \mathcal{G}^{T}_{L_T}\}$, where $\mathcal{N}_{S}$ and $\mathcal{N}_{T}$ represent the source preceding node and target advanced technology node netlist set, respectively, and we have $L_S \gg L_T$.
+For any path feature $\vec{u}$, we further adopt two multi-layer perceptrons ($\mathrm{MLP}(\cdot)$) to disentangle the equal-sized node-dependent features $\vec{u}^n$ and design-dependent features $\vec{u}^d$ by:
+\begin{equation}
+    \vec{u}^{n}=\mathrm{MLP}_{n}(\vec{u}) \in \mathbb{R}^{m/2}, \quad \vec{u}^{d}=\mathrm{MLP}_{d}(\vec{u}) \in \mathbb{R}^{m/2}.
+    \label{eq:distengle}
+\end{equation}
+Each layer of $\mathrm{MLP}$ is parameterized by two learnable weights $\vec{W}$ and $\vec{b}$, which can be characterized by:
+\begin{equation}
+    \phi(\vec{u}) = \mathrm{ReLU}(\vec{W}\vec{u} +\vec{b}).
+\end{equation}
+Then, the total MLP function can be defined as
+\begin{equation}
+    \mathrm{MLP}(\cdot) = (\phi_L \circ \cdots \circ  \phi_1)(\cdot),  
+\end{equation}
+where $L$ is the number of layers. To save the number of parameters, we set $L$ to 2. Moreover, for $\mathrm{MLP}_d$, we append one extra $\tanh(\cdot)$ activation after the MLP to limit the range of the design-dependent feature, which will be used for feature alignment detailed in the following section. 
+
+\subsection{Timing Path Feature Alignment}
+Following feature disentanglement, the target of feature alignment is to design a proper loss function to encode our designated disentanglement of the node- and design-dependent knowledge into an end-to-end machine learning framework. With this in mind, we propose two loss functions, node-based contrastive loss and design-based discrepancy loss, to align the node- and design-dependent features, respectively. The overview of timing path feature alignment is shown in \Cref{fig:feature-alignment}.
+
+\minisection{Node-based contrastive loss}
+The intuition to align the node-dependent features is that the netlist on the same node should share the same standard cells, including the gate structures and the configuration parameters for pins and nets. On the contrary, the node-dependent features should be distinguishable for netlists at different nodes. For this purpose, we propose a node-based contrastive loss. 
+
+Specifically, in each batch of training data, we first sample some designs  $\mathcal{N}^{\prime}_{S} \subseteq  \mathcal{N}_{S}$ and $\mathcal{N }^{\prime}_{T} \subseteq \mathcal{N}_T$. 
+Then, we sample some paths from both nodes to construct the batch-wise training data. We denote the paths from the source node as $\mathcal{B}_{S}=\{\mathcal{G}^{\prime S}_{i}\}_{i=1}^{P}$ and the paths from the target node as $\mathcal{B}_{T}=\{\mathcal{G}^{\prime T}_{i}\}_{i=1}^{P}$, where $P$ is the batch size for each node. Each batch of data consists of data from both the source and target nodes, which can be defined as:
+\begin{equation}
+    \mathcal{B}=\mathcal{B}_{S} + \mathcal{B}_T.
+\end{equation}
+Then, we can obtain the disentangled path feature sets, i.e., node- and design-dependent features, for the source preceding node, denoted as $\mathcal{U}^{n}_{S}$ and $\mathcal{U}^{d}_{S}$. The feature extraction process for the source technology node can be formulated as:
+\begin{equation}
+    \mathcal{U}^{n}_{S} = \{\mathrm{MLP}_{n}(F(\mathcal{G}^{\prime})) | \mathcal{G}^{\prime} \in \mathcal{B}_{S} \},
+\end{equation}
+and 
+\begin{equation}
+    \mathcal{U}^{d}_{S} = \{\mathrm{MLP}_{d}(F(\mathcal{G}^{\prime})) | \mathcal{G}^{\prime} \in \mathcal{B}_{S} \}.
+\end{equation}
+Similarly, we can obtain the node-dependent path features and design-dependent path features of the target advanced node, denoted as $\mathcal{U}^{n}_T$ and $\mathcal{U}^{d}_T$.
+The feature extraction process can be characterized by:
+\begin{equation}
+    \mathcal{U}^{n}_{T} = \{\mathrm{MLP}_{n}(F(\mathcal{G}^{\prime})) | \mathcal{G}^{\prime} \in \mathcal{B}_{T} \},
+\end{equation}
+and 
+\begin{equation}
+    \mathcal{U}^{d}_{T} = \{\mathrm{MLP}_{d}(F(\mathcal{G}^{\prime})) | \mathcal{G}^{\prime} \in \mathcal{B}_{T} \}.
+\end{equation}
+% Contrastive learning
+Denote the set of all the node-dependent features as $\mathcal{A}=\mathcal{U}^{n}_{S} \cup \mathcal{U}^{n}_{T}$. Given any node-dependent feature set $\mathcal{U}^{n}$ ($\mathcal{U}^{n}_S$ or $\mathcal{U}^{n}_{T}$), the contrastive loss for the feature set can be defined as:
+\begin{equation}
+    \mathcal{L}_{Set}(\mathcal{U}^n)=\sum_{\vec{u} \in \mathcal{U}^{n}}\frac{-1}{|\mathcal{U}^n|-1}\sum_{\vec{m} \in \mathcal{U}^n \text{\textbackslash} \{\vec{u}\}}\frac{\exp(\vec{u} \cdot \vec{m}/\tau)}{\sum_{\vec{a} \in \mathcal{A} \text{\textbackslash} \{\vec{u}\}}\exp(\vec{u} \cdot \vec{a} / \tau)},
+    \label{eq:contrastive-set}
+\end{equation}
+and the total contrastive loss can be formulated as:
+\begin{equation}
+\mathcal{L}_{CLR}=\frac{1}{|\mathcal{U}^{n}_{S}|}\mathcal{L}_{Set}(\mathcal{U}^{n}_{S}) + \frac{1}{|\mathcal{U}^{n}_{T}|}\mathcal{L}_{Set}(\mathcal{U}^{n}_{T}).
+\label{eq:contrastive-all}
+\end{equation}
+Node-based contrastive loss aims to pull together the features from the same node while pushing apart those from different nodes. With this loss, the node-dependent features on the same node will be approximately consistent and differ in different nodes. 
+
+\minisection{Design-based discrepancy loss} 
+The design-dependent features represent the abstract logical functionality of each netlist. For each design, we can opt for different technology nodes to synthesize various netlists but with the same functionality. Therefore, the overall distribution of the design-dependent features in different nodes should be consistent.
+
+To align the design-dependent features, we optimize the central moment discrepancy (CMD) between the feature sets from different nodes, which can be formulated as:
+\begin{align}
+        \label{eq:cmd-loss}
+        \mathcal{L}_{CMD}(\mathcal{U}^{d}_S, \mathcal{U}^{d}_T) & =\frac{1}{b-a}\left\|\mathbb{E}(\mathcal{U}^d_S)-\mathbb{E}(\mathcal{U}^{d}_T)\right\|\notag \\ & + \sum_{k=2}^{\infty}\frac{1}{|b-a|^k}\left\|c_{k}(\mathcal{U}^d_S)-c_k(\mathcal{U}^d_T)\right\|,
+\end{align}    
+where $\left[a,b\right]$ is the interval that bounds $\mathcal{U}^d_S$ and $\mathcal{U}^d_T$, $\mathbb{E}(\cdot)$ denotes the expectation and $c_k(\cdot)$ is the k-th order moment. Since we apply a tanh activation function after $\mathrm{MLP}_d$, we limit the value of the node-dependent features in $\left(-1,1\right)$. Therefore, we can set $a$ and $b$ to -1 and 1, respectively. 
+In practice, we set the maximum moment order to 5. In essence, minimizing \Cref{eq:cmd-loss} equals minimizing the gap between the statistics in different orders of the design-dependent features from different nodes.   
+According to~\cite{zellinger2017central}, we have the following properties:
+
+\textbf{Theorem 1.} Let $\mathcal{U}^{d}_S$ and $\mathcal{U}^{d}_T$ be two probability distributions on a compact interval, then we have:
+    \begin{equation}
+        CMD(\mathcal{U}^{d}_S, \mathcal{U}^{d}_T)\rightarrow 0 \implies \mathcal{U}^{d}_S \rightarrow \mathcal{U}^{d}_T
+    \end{equation}
+Such a property can guarantee that minimizing the loss function formulated in~\Cref{eq:cmd-loss} can align the overall distribution of the 
+design-dependent features from netlists at different technology nodes.
+
+\section{Bayesian-based timing prediction}
+
+\label{sec:bayesian-pred}
+% \begin{figure}
+%     \centering
+%     \subfloat[]{\includegraphics[width=0.6\linewidth]{dist1}}\\
+%     \subfloat[]
+%     {\includegraphics[width=0.6\linewidth]{dist2}}
+%     \caption{Kernel density estimation of the arrival time distribution.}
+%     \label{fig:arrival-time}
+% \end{figure}
+
+% Given a timing path feature $\vec{u}$, the conventional approach for timing prediction is to leverage a learnable linear layer $\vec{W} \in \mathbb{R}^{1 \times m}$ to be multiplied on $\vec{u}$ to generate the final prediction timing prediction $y$. 
+Given a timing path feature $\vec{u}$, the conventional approach is to feed the timing path feature $\vec{u}$ into a linear layer with weight $\vec{W} \in \mathbb{R}^{1 \times m}$ to output the arrival time.
+However, the value of the arrival time for different endpoints can be significantly different even in one netlist, as shown in~\Cref{fig:arrival-time}, which poses a huge challenge for accurate timing prediction with only a fixed $\vec{W}$. Besides, since we only have very limited data on our target technology node, the ML-based model is prone to overfitting the training design. This can dramatically limit the timing prediction performance on the unknown test netlists, which may possess a large distribution gap with the training set as shown in \Cref{fig:arrival-time}. To address these issues, we propose a Bayesian-based timing prediction model, as shown in \Cref{fig:bayesian-prediction}.   
+% Given a timing path feature $\mathcal{G}^\prime$, our aim is to maximize the likelihood of the arrival time $p(y|\mathcal{G}^\prime)$. However, a timing predictor only depending on a single path is hard to generalize due to the distribution shift caused by the different technology nodes and the designs. A well-generalizable timing predictor on a given technology node should consider all the designs on this node. 
+Under the Bayesian ML framework, the model parameters are considered as a distribution instead of fixed parameters. This feature allows us to condition the model parameters on any inputs, allowing the model to adapt to different inputs easily. In our timing prediction task, we model the final readout linear layer $\vec{W}$ as a distribution to obtain better flexibility. Moreover, an ideal and well-generalizable timing predictor should make predictions based on the input timing path feature and the distribution of all the timing paths on the target node. However, common ML-based timing prediction methods \cite{wang2023restructure, guo2022timing}  only consider the input timing path while ignoring the global distributions.      
+
+Therefore, following common practice in Bayesian ML \cite{xiao2022learning, zhang2019variational}, we can formulate our learning objective as:
+\begin{equation}
+    \log p(y|\mathcal{G}^\prime,\mathcal{N})=\log \int p(y|\mathcal{G}^\prime, \vec{W})p(\vec{W}|\mathcal{N})d\vec{W},
+    \label{eq:prob-objective}
+\end{equation}
+where $y$ denotes the ground truth arrival time, $\mathcal{N}$ represents the overall distribution for all the timing paths at the technology node, and we condition $\vec{W}$ on this true global timing path distribution with a probability density function $p(\vec{W}|\mathcal{N})$, also known as the prior distribution. However, computing this probability in real practice is infeasible since the real timing path distribution of the whole target node $\mathcal{N}$ is intractable when we only have limited timing paths from the netlists on the target advanced technology node. Therefore, we adopt variational inference \cite{vae, xiao2022learning, zhang2019variational} to approximate the prior distribution. 
+
+Specifically, we introduce a variational posterior distribution $q(\vec{W}|\mathcal{G}^\prime)$ which only conditions on single timing path input and is easy to compute to simulate the prior distribution.
+Then, we can derive the evidence lower bound (ELBO) of the objective function by:
+\begin{equation}
+    \begin{split}
+        \log p(y|\mathcal{G}^\prime,\mathcal{N})&=\log \int p(y|\mathcal{G}^\prime, \vec{W})p(\vec{W}|\mathcal{N})d\vec{W} \\
+        &=\log \int p(y|\mathcal{G}^\prime, \vec{W})\frac{p(\vec{W}|\mathcal{N})}{q(\vec{W}|\mathcal{G}^\prime)}q(\vec{W}|\mathcal{G}^\prime)d\vec{W} \\
+        & = \log \mathbb{E}_{q}\left[p(y|\mathcal{G}^\prime, \vec{W}) \frac{p(\vec{W}|\mathcal{N}))}{q(\vec{W}|\mathcal{G}^\prime)}\right] \\
+        & \geq \mathbb{E}_{q} \left[\log p(y|\mathcal{G}^\prime, \vec{W}) \frac{p(\vec{W}|\mathcal{N}))}{q(\vec{W}|\mathcal{G}^\prime)}\right] \\
+        & = \mathbb{E}_{q}\left[\log p(y|\mathcal{G}^\prime,\vec{W})\right] - \mathrm{KL}(q(\vec{W}|\mathcal{G}^\prime)||p(\vec{W}|\mathcal{N}))).
+    \end{split}
+    \label{eq:elbo}
+\end{equation}
+
+\begin{figure}[tb!]
+    \centering
+    \includegraphics[width=\linewidth]{Timing prediction}
+    \caption{Bayesian machine learning-based timing prediction.}
+    \label{fig:bayesian-prediction}
+\end{figure}
+
+The first term in \Cref{eq:elbo} is the log-likelihood with the variational posterior. Minimizing the first term equals narrowing down the gap between the timing prediction conditioned on the input path features and the ground truth, which is the same as previous ML-based timing prediciton methods \cite{guo2022timing, wang2023restructure}. The second term in \Cref{eq:elbo} is the KL divergence between the variational posterior and the prior distribution, which regularizes the prediction conditioned on single paths and the prior knowledge from the global distribution. This regularizer can help alleviate the overfitting issue and benefit the model's generalization ability \cite{xiao2022learning}. In all, 
+with \Cref{eq:elbo}, we can learn a network with parameters only conditioned on the input timing path $\mathcal{G}^\prime$ but with good generalization ability. Besides, this design also fits the feature of high variability of the arrival time of different timing paths. 
+
+Now, we introduce the construction of $p$ and $q$ for optimization. Following common practice in variational inference \cite{vae, xiao2022learning}, we can model the variational posterior distribution as a Gaussian formulated by: 
+\begin{equation}
+    \vec{W}_{q} \sim N(\mu([\vec{u}^n,\vec{u}^d ]), \Sigma([\vec{u}^n,\vec{u}^d])),
+    \label{eq:gaussian-posterior}
+\end{equation}
+where $\vec{W}_q$ is the linear layer generated by distribution $q$,  $\vec{u}^n$ and $\vec{u}^d$ are the disentangled node-dependent and design-dependent features for the timing path $\mathcal{G}^\prime$, and $\mu(\cdot)$ and $\Sigma(\cdot)$ are two MLPs. In other words, we use the two learnable small networks, $\mu(\cdot)$ and $\Sigma(\cdot)$, to output the mean and variance of the distribution of $\vec{W}_q$, as shown in \Cref{fig:bayesian-prediction}.
+% In \Cref{eq:gaussian-prior}, we model the mean of the parameter distribution to be conditioned on the node-dependent and -agnostic features while the variance is conditioned the node-agnostic feature. The intuition behind is that the node information, such as the load and the capacitance of different pins, is consistent for all netlists in the same node and we assume its impact on the final timing prediction is deterministic. 
+Similarly, using the amortization trick \cite{vae}, we can model the prior as:
+\begin{equation}
+    \vec{W}_{p} \sim N(\mu(\tilde{\vec{u}}(\mathcal{N})), \Sigma(\tilde{\vec{u}}(\mathcal{N}))),
+    \label{eq:gaussian-prior}
+\end{equation}
+where $\vec{W}_p$ is the linear layer generated by the prior distribution $p$, and $\tilde{\vec{u}}(\mathcal{N}) \in \mathbb{R}^{m}$ is a dummy timing path feature that represents the true distribution of all the timing paths within the whole technology node $\mathcal{N}$. To construct a representative $\vec{\tilde{u}}$ for the target technology node with only limited data, we leverage the disentangled node- and design-dependent features. Specifically, since the node-dependent features are approximately consistent within one technology node, we can simply use the mean of all the node-dependent features to represent the node information. As for the design-related information, we can collect all the design-dependent features in both the source preceding technology node and the target advanced technology node since the design-based discrepancy loss has already brought them to the same distribution, and we can take the mean of them as the representative feature for all the designs.
+Since we adopt batch-wise stochastic gradient descent (SGD) for optimization, we update $\tilde{\vec{u}}$ via moving average. Specifically, for each batch of features, we first calculate the batch means of the node-dependant features of the source technology node as follows:
+\begin{equation}
+     \vec{u}_{S}^{\prime n} = \frac{1}{|\mathcal{U}_{S}^{n}|}\sum_{\vec{u} \in \mathcal{U}_{S}^{n}}\vec{u}.
+\end{equation}
+Similarly, the batch mean of the node-dependant features of the target technology node can be calculated by:
+\begin{equation}
+     \vec{u}_{T}^{\prime n} = \frac{1}{|\mathcal{U}_{T}^{n}|}\sum_{\vec{u} \in \mathcal{U}_{T}^{n}}\vec{u}.
+\end{equation}
+For the design dependent features, we calculate the overall batch mean from both the source and target nodes, which can be formulated as follows:
+\begin{equation}
+    \vec{u}^{\prime d} = \frac{1}{|\mathcal{U}_{T}^{d}|+|\mathcal{U}_{S}^{d}|}\sum_{\vec{u} \in \mathcal{U}_{T}^{d}\cup \mathcal{U}_{T}^{d}}\vec{u}.
+\end{equation}
+Then, the total batch mean for the source target node can be constructed as:
+\begin{equation}
+    \vec{u}^{\prime}_{S} = \left[\vec{u}^{\prime n}_{S}, \vec{u}^{\prime d} \right]
+\end{equation}
+and the batch mean for the target node can be constructed as:
+\begin{equation}
+    \vec{u}^{\prime}_{T} = \left[\vec{u}^{\prime n}_{T}, \vec{u}^{\prime d} \right],
+\end{equation}
+where $\left[\cdot\right]$ denotes feature concatenation. With these batch means, the moving average update of the dummy feature $\tilde{\vec{u}}$ can be denoted as:
+\begin{equation}
+    \tilde{\vec{u}}(\mathcal{N}_{S}) = (1-\mathrm{m})\cdot\tilde{\vec{u}}(\mathcal{N}_{S}) + \mathrm{m}\cdot\vec{u}^{\prime}_{S},
+\end{equation}
+and 
+\begin{equation}
+\tilde{\vec{u}}(\mathcal{N}_{T}) = (1-\mathrm{m})\cdot\tilde{\vec{u}}(\mathcal{N}_{T}) + \mathrm{m}\cdot\vec{u}^{\prime}_{T},  
+\end{equation}
+where $\mathrm{m}$ is the momentum factor. We set $\mathrm{m}$ to 0.001 in our experiment, and $\tilde{\vec{u}}$ is initialized to the first batch mean.
+% \textcolor{red}{ss
+% For the preceding technology node, since we have plenty of data, we simply use the concatenation of the mean of the node-dependent feature $\tilde{\vec{u}}^{n}_{S}$ and the design-dependent features $\tilde{\vec{u}}^{d}_{S}$ to represent the whole technology node, which can be formulated as: }
+% \begin{equation}
+%       \tilde{\vec{u}}^{n}_{S}=\frac{1}{|\mathcal{N}_S|}\sum_{\mathcal{G} \in \mathcal{N}_S}\frac{1}{|\mathrm{Path}(\mathcal{G})|}\sum_{\mathcal{G}^\prime \in \mathrm{Path}(\mathcal{G})}\mathrm{MLP}_{n}(F(\mathcal{G}^\prime)),
+%       \label{eq:node-distribution-S}
+% \end{equation}
+% and
+% \begin{equation}
+%       \tilde{\vec{u}}^{d}_{S}=\frac{1}{|\mathcal{N}_S|}\sum_{\mathcal{G} \in \mathcal{N}_S}\frac{1}{|\mathrm{Path}(\mathcal{G})|}\sum_{\mathcal{G}^\prime \in \mathrm{Path}(\mathcal{G})}\mathrm{MLP}_{d}(F(\mathcal{G}^\prime)).
+% \end{equation}
+
+
+% For the advanced technology node, we can not simply use the feature mean to represent the whole distribution due to the shortage of data. However, benefited from our disentanglement-based framework, we can estimate the true feature distribution of the advanced technology node by concatenating the node-dependent features from the advanced node $\tilde{\vec{u}}^{n}_{T}$, which can be similarly obtained as in \Cref{eq:node-distribution-S}, and the node-agnostic features from the primitive node $\tilde{\vec{u}}^{d}_{S}$, which covers a much wider range of designs. Therefore, the construction of $\tilde{\vec{u}}(\mathcal{N})$ can be formulated as:  
+
+% \begin{equation}
+% 	\tilde{\vec{u}}(\mathcal{N})=\left\{
+% 	\begin{aligned}
+% 		\left[\tilde{\vec{u}}^{n}_{S}, \; \tilde{\vec{u}}^{d}_{S}\right] &  , \quad \mathcal{N}=\mathcal{N}_S \\
+% \left[\tilde{\vec{u}}^{n}_{T},\; \tilde{\vec{u}}^{d}_{S}\right] & , \quad \mathcal{N}=\mathcal{N}_T
+% 	\end{aligned}
+% 	\right.
+%  \label{eq:construct-u-all}
+% \end{equation}
+Combining \Cref{eq:gaussian-posterior}, \Cref{eq:gaussian-prior} and the construction of $\vec{\tilde{u}}$, we can explicitly calculate $\mathrm{KL}(q(\vec{W}|\mathcal{G}^\prime)||p(\vec{W}|\mathcal{N})))$. To calculate the first term in \Cref{eq:elbo}, we use Monte Carlo sampling to sample $K$ samples from $q(\vec{W}|\mathcal{G}^\prime)$, denoted as $\{\vec{W}_q^{i}\}_{i=1}^{K}$, and with each sampled $\vec{W}_q^{i}$, we can obtain a timing prediction $\hat{y}_i$, which are then averaged to obtain the final timing prediction $\hat{y}=\frac{1}{K}\sum_{1}^{K}\hat{y}_i$. 
+The ELBO objective can be formulated as:
+\begin{equation}
+    \begin{aligned}
+        & \mathcal{L}_{ELBO}(y, \mathcal{G}^\prime, \mathcal{N}) \\
+        ={}& \frac{1}{K}\sum_{i=1}^{K} \log p(y|\mathcal{G}^\prime, \vec{W}_q^{i}) \notag - \mathrm{KL}(q(\vec{W}|\mathcal{G}^\prime)||p(\vec{W}|\mathcal{N})).
+    \end{aligned}
+    \label{eq:monte-carlo-elbo}
+\end{equation}
+Overall, the first term in \Cref{eq:monte-carlo-elbo} represents the timing prediction loss, and the second term describes the distribution discrepancy between the variational posterior and prior distribution.
+% Finally, the total loss is defined as:
+% \begin{align}
+% \mathcal{L} =\sum_{\mathcal{N} \in \{\mathcal{N}_S, \mathcal{N}_T\}}\sum_{\mathcal{G} \in \mathcal{N}}\sum_{(y, \mathcal{G}^\prime) \in \mathrm{Path}(\mathcal{G})}&\mathcal{L}_{ELBO}(y, \mathcal{G}^\prime,\mathcal{N})\notag \\&+\gamma_1 \mathcal{L}_{CLR}  + \gamma_2 \mathcal{L}_{CMD},
+% \end{align}
+% where $\gamma_1$ and $\gamma_2$ are two hyper-parameters. 
+
+\section{Transferability-based re-weighting}
+\label{sec:cell-transfer}
+% We estimate the transferability for each timing path in source technology nodes by calculating the cell type distribution discrepancy. With the estimated transferability, we reweight the samples in the source node to improve the transfer learning efficacy. 
+The efficacy of transfer learning is not universally guaranteed. When the source and target domains lack sufficient similarity, transferring knowledge from a weakly related source can adversely impact performance in the target domain, a phenomenon commonly referred to as negative transfer \cite{wang2019characterizing}. Therefore, we propose a standard cell similarity-aware transfer learning that re-weights the samples from previous technology nodes by estimating their transferability.
+Specifically, we first construct the standard cell type distribution for each timing path. Then, we estimate the transferability by calculating the discrepancy between the data from the source nodes and that from the target nodes using optimal transport (OT) distance. Finally, we re-weight the source data based on the estimation. \textcolor{blue}{Note that other factors, such as the netlist graph structure, may affect the similarity between the source and target data. However, these are hard to quantify and calculate. We adopt cell type distribution as it is an important and easily calculable indicator to measure the similarity between the source and target data.}
+
+\minisection{Standard cell type distribution construction} 
+For each timing path, we first calculate the distribution of different types of cells. Specifically, during GNN propagating from the primary inputs to the timing endpoints, we count the frequency for each cell type and normalize them to construct the cell type distribution, as shown in \Cref{fig:dist_cell}. 
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{TCAD-AdaTimer-v1/figs/distribution.pdf}
+    \caption{An example of cell type distribution construction.}
+    \label{fig:dist_cell}
+\end{figure}
+
+\minisection{Transferability estimation} The key idea for transferability estimation is to measure the cell type distribution discrepancy. Considering that the support of the cell type distribution of different nodes may be different due to the different cell libraries, we leverage OT to calculate the discrepancy. OT distance is a commonly utilized metric for comparing distributions that may have different support. In this work, we only focus on the discrete case because of the nature of the cell type distribution. 
+Suppose we have two sets of features; the discrete distributions can be represented as follows:
+
+\begin{equation}
+k = \sum_{i=1}^{M} a_i \delta_{\vec{f}_i} \quad \text{and} \quad l = \sum_{j=1}^{N} b_j \delta_{\vec{g}_j},
+\end{equation}
+where $k$ and $l$ are two $M$ and $N$ dimensional discrete probability distributions, respectively. $\vec{a}$ and $\vec{b}$ are discrete probability vectors summing to 1, and $\delta$ is a Dirac delta function. In our case, $\vec{f}$ and $\vec{g}$ are the representations of cell types from different technology nodes, and $\vec{a}$ and $\vec{b}$ denote the probability density. 
+The transport distance is then expressed as:
+
+\begin{equation}
+\langle \vec{T}, \vec{C} \rangle = \sum_{i=1}^{M} \sum_{j=1}^{N} \vec{T}_{m,n} \vec{C}_{m,n},
+\end{equation}
+where $\vec{C}$ represents the cost between points $\vec{f}_i$ and $\vec{g}_j$, and $\vec{T}$ represents the transport plan. Given a fixed cost matrix $\vec{C}$, different plan $\vec{T}$ will lead to different transport distances. The OT distance is defined as the minimal transport distance, which can be defined as solving the following optimization problem:
+% \begin{equation}
+% d_{OT}(p, q) = \min_{T} \langle T, C \rangle
+% s.t.\\
+% T 1_N = \vec{u}, \quad T^T 1_M = \vec{v}, \quad T \in \mathbb{R}_{+}^{M \times N}.
+% \end{equation}
+\begin{equation}
+\begin{aligned}
+& \textrm{OT}(k, l) = \min_{\vec{T}} \langle \vec{T}, \vec{C} \rangle \\
+&  s.t. \quad 
+\vec{T} \vec{1}_N = \vec{a}, \quad \vec{T}^\top \vec{1}_M = \vec{b}, \quad \vec{T} \in \mathbb{R}_{+}^{M \times N},
+\end{aligned}
+\end{equation}
+where $\mathrm{OT}(\cdot, \cdot)$ denotes the optimal distance.
+Since directly optimizing this objective is often computationally expensive, we apply the Sinkhorn distance \cite{cuturi2013sinkhorn} which incorporates an entropic constraint for faster optimization. The optimization problem with an entropic regularization term is defined as:
+
+\begin{equation}
+\begin{aligned}
+& \mathrm{OT}_{\gamma}(k, l) = \min_{\vec{T}} \langle \vec{T}, \vec{C} \rangle - \gamma h(\vec{T}) \\
+& s.t. \quad
+\vec{T} \vec{1}_N = \vec{a}, \quad \vec{T}^\top \vec{1}_M = \vec{b}, \quad \vec{T} \in \mathbb{R}_{+}^{M \times N},
+\end{aligned}
+\end{equation}
+where $h(\cdot)$ denotes the entropy function and $\gamma \geq 0$ is a regularization parameter. This leads to a more efficient solution through iterative updates:
+
+\begin{equation}
+\vec{T}^* = \text{diag}(\vec{a}^{(t)}) \exp\left(\frac{-\vec{C}}{\gamma}\right) \text{diag}(\vec{b}^{(t)}),
+\end{equation}
+where $t$ represents the iteration step. At each iteration, the updates are:
+
+\begin{equation}
+\vec{a}^{(t)} = \frac{\vec{a}}{\left( \exp\left( \frac{-\vec{C}}{\gamma} \right) \vec{b}^{(t-1)} \right)}
+\end{equation}
+and
+\begin{equation}
+\vec{b}^{(t)} = \frac{\vec{b}}{\left( \exp\left( \frac{-\vec{C}}{\gamma} \right)^\top \vec{a}^{(t)} \right)},
+\end{equation}
+starting with the initialization $\vec{b}^{(0)} = 1$.
+\begin{table}[tb!]
+    \centering
+    \caption{Statistics of the dataset (edp stands for endpoint, $e_n$ and $e_c$ denote net edge and cell edge, respectively)}
+    \label{tab:dataset}
+    \resizebox{0.92\linewidth}{!}
+    {
+        \begin{tabular}{|cc|ccccc|}
+            \hline
+            \multicolumn{2}{|c|}{\multirow{2}{*}{Benchmark}} & \multicolumn{5}{c|}{Input information}   \\
+            & & tech node & \#pin & \#edp & \#$e_n$ & \#$e_c$ \\ \hline \hline
+            \multirow{9}{*}{train}
+            & smallboom & $7nm$ &694441 &61764 & 488052&423344 \\
+            & jpeg  & $130nm$   & 1527166                 & 39783                  & 1150173                   & 749294                   \\
+            & linkruncca   & $130nm$      &       186546            &      17796               &     151617                &     84393    \\
+            & spiMaster   & $130nm$      &           99507        &  4739                   &   75718                  &        44917     \\ 
+            & usbf\_device  & $130nm$   &        48104           &   4777                 &   37557                  &    21706           \\
+        
+        & \textcolor{blue}{jpeg}  & \textcolor{blue}{$45nm$}   & \textcolor{blue}{606729}                 & \textcolor{blue}{39801}                  & \textcolor{blue}{400746}                   & \textcolor{blue}{440820}                   \\
+            & \textcolor{blue}{linkruncca}   & \textcolor{blue}{$45nm$}      &       \textcolor{blue}{118687}            &      \textcolor{blue}{17916}               &     \textcolor{blue}{86043}                &     \textcolor{blue}{67125}    \\
+            & \textcolor{blue}{spiMaster}   & \textcolor{blue}{$45nm$}      &           \textcolor{blue}{71616}        &  \textcolor{blue}{4752}                   &   \textcolor{blue}{51853}                  &        \textcolor{blue}{41142}     \\ 
+            & \textcolor{blue}{usbf\_device}  & \textcolor{blue}{$45nm$}   &        \textcolor{blue}{48104}           &   \textcolor{blue}{4777}                 &   \textcolor{blue}{37557}                  &    \textcolor{blue}{21706}           \\
+        \hline
+            \multirow{5}{*}{test}       & arm9    & $7nm$      & 44469                  & 2500                   & 33065                    & 29287                   \\
+            & chacha   & $7nm$     & 35687                  & 1986                   & 25117                    & 23083                     \\
+            & hwacha  & $7nm$      & 1357798                & 61313                  & 985057                   & 922085                   \\
+            & or1200  & $7nm$      & 1165114                & 172401                 & 844443                   & 658961                    \\
+            & sha3     & $7nm$     & 794720                 & 60323                  & 552021                   & 485596                  \\ \hline
+            \multirow{2}{*}{Avg}   & train    & $7nm \& 130nm$     &   511153        & 25772            & 380623             & 264731      \\
+            & test    & $7nm$      & 679558                 & 59705                  & 487941                   & 423802                   \\ \hline
+        \end{tabular}
+    }
+    \label{tab:data-stats}
+\end{table}
+
+\begin{table*}[tb!]
+    \centering
+    \caption{
+        The evaluation results on transfer learning \textcolor{blue}{in the $130nm$-to-$7nm$ setting.} Here runtime denotes the model inference time.
+    }
+    \label{tab:main-results-130}
+    \resizebox{1.0\linewidth}{!}
+    {
+    \begin{tabular}{|c|cc|cc|cc|cc|cc|cc|}
+        \hline
+         Methods & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-AdvOnly }  
+         & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-SimpleMerge } 
+         & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-ParamShare \cite{zhang2014facial}} 
+         & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-PT-FT \cite{devlin-etal-2019-bert} } 
+         & \multicolumn{2}{c|}{DAC24\cite{zhang2024disentangle}} & \multicolumn{2}{c|}{Ours}  \\ 
+         & $R^2$ score & runtime & $R^2$ score & runtime &$R^2$ score & runtime & $R^2$ score & runtime &$R^2$ score & runtime &$R^2$ score & runtime  \\ \hline \hline
+        arm9 & 0.603 & 2.546 & -2.069 & 2.546 & 0.567 & 2.546 & 0.837 & 2.546 & 0.864 & 2.621 & \textbf{0.898} &2.621  \\
+        chacha & 0.624 & 1.188 & -1.983 & 1.188 & 0.568 & 1.188 & 0.726 & 1.188 & \textbf{0.890} & 1.234 & 0.868&1.234\\
+        hwacha & 0.170 & 5.229 & -2.203 & 5.229 & 0.499 & 5.229 & 0.818 & 5.229 & 0.828 & 5.400 & \textbf{0.832} &5.400\\
+        or1200 & 0.156 & 14.257 & -6.037 & 14.257 & 0.240 &  14.257 & 0.209 & 14.257 & 0.682 & 14.793& \textbf{0.747}&14.793 \\
+        sha3 & 0.425 & 1.690 & -4.741 & 1.690 & 0.195 & 14.257 & 0.284 & 1.690 & 0.785 & 1.725& \textbf{0.821}& 1.725\\ \hline
+        average & 0.396 & 4.982 & -3.407 & 4.982 & 0.414 & 4.982 & 0.575 & 4.982 & 0.810 & 5.154 &\textbf{0.833} &5.154\\
+        \hline
+    \end{tabular}
+    }
+\end{table*}
+
+\begin{table*}[tb!]
+    \centering
+    \caption{
+        \textcolor{blue}{The evaluation results on transfer learning in the $45nm$-to-$7nm$ setting. Here, runtime denotes the model inference time.}
+    }
+    \label{tab:main-results-45}
+    \resizebox{1.0\linewidth}{!}
+    {
+    \begin{tabular}{|c|cc|cc|cc|cc|cc|cc|}
+        \hline
+         \textcolor{blue}{Methods} & \multicolumn{2}{c|}{\textcolor{blue}{DAC23 \cite{wang2023restructure}-AdvOnly}}  
+         & \multicolumn{2}{c|}{\textcolor{blue}{DAC23 \cite{wang2023restructure}-SimpleMerge}} 
+         & \multicolumn{2}{c|}{\textcolor{blue}{DAC23 \cite{wang2023restructure}-ParamShare \cite{zhang2014facial}}} 
+         & \multicolumn{2}{c|}{\textcolor{blue}{DAC23 \cite{wang2023restructure}-PT-FT \cite{devlin-etal-2019-bert}}} 
+         & \multicolumn{2}{c|}{\textcolor{blue}{DAC24 \cite{zhang2024disentangle}}} & \multicolumn{2}{c|}{\textcolor{blue}{Ours}}  \\ 
+         \textcolor{blue}{} & \textcolor{blue}{$R^2$ score} & \textcolor{blue}{runtime} & \textcolor{blue}{$R^2$ score} & \textcolor{blue}{runtime} & \textcolor{blue}{$R^2$ score} & \textcolor{blue}{runtime} & \textcolor{blue}{$R^2$ score} & \textcolor{blue}{runtime} & \textcolor{blue}{$R^2$ score} & \textcolor{blue}{runtime} & \textcolor{blue}{$R^2$ score} & \textcolor{blue}{runtime}  \\ \hline \hline
+        \textcolor{blue}{arm9} & \textcolor{blue}{0.603} & \textcolor{blue}{2.546} & \textcolor{blue}{-1.774} & \textcolor{blue}{2.546} & \textcolor{blue}{0.530} & \textcolor{blue}{2.546} & \textcolor{blue}{0.854} & \textcolor{blue}{2.546} & \textcolor{blue}{0.857} & \textcolor{blue}{2.621} & \textcolor{blue}{\textbf{0.862}} & \textcolor{blue}{2.621}  \\
+        \textcolor{blue}{chacha} & \textcolor{blue}{0.624} & \textcolor{blue}{1.188} & \textcolor{blue}{-1.364} & \textcolor{blue}{1.188} & \textcolor{blue}{0.619} & \textcolor{blue}{1.188} & \textcolor{blue}{0.656} & \textcolor{blue}{1.188} & \textcolor{blue}{0.838} & \textcolor{blue}{1.234} & \textcolor{blue}{\textbf{0.883}} & \textcolor{blue}{1.234} \\
+        \textcolor{blue}{hwacha} & \textcolor{blue}{0.170} & \textcolor{blue}{5.229} & \textcolor{blue}{-1.335} & \textcolor{blue}{5.229} & \textcolor{blue}{0.549} & \textcolor{blue}{5.229} & \textcolor{blue}{0.699} & \textcolor{blue}{5.229} & \textcolor{blue}{0.820} & \textcolor{blue}{5.400} & \textcolor{blue}{\textbf{0.863}} & \textcolor{blue}{5.400} \\
+        \textcolor{blue}{or1200} & \textcolor{blue}{0.156} & \textcolor{blue}{14.257} & \textcolor{blue}{-4.132} & \textcolor{blue}{14.257} & \textcolor{blue}{0.297} & \textcolor{blue}{14.257} & \textcolor{blue}{0.606} & \textcolor{blue}{14.257} & \textcolor{blue}{\textbf{0.782}} & \textcolor{blue}{14.793} & \textcolor{blue}{0.775} & \textcolor{blue}{14.793} \\
+        \textcolor{blue}{sha3} & \textcolor{blue}{0.425} & \textcolor{blue}{1.690} & \textcolor{blue}{-2.709} & \textcolor{blue}{1.690} & \textcolor{blue}{0.369} & \textcolor{blue}{1.690} & \textcolor{blue}{-0.056} & \textcolor{blue}{1.690} & \textcolor{blue}{0.766} & \textcolor{blue}{1.725} & \textcolor{blue}{\textbf{0.810}} & \textcolor{blue}{1.725} \\ \hline
+        \textcolor{blue}{average} & \textcolor{blue}{0.396} & \textcolor{blue}{4.982} & \textcolor{blue}{-2.263} & \textcolor{blue}{4.982} & \textcolor{blue}{0.473} & \textcolor{blue}{4.982} & \textcolor{blue}{0.552} & \textcolor{blue}{4.982} & \textcolor{blue}{0.813} & \textcolor{blue}{5.154} & \textcolor{blue}{\textbf{0.839}} & \textcolor{blue}{5.154} \\
+        \hline
+    \end{tabular}
+    }
+\end{table*}
+
+The OT distance is conditioned on the definition of the cost matrix $\vec{C}$. In the context of the cell type distribution, we split the cell libraries for each node into two parts: (1) the cells with common logical functions in both nodes denoted as $\mathcal{Q}$, and (2) the cells with specific logical function on the given node. For example, there may be cells with $\mathrm{INV}\_1\mathsf{x}1$ functionality in both nodes. Suppose the source and target nodes have $M$ and $N$ cells, respectively. We denote $\{\vec{f}_i\}_{i=1}^{M}$ and $\{\vec{g}_i\}_{i=1}^{N}$ as the cell representation for the source and target nodes, respectively. By further letting $\mathrm{logical}(\cdot)$ represent the logical function of a given cell, we can define the cost matrix as:
+\begin{equation}
+\vec{C}_{i,j}=\left\{
+\begin{aligned} 
+& 0.1,\;\text{if } \mathrm{logical}(\vec{f}_i) =\mathrm{logical}(\vec{g}_j), \\
+& 0.5,\;\text{if } \mathrm{logical}(\vec{f}_i) \neq \mathrm{logical}(\vec{g}_j) \; \text{and} \; \vec{f}_i, \vec{g}_j \in \mathcal{Q},\\
+&1,\;\text{o/w}. 
+\end{aligned}
+\right.
+\label{eq:ot-cost}
+\end{equation}
+The intuition behind \Cref{eq:ot-cost} is that we assign small cost to cells with identical logical functions in both nodes. We assign larger weights for cells with different logical functions but appearing in the common cell set $\mathcal{Q}$. For cells not in $\mathcal{Q}$, which means they only appear in one node, we assign the highest cost.
+
+\begin{figure}[tb!]
+    \centering
+    \input{figs/ablation-module}
+    \caption{Ablation study on the effectiveness of each module.}
+    \label{fig:ablation-module}
+\end{figure}
+
+\minisection{Sample Re-weighting} We re-assign different weights to samples in the source technology node based on the transferability estimation, as illustrated above. Specifically, for each batch, we first calculate the average cell type distribution for the target data, denoted as $k^{T}$. Then, for each timing path in the source node, we calculate the OT distance between its cell distribution $l^{S}_{i}$ and $k^{T}$, as formulated by:
+\begin{equation}
+    \alpha_{i} = \text{OT}_{\gamma}
+(k^{T}, l^{S}_{i}), \quad \forall i \in \{1, \cdots, |\mathcal{B}_{S}|\}. 
+\end{equation}
+Considering the construction of the cost matrix, we can see that $0.1 \leq \alpha_i \leq 1$. Therefore, we define the weight as:
+\begin{equation}
+    \beta_i = 1-\alpha_i, \quad \forall i \in \{1, \cdots, |\mathcal{B}_{S}|\}.
+\end{equation}
+Then, the total loss for each batch can be defined as:
+\begin{align}
+\mathcal{L} =\sum_{i=1}^{|\mathcal{B}_T|}&\mathcal{L}_{ELBO}(y^{T}_i, \mathcal{G}^{\prime T}_i,\mathcal{N}_T)+\sum_{i=1}^{|\mathcal{B}_S|}\beta_i\mathcal{L}_{ELBO}(y^{S}_i, \mathcal{G}^{\prime S}_i,\mathcal{N}_S)\notag \\&+\gamma_1 \mathcal{L}_{CLR}  + \gamma_2 \mathcal{L}_{CMD},
+\end{align}
+where $\gamma_1$ and $\gamma_2$ are two hyper-parameters. 
+\begin{table*}[ht]
+    \centering
+    \caption{Runtime (s) comparison with commercial tools. }
+    \label{tab:runtime-test}
+     \resizebox{.78\linewidth}{!}
+    {
+    \begin{tabular}{|c|cccc|cccc|}
+        \hline
+        \multirow{2}{*}{Design} & \multicolumn{4}{c|}{Commercial Tool (20 threads)} & \multicolumn{4}{c|}{Ours} \\
+        \cline{2-9}
+        & Timing Optimization & Routing & STA & Total & Data Processing & Inference & Total & Speedup  \\
+        \hline
+        \hline
+        arm9 & 305 & 1825 & 16 & 2146 &0.88 & 2.62 & 3.50 & \textbf{613}$\times$ \\
+        chacha & 1621 & 1794 & 23 & 3438 & 0.82 & 1.23 & 2.05 & \textbf{1674}$\times$ \\
+        hwacha & 43883 & 136946 & 241 &181070 & 23.89 & 5.40 & 29.29 & \textbf{6182}$\times$ \\
+        or1200 & 28641 & 40291 & 339 & 69271 &  112.20 & 14.79 & 118.72 & \textbf{583}$\times$ \\
+        sha3 & 18785 & 16870 & 185 & 35840& 24.95 & 1.73 & 126.99 & \textbf{545}$\times$ \\
+        \hline
+        \hline
+        Average & 18647 &39545.20 &	160.8	& 58353	& 32.50 &	5.15	& 37.70 &\textbf{2072}$\times$\\
+        \hline
+    \end{tabular}
+    }
+\end{table*}
+
+\begin{table}[!tbp]
+    \centering
+    \caption{Trainining time (hrs) comparison.}
+    \label{tab:runtime-train}
+   \resizebox{.98\linewidth}{!}
+    {
+    \centering
+        \begin{tabular}{|c|ccc|}
+        
+        \hline
+            Setting & DAC23\cite{wang2023restructure}-SimpleMerge  & DAC24\cite{zhang2024disentangle} & Ours \\
+            \hline
+            \hline
+            130$nm$-to-7$nm$ & 32& 35 &39 \\
+            \textcolor{blue}{45$nm$-to-7$nm$}  & \textcolor{blue}{30} & \textcolor{blue}{33} & 
+        \textcolor{blue}{36} \\
+            \hline
+        \end{tabular}
+    }
+\end{table}

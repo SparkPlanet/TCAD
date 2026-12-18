@@ -1,0 +1,115 @@
+\begin{tabular}{cccc}
+  Steiner Tree&Clique&Star&HPWL\\
+  \begin{tikzpicture}[scale=5,
+      circ/.style={circle,fill=blue!20,draw=blue!50,inner sep=1mm}]
+    \foreach\x in {1,...,9}{
+      \draw[gray!50] (\x*0.1,0)--(\x*0.1,1);
+    }
+    \foreach\y in {1,...,9}{
+      \draw[gray!50] (0,\y*0.1)--(1,\y*0.1);        
+    }
+    \draw[blue!50,line width=1pt,] (0,0)--(0,1)--(1,1)--(1,0)--cycle;
+    \node[circ] (n1) at (.2,.2) {};
+    \node[circ] (n2) at (.5,.3) {};
+    \node[circ] (n3) at (.6,.1) {};
+    \node[circ] (n4) at (.7,.9) {};
+    \draw[line width=1pt] (n3) |- (n4);
+    \draw[line width=1pt] (n1) |- (n2);
+    \draw[line width=1pt] (n2) -- (.6,.3);
+  \end{tikzpicture}&
+  \begin{tikzpicture}[scale=5,
+      circ/.style={circle,fill=blue!20,draw=blue!50,inner sep=1mm}]
+    \foreach\x in {1,...,9}{
+      \draw[gray!50] (\x*0.1,0)--(\x*0.1,1);
+    }
+    \foreach\y in {1,...,9}{
+      \draw[gray!50] (0,\y*0.1)--(1,\y*0.1);        
+    }
+    \draw[blue!50,line width=1pt,] (0,0)--(0,1)--(1,1)--(1,0)--cycle;
+    \node[circ] (n1) at (.2,.2) {};
+    \node[circ] (n2) at (.5,.3) {};
+    \node[circ] (n3) at (.6,.1) {};
+    \node[circ] (n4) at (.7,.9) {};
+    \draw[line width=1pt] (n1) |- (n4);
+    \draw[line width=1pt] (n4) |- (n3);
+    \draw[line width=1pt] (n3) -| (n1);
+    \draw[line width=1pt] (n2) |- (n1);
+    \draw[line width=1pt] (n2) -| (n3);
+    \draw[line width=1pt] (n2) |- (n4);
+  \end{tikzpicture}&
+  \begin{tikzpicture}[scale=5,
+      circ/.style={circle,fill=blue!20,draw=blue!50,inner sep=1mm}]
+    \foreach\x in {1,...,9}{
+      \draw[gray!50] (\x*0.1,0)--(\x*0.1,1);
+    }
+    \foreach\y in {1,...,9}{
+      \draw[gray!50] (0,\y*0.1)--(1,\y*0.1);        
+    }
+    \draw[blue!50,line width=1pt,] (0,0)--(0,1)--(1,1)--(1,0)--cycle;
+    \node[circ] (n1) at (.2,.2) {};
+    \node[circ] (n2) at (.5,.3) {};
+    \node[circ] (n3) at (.6,.1) {};
+    \node[circ] (n4) at (.7,.9) {};
+    \node[rectangle,fill=red!20,draw=red!50,inner sep=1mm] (n5) at (.5,.375) {};
+    \draw[line width=1pt] (n1) |- (n5);
+    \draw[line width=1pt] (n2) |- (n5);
+    \draw[line width=1pt] (n3) |- (n5);
+    \draw[line width=1pt] (n4) -| (n5);
+  \end{tikzpicture}&
+  \begin{tikzpicture}[scale=5,
+      circ/.style={circle,fill=blue!20,draw=blue!50,inner sep=1mm}]
+    \foreach\x in {1,...,9}{
+      \draw[gray!50] (\x*0.1,0)--(\x*0.1,1);
+    }
+    \foreach\y in {1,...,9}{
+      \draw[gray!50] (0,\y*0.1)--(1,\y*0.1);        
+    }
+    \draw[blue!50,line width=1pt,] (0,0)--(0,1)--(1,1)--(1,0)--cycle;
+    \node[circ] (n1) at (.2,.2) {};
+    \node[circ] (n2) at (.5,.3) {};
+    \node[circ] (n3) at (.6,.1) {};
+    \node[circ] (n4) at (.7,.9) {};
+    \draw[line width=1pt] (n1) |- (n4);
+    \draw[line width=1pt] (n4) |- (n3);
+    \draw[line width=1pt] (n3) -| (n1);
+  \end{tikzpicture}\\
+  N/A&
+  \begin{tikzpicture}[scale=5,
+      circ/.style={circle,fill=blue!20,draw=blue!50,inner sep=1mm}]
+    \foreach\x in {1,...,9}{
+      \draw[gray!50] (\x*0.1,0)--(\x*0.1,1);
+    }
+    \foreach\y in {1,...,9}{
+      \draw[gray!50] (0,\y*0.1)--(1,\y*0.1);        
+    }
+    \draw[blue!50,line width=1pt] (0,0)--(0,1)--(1,1)--(1,0)--cycle;
+    \node[circ] (n1) at (.2,.2) {};
+    \node[circ] (n2) at (.5,.3) {};
+    \node[circ] (n3) at (.6,.1) {};
+    \node[circ] (n4) at (.7,.9) {};
+    \draw[line width=1pt] (n1)--(n4)--(n3)--(n1);
+    \draw[line width=1pt] (n2)--(n1);
+    \draw[line width=1pt] (n2)--(n3);
+    \draw[line width=1pt] (n2)--(n4);
+  \end{tikzpicture}&
+  \begin{tikzpicture}[scale=5,
+      circ/.style={circle,fill=blue!20,draw=blue!50,inner sep=1mm}]
+    \foreach\x in {1,...,9}{
+      \draw[gray!50] (\x*0.1,0)--(\x*0.1,1);
+    }
+    \foreach\y in {1,...,9}{
+      \draw[gray!50] (0,\y*0.1)--(1,\y*0.1);        
+    }
+    \draw[blue!50,line width=1pt,] (0,0)--(0,1)--(1,1)--(1,0)--cycle;
+    \node[circ] (n1) at (.2,.2) {};
+    \node[circ] (n2) at (.5,.3) {};
+    \node[circ] (n3) at (.6,.1) {};
+    \node[circ] (n4) at (.7,.9) {};
+    \node[rectangle,fill=red!20,draw=red!50,inner sep=1mm] (n5) at (.5,.375) {};
+    \draw[line width=1pt] (n1)--(n5);
+    \draw[line width=1pt] (n2)--(n5);
+    \draw[line width=1pt] (n3)--(n5);
+    \draw[line width=1pt] (n4)--(n5);
+  \end{tikzpicture}&
+  N/A
+\end{tabular}

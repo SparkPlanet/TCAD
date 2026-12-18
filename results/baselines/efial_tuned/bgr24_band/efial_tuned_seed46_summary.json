@@ -1,0 +1,12 @@
+{
+  "case": "bgr24_band",
+  "method": "efial_tuned",
+  "status": "budget_exhausted",
+  "spice": 40000,
+  "pf": 0.0001236833748393,
+  "mc_pf": 0.000295,
+  "err_pct": -58.07,
+  "fom": 0.1967,
+  "wall_s": 52.5,
+  "norm_min": 5.02427854229709
+}

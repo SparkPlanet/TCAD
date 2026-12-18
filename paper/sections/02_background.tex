@@ -4,38 +4,45 @@
 \subsection{High-Sigma Yield Formulation}
 \label{sec:formulation}
 
-Let $x \in \R^d$ denote a normalized process-variation vector drawn from the independent standard Gaussian prior $p(x) = \mathcal{N}(0, I_d)$. Given a circuit and a variation sample $x$, transistor-level simulation returns a scalar performance metric $y = f_{\text{SPICE}}(x)$, such as delay, offset, read margin, gain, or oscillation frequency.
+Let $x \in \R^d$ denote a normalized process-variation vector drawn from the independent standard Gaussian prior $p(x) = \mathcal{N}(0, I_d)$. Each coordinate represents a physical variation source---such as transistor threshold voltage ($v_{\text{th0}}$), low-field mobility ($\mu_0$), or subthreshold offset ($v_{\text{off}}$)---mapped to a standard normal distribution via standard statistical preprocessing. Given a circuit netlist and a variation realization $x$, transistor-level \spice{} simulation returns a scalar performance metric $y = f_{\text{SPICE}}(x)$, such as read-disturb voltage, comparator decision margin, amplifier gain/power figure, or reference output deviation.
 
-Given a specification threshold $\tau$ and a direction $s \in \{+1, -1\}$ ($s=+1$ for larger-is-worse, $s=-1$ for smaller-is-worse), the failure indicator and target failure probability are defined as
+Given a specification threshold $\tau$ and a failure direction $s \in \{+1, -1\}$ ($s=+1$ for larger-is-worse, $s=-1$ for smaller-is-worse), the binary failure indicator and target failure probability are defined as
 \begin{equation}
     I_\tau(x) = \Ind\big[s(f_{\text{SPICE}}(x) - \tau) \ge 0\big], \qquad P_f = \E_{x \sim p}\big[I_\tau(x)\big],
     \label{eq:pf_def}
 \end{equation}
-with parametric yield $Y = 1 - P_f$. For brevity in \Cref{sec:method}, we denote the signed margin as $g(x) = s(f_{\text{SPICE}}(x) - \tau)$ and write $\Ind_F(x) \equiv I_\tau(x)$ for the failure domain $F = \{x \in \R^d : g(x) \ge 0\}$.
+with parametric yield given by $Y = 1 - P_f$. For notational brevity in \Cref{sec:method}, we define the signed failure margin $g(x) = s(f_{\text{SPICE}}(x) - \tau)$ and write $\Ind_F(x) \equiv I_\tau(x)$ for the failure domain $F = \{x \in \R^d : g(x) \ge 0\}$.
 
-In practice, $x$ may combine device-local mismatch components with chip- or batch-level global offset components; while individual variation variables are independent under $p(x) = \mathcal{N}(0, I_d)$, coordinated device-level failure patterns arise from how $f_{\text{SPICE}}(x)$ nonlinearly combines them. This structure motivates reusing the frozen device-level local--global interaction surrogate from \hoist{}~\cite{hoist2026aspdac} to extract cross-device failure directions from limited prior labels.
+In practical integrated circuits, $x$ combines device-local mismatch parameters across $N_{\text{dev}}$ transistors with optional die-level global shifts. Although the coordinates of $x$ are independent under $p(x)=\mathcal{N}(0,I_d)$, the circuit transfer function $f_{\text{SPICE}}(x)$ couples transistors nonlinearly through shared nodes, differential pairs, current mirrors, and bit-line loading. Consequently, high-sigma failures rarely align with a single coordinate axis; instead, they occur along coordinated multi-device directions that may span multiple sub-blocks or form multiple disconnected failure regions (e.g., upper and lower tolerance limits or competing performance specifications).
 
-\subsection{Monte Carlo Accuracy}
+\subsection{Monte Carlo Accuracy and Convergence Criterion}
 \label{sec:mc_accuracy}
 
-Direct Monte Carlo (\mc{}) simulation draws $N$ independent samples $\{x_i\}_{i=1}^N \sim p(x)$ and evaluates every sample by \spice{}, yielding
+Direct Monte Carlo (\mc{}) simulation draws $N$ independent samples $\{x_i\}_{i=1}^N \sim p(x)$ and evaluates each sample with \spice{}, yielding the sample-mean estimator
 \begin{equation}
     \hat{P}_f^{\text{MC}} = \frac{1}{N}\sum_{i=1}^N I_\tau(x_i).
     \label{eq:mc_estimator}
 \end{equation}
-For a general unbiased estimator $\hat{P}_f$, statistical uncertainty is measured by the relative standard deviation, referred to as the Figure of Merit (FOM):
+For any unbiased estimator $\hat{P}_f$, statistical precision is quantified by its relative standard deviation, referred to as the Figure of Merit (FOM):
 \begin{equation}
     \mathrm{FOM}(\hat{P}_f) = \frac{\sqrt{\mathrm{Var}(\hat{P}_f)}}{\E[\hat{P}_f]}.
     \label{eq:fom_def}
 \end{equation}
-For direct \mc{}, the estimator follows a binomial distribution, giving
+Under direct \mc{}, $N\hat{P}_f^{\text{MC}}$ follows a binomial distribution, giving
 \begin{equation}
     \mathrm{FOM}_{\text{MC}} = \sqrt{\frac{1-P_f}{NP_f}} \approx (NP_f)^{-1/2}, \qquad P_f \ll 1.
     \label{eq:fom_mc}
 \end{equation}
-Thus, direct \mc{} accuracy is governed by the expected number of observed failures $NP_f$; at $P_f \approx 10^{-5}$, reaching the standard convergence criterion $\mathrm{FOM} \le 0.1$~\cite{wu2016hscs,shi2019lrta,liu2023optimis} requires $N \approx 10^7$ \spice{} simulations.
+Hence, direct \mc{} precision is governed solely by the expected number of observed failure events $NP_f$. Achieving the widely adopted signoff criterion $\mathrm{FOM} \le 0.1$~\cite{wu2016hscs,shi2019lrta,liu2023optimis} requires at least $NP_f \approx 100$ independent failures; at $P_f \approx 10^{-5}$, this demands $N \approx 10^7$ transistor-level \spice{} simulations, which is computationally intractable for routine verification.
+
+\subsection{Importance Sampling and High-Dimensional Weight Degeneracy}
+\label{sec:is_bottleneck}
+
+Importance sampling (IS) accelerates rare-event estimation by drawing samples from a proposal distribution $q(x)$ that places higher probability mass inside $F$ and reweighting each observation by the likelihood ratio $w(x) = p(x)/q(x)$. While unbiased whenever $\mathrm{supp}(q) \supseteq F$, the variance of an IS estimator is governed by the second moment $\E_q[I_\tau(x)\,w(x)^2]$.
+
+In high-dimensional variation spaces ($d \gg 1$), full-dimensional isotropic proposals such as $q(x) = \mathcal{N}(x_c, I_d)$ centered at a discovered failure sample $x_c \in F$ suffer from severe geometric degeneracy. Even if $x_c$ lies near the failure boundary along the true failure normal $\bm{a}^*$, its $(d-1)$-dimensional component $u_c$ orthogonal to $\bm{a}^*$ is a random nuisance vector whose squared norm concentrates sharply around $\lVert u_c\rVert_2^2 \approx d - 1$. Shifting all $d$ coordinates of $q(x)$ to $x_c$ places the proposal center on a low-density flank of the prior, causing the orthogonal contribution to the likelihood-ratio second moment to scale exponentially with $\lVert u_c\rVert_2^2$. As a result, a tiny fraction of samples dominates the empirical sum, effective sample size collapses, and full-dimensional isotropic IS baselines either fail to converge or exhibit misleadingly low empirical variance when they miss high-probability regions of the failure ridge.
 
 \subsection{Yield-Estimation Objective}
 \label{sec:objective}
 
-Given $p(x)$, $f_{\text{SPICE}}(x)$, $\tau$, and $s$, the objective is to obtain a strictly unbiased estimate $\hat{P}_f$ satisfying a prescribed precision target $\mathrm{FOM}(\hat{P}_f) \le \rho^\star$ ($\rho^\star = 0.1$) while minimizing the total number of transistor-level \spice{} simulations (including upfront surrogate training and calibration costs). The proposed \method{} framework for solving this problem is presented in \Cref{sec:method}.
+Given the Gaussian prior $p(x)$, transistor-level oracle $f_{\text{SPICE}}(x)$, specification threshold $\tau$, and failure direction $s$, our objective is to construct a strictly unbiased failure-probability estimator $\hat{P}_f$ that satisfies the prescribed precision target $\mathrm{FOM}(\hat{P}_f) \le \rho^\star$ ($\rho^\star = 0.1$) across both high-dimensional memory circuits and multimodal, strongly nonlinear cross-domain circuits, while minimizing the total number of \spice{} simulations (explicitly accounting for upfront surrogate training, boundary probing, axis calibration, and verification samples). \Cref{sec:method} presents the proposed \method{} framework designed to achieve this objective.

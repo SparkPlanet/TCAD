@@ -1,0 +1,122 @@
+% Gemini theme
+% https://github.com/anishathalye/gemini
+
+\documentclass[final]{beamer}
+
+% ====================
+% Packages
+% ====================
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[size=custom,width=85,height=105,scale=1.0]{beamerposter}  % 91.44 106.68
+\usetheme{gemini}
+\usecolortheme{cuhk}
+\usepackage{graphicx}
+\graphicspath{{./figs/}{../}}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.14}
+\usepackage{anyfontsize}
+
+\usepackage[linesnumbered,boxed,vlined]{algorithm2e}
+\usepackage{amsmath,amssymb}
+
+\usepackage{minted}         % listings
+\usemintedstyle{rainbow_dash}
+\setminted{breaklines, linenos, escapeinside=@@}
+
+\renewcommand\appendixname{Appendix}
+
+\usepackage{subfig}
+\usepackage{multicol}
+\usepackage{bm}
+\usepackage{multirow}
+\usepackage{tikz}
+\usepackage{cleveref}
+\usetikzlibrary{arrows,calc,shapes,fit,arrows.meta,positioning}
+\usetikzlibrary{positioning,calc,fit,decorations.pathmorphing,shapes.geometric, shapes.gates.logic.US, calc}
+
+
+% ====================
+% Lengths
+% ====================
+% If you have N columns, choose \sepwidth and \colwidth such that
+% (N+1)*\sepwidth + N*\colwidth = \paperwidth
+\newlength{\sepwidth}
+\newlength{\colwidth}
+\setlength{\sepwidth}{0.025\paperwidth}
+\setlength{\colwidth}{0.46\paperwidth}
+\newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
+
+\definecolor{myblue}{RGB}{71,162,241}      %47A2F1
+\definecolor{myred}{RGB}{228,46,36}        %E42E24
+\definecolor{myorange}{RGB}{239,194,149}   %E47E47
+\definecolor{mygray}{RGB}{218,218,218}
+\definecolor{mypurple}{RGB}{195,155,200}
+
+\newcommand{\TLE}{\textcolor{myblue}{TLE}}
+\newcommand{\Failed}{\textcolor{myred}{Failed}}
+
+\title{
+    Disentangle, Align and Generalize: Learning A Timing Predictor from Different Technology Nodes
+}
+
+\author{
+    \textbf{Xinyun Zhang}$^{*}$,
+    Binwu Zhu$^{*}$,
+    Fangzhou Liu,
+    Ziyi Wang,
+    Peng Xu, \\
+    Hong Xu, 
+    Bei Yu
+}
+
+\institute[shortinst]{
+    The Chinese University of Hong Kong
+}
+
+\logoleft{
+    \hfill
+    \includegraphics[height=7cm]{figs/cuhk-logo.pdf}
+    \hfill
+    % \includegraphics[height=7cm]{figs/logo-beihang.pdf}  % !!!!!Need to change to white version
+}
+\logoright{
+    \centering
+    \includegraphics[height=7cm]{figs/61DAC_Logo.png}
+}
+
+% ====================
+% Footer (optional)
+% ====================
+\footercontent{
+  ACM/IEEE Design Automation Conference (DAC) 2024, San Francisco 
+  % CUHK Poster Presentation 2024
+}
+
+% ====================
+% Logo (optional)
+% ====================
+% use this to include logos on the left and/or right side of the header:
+% \logoright{\includegraphics[height=7cm]{logo1.pdf}}
+% \logoleft{\includegraphics[height=7cm]{logo2.pdf}}
+
+
+% ====================
+% Body
+% ====================
+\begin{document}
+
+\begin{frame}[t]
+\begin{columns}[t]
+\separatorcolumn
+\input{doc/column1}   \separatorcolumn
+\input{doc/column2}   \separatorcolumn
+
+\end{columns}
+\end{frame}
+
+\end{document}

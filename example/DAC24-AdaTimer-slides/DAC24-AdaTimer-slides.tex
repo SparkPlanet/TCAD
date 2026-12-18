@@ -1,0 +1,72 @@
+\documentclass[usenames,dvipsnames,aspectratio=169]{beamer}
+\usepackage{sty-cuda/cuda}
+\input{setting-slides}
+\graphicspath{{./figs-dag/}}
+
+\bibliography{bibliography}
+\setbeamertemplate{footline}{
+  \raisebox{3ex}{\hbox{\begin{beamercolorbox}[wd=\paperwidth,ht=2.25ex,dp=1ex,right]{bg=black,fg=white} % Adjust background and text color as needed
+    \color{white} 
+    \small 
+    \insertframenumber{} / \inserttotalframenumber\hspace*{2ex}
+  \end{beamercolorbox}}}
+  \vspace*{1ex} % Adjust this value to control how much to raise the footline
+}
+\title[]{{
+    Disentangle, Align and Generalize: Learning A Timing Predictor from Different Technology Nodes
+}}
+\date{}
+\author[]{
+    \textbf{Xinyun Zhang}$^{*}$,
+    Binwu Zhu$^{*}$,
+    Fangzhou Liu,
+    Ziyi Wang,\\
+    Peng Xu,
+    Hong Xu,
+    Bei Yu
+    \pdfnewline
+    \pdfnewline
+    Department of Computer Science \& Engineering\\
+    Chinese University of Hong Kong
+}
+\institute{}
+
+\begin{document}
+% \begin{frame}
+% 	\includepdf{background-1.pdf}
+% \end{frame}
+
+\usebackgroundtemplate{
+  \tikz[overlay,remember picture]
+  \node[opacity=1, at=(current page.center)] {\includegraphics[height=\paperheight]{figs-dag/background-2}};
+}
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\usebackgroundtemplate{
+  \tikz[overlay,remember picture]
+  \node[opacity=1, at=(current page.center)] {\includegraphics[height=\paperheight]{figs-dag/background-3}};
+}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+\input{doc/intro}
+\input{doc/preliminary}
+\input{doc/framework} 
+\input{doc/result}
+\input{doc/future}
+
+\usebackgroundtemplate{
+  \tikz[overlay,remember picture]
+  \node[opacity=1, at=(current page.center)] {\includegraphics[height=\paperheight]{figs-dag/background-2}};
+}
+
+\framecard[white]{%
+  \textcolor{CUHKblue}{Thanks!}
+}
+
+
+\end{document}

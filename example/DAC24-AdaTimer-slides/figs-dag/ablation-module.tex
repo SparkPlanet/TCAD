@@ -1,0 +1,42 @@
+\pgfplotsset{
+    width =.68\linewidth,
+    height=.48\linewidth
+}
+\begin{tikzpicture}[scale=.8]
+    % \begin{tikzpicture}[background rectangle/.style={fill=olive!45}, show background rectangle, scale=0.9]
+    \definecolor{Blue}{HTML}{d2dff0}
+    \definecolor{Yellow}{HTML}{fff3d2}
+    \definecolor{Red}{HTML}{eec6c5}
+    \begin{axis}[
+            ybar,
+            xmin=0.5, xmax=6.5,
+            % xlabel={Designs},
+            width =0.88\linewidth,
+            height=0.52\linewidth,
+            xlabel near ticks,
+            xticklabels={arm9, chacha, hwacha, or1200, sha3, average},
+            xtick={1, 2, 3, 4, 5, 6},
+            xtick align=inside,
+            xticklabel style = {rotate=45}, xticklabel style = {font=\small},
+            % ymode=log,
+            ymin=0.5, ymax=0.9, 
+            ytick={0.5, 0.6, 0.7, 0.8, 0.9},
+            yticklabels={0.5, 0.6, 0.7, 0.8, 0.9},
+            bar width = 4pt,
+            ylabel={$\mathrm{R}^2$},
+            ylabel near ticks,
+            ylabel style = {rotate=-90},
+            legend style={
+                draw=none,
+                at={(1.02,0.5)},
+                anchor=west,
+                legend columns=1,
+            }
+        ]
+        \addplot +[      fill=Blue, draw=black, area legend]         table [x={Model},  y={Search}]     {./figs-dag/disentangle.dat};
+        \addplot +[      fill=Red, draw=black, area legend]         table [x={Model},  y={Search}]     {./figs-dag/bayesian.dat};
+        \addplot +[      fill=Yellow, draw=black, area legend]         table [x={Model},  y={Search}]     {./figs-dag/all.dat};
+        \legend{DA only, Bayesian only, Full}
+
+    \end{axis}
+\end{tikzpicture}

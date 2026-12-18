@@ -1,0 +1,64 @@
+\section{Introduction}
+\framecard[white]{%
+  \textcolor{CUHKblue}{Introduction}
+}
+\begin{frame}{Pre-routing Timing Prediction}
+    % \begin{minipage}[t]{0.3\linewidth}
+        % \begin{figure}
+        %     \centering
+        %     \includegraphics[scale=0.3]{figs-dag/timing.png}
+        % \end{figure}
+    % \end{minipage}\hfill
+    % \begin{minipage}[t]{0.6\linewidth}
+        \begin{itemize}
+            \item Pre-routing timing prediction method directly estimates the timing information without the need for time-consuming routing.
+            \item This ''look-ahead'' mechanism provides preliminary feedback for timing optimization, potentially expediting the chip design process.
+        \end{itemize}
+\end{frame}
+
+\begin{frame}{Typical Pre-routing Timing Prediction Methods}
+    \begin{itemize}
+        \item \textbf{Before the machine learning era}, we can use traditional timing prediction model, e.g., Elmore's model~\footfullcite{rubinstein1983signal}, with only placement results and its accuracy is unsatisfactory due to the absence of routing information.
+        \item \textbf{With the development of machine learning}, many methods\footfullcite{guo2022timing}\footfullcite{wang2023restructure} rely on deep neural networks to extract timing path features and make predictions.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Switching to New Technology Node}
+    However, collecting many data from the advanced node will be time-consuming. Training with limited data results in poor performance.
+    To solve this issue, we propose a transfer learning framework that leverages data from \textbf{previous node} to enhance the performance for the target node.
+    \begin{figure}
+        \centering
+        \subfloat[]{\includegraphics[scale=0.13]{figs-dag/vanilla-learning.pdf}
+        \label{fig:setting-limited-data}}
+        \subfloat[]{\includegraphics[scale=0.13]{figs-dag/overview-learning.pdf}
+        \label{fig:setting-transfer}}
+    \caption{(a) Trained on limited 7nm netlist data; (b) Trained on both limited 7nm netlist data and 130nm netlist data.}
+\end{figure}
+    
+\end{frame}
+
+\begin{frame}{Potential Challenges}
+    \begin{itemize}
+        \item Netlist data consists of two kinds of knowledge: \textbf{node-dependent} and \textbf{design-dependent}. These two kinds of knowledge are highly intertwined in the netlist graph, making it difficult to leverage the common and transferable parts across different nodes.
+        \item The arrival time values of different timing paths can vary dramatically, even by one or two orders of magnitude, which poses significant challenges for the ML-based regression model.
+        \item The limited target node data makes the timing predictor susceptible to overfitting the training designs, which hinders the broad application of the learned model.
+    \end{itemize}
+   
+\end{frame}
+
+% \begin{frame}{Challenge II: Large Differences in Timing Distribution}
+%     \begin{itemize}
+%          \item The arrival time values of different timing paths can vary dramatically, even by one or two orders of magnitude, which poses significant challenges for the ML‐based regression model.
+%         \begin{figure}
+%             \centering
+%             \includegraphics[scale=0.5]{figs-dag/dist1.png}
+%         \end{figure}
+%     \end{itemize}
+% \end{frame}
+
+% \begin{frame}{Challenge III: Susceptible to Overfitting}
+%     \begin{itemize}
+%         \item The limited target node data makes the timing predictor susceptible to overfitting the training designs, which hinders the broad application of the learned model. 
+%     \end{itemize}
+    
+% \end{frame}

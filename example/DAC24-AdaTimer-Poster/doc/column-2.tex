@@ -1,0 +1,86 @@
+
+\begin{column}{\colwidth}
+  \begin{block}{Pipeline}
+  The overall \textbf{LRSDP} framework is shown in Fig.~\ref{fig:flow}.
+    \begin{figure}
+      \includegraphics[width=\columnwidth]{figs/architecture/IP_arch.pdf}
+      \caption{The algorithm flow of \textbf{LRSDP}.}
+      \label{fig:flow}
+  \end{figure}
+  
+  \end{block}
+
+
+
+  \begin{block}{Methodology}
+
+\textbf{Low-Rank Factorization} 
+leads to many fewer variables in the problem of interest and naturally guarantees the satisfiability of semidefinite constraint. More importantly, the global optimality of the solution to the factorized surrogate can still be ensured by properly choosing $p$~\cite{boumal2016non}.
+
+
+
+\textbf{Augmented Lagrangian Method}
+    The major framework of \textbf{LRSDP} is based on the augmented lagrangian method, which includes an additional term to penalize infeasible points. 
+
+    The ALM function is denoted by:
+    \begin{equation}
+    L_{\sigma}(R, W, y, \sigma) = \langle C, R^\top R \rangle + h(W) - \langle y, P \odot R^\top R - W\rangle + \frac{\sigma}{2}\| P \odot R^\top R - W\|_F^2,
+\end{equation}
+where $y \in \mathbb{R}^{n \times n}$, and $\sigma > 0$ are parameters for ALM. The subproblem in $k$-th iteration of the augmented Lagrangian framework is an unconstrained Riemannian manifold optimization problem, denoted as:
+    \begin{equation}
+    \underset{R \in \mathcal{M}}{\min} \Phi_k (R) = \langle C, R^\top R \rangle + h(P \odot R^\top R - y^k / \sigma_k - T(R)) + \frac{\sigma_k}{2}\| T(R)\|_F^2.
+    \end{equation}
+\vspace{\baselineskip}
+
+\textbf{Riemannian gradient descent} is chosen as the subproblem solver.
+    The gradient-type method in Riemannian space performs:
+    \begin{equation}
+        x_{k+1} = R_{x_k}(-\alpha_k \text{grad} f(x_k)),
+    \end{equation}
+    where $R_{x_k}$ is a retraction from the tangent space  $T_{x_k}\mathcal{M}$ at $x_k$ to the manifold $\mathcal{M}$. 
+    We can compare Euclidean optimization with Riemannian optimization:
+    \bigskip
+    \bigskip
+    \begin{columns}
+    \bigskip
+    \bigskip
+    \column{0.45\textwidth}
+    Euclidean optimization:
+    \begin{enumerate}
+        \item Find a descent direction $g_k = -\nabla f({x}_k)$;
+        \item Update ${x}_{k+1} = {x}_k + \alpha_k g_k$.
+    \end{enumerate}
+    \column{0.45\textwidth}
+    Riemannian optimization:
+    \begin{enumerate}
+        \item Find a descent direction $g_k = -\text{grad} f(x_k) \in T_{x_k} \mathcal{M}$;
+        \item Update $x_{k+1} = R_{x_k}(\alpha_k g_k)$.
+    \end{enumerate}
+    
+    \end{columns}    
+\vspace{\baselineskip}
+
+
+\textbf{Barzilai–Borwein (BB) method} is employed as the step size selection strategy for Riemannian gradient descent.
+     The basic idea of the Barzilai–Borwein (BB) method \cite{iannazzo2018riemannian} is to approximate the computationally expensive Hessian matrix.
+        When ${s}_{k}^\top {y}_{k} > 0$, the BB step-length is
+    \begin{equation}
+        \alpha_{k}^{BB} = \frac{{s}_{k}^\top {s}_{k}}{{s}_{k}^\top {y}_{k}}. \label{equation:7}
+    \end{equation}
+    with ${s}_{k}:= {x}_{k}-{x}_{k-1}$ and ${y}_{k} := \nabla f({x}_{k})- \nabla f({x}_{k-1})$. Then, the BB method performs the iteration: ${x}_{k+1} = {x}_k - \alpha_{k}^{BB} \nabla f({x}_k)$.
+\vspace{\baselineskip}
+
+\textbf{Riemannian gradient descent with Barzilai–Borwein Method (RGBB)} is performed here to find the optimal solution for the subproblem. The RGBB at $k$-th step is illustrated as follows:
+    \begin{figure}
+        \centering
+        \includegraphics[width = 0.6\columnwidth]{rgbb_x.pdf}
+        \caption{A single iteration of RGBB.}
+        \label{fig:rgbb}
+    \end{figure}
+
+
+\end{block}
+
+
+    
+\end{column}

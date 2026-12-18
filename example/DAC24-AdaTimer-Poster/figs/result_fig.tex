@@ -1,0 +1,67 @@
+\begin{tikzpicture}[scale=0.88]
+% \pgfplotsset{
+% 	every axis plot/.append style = {font = \tiny}
+% }
+
+\begin{groupplot}[
+    group style={
+        group name=my plots,
+        group size=1 by 1,
+    },
+    width=.7\columnwidth,
+    height=.4\columnwidth,
+    ybar=8pt,
+    enlargelimits=0.25,
+    enlarge y limits=0,
+    legend style={
+        at={(1.0,1.0)},
+        draw=none,
+        anchor=north west,
+        legend columns=1
+    },
+    area legend,
+    y label style={at={(0.26,0.5)}},
+    symbolic x coords={Conflict, Stitch, Time},
+    xtick=data,
+    % x tick label style={align=right,rotate=-20},
+    % xtick=\empty,
+    ytick pos=left,
+    nodes near coords,
+    nodes near coords align={vertical},
+]
+\nextgroupplot[
+    ybar,
+    bar width=20pt,
+    ylabel={Ratio},
+    y label style={at={(-0.17,0.5)}},
+    ymin=0.8,
+    ymax=1.75,
+    % title style={at={(0.5,-0.4)}},
+    % title={\footnotesize\textbf{(a)}},
+    ytick={0.8, 1.6, 0.4},
+]
+
+    \addplot[fill=mygray,   area legend] coordinates {(Conflict, 0.87) (Stitch,1.03) (Time,186.62)}; %(\texttt{Case2},91.7) (\texttt{Case3},97.2) };
+    \addplot[fill=mypurple, area legend] coordinates {(Conflict,1.05) (Stitch,1.03) (Time,12.48)};
+    \addplot[fill=myorange, area legend] coordinates {(Conflict,1.0) (Stitch,1.0) (Time,1.0)};
+    %(\texttt{Case2},92.8) (\texttt{Case3},98.6) };
+    % \addplot[fill=myorange]   coordinates {(Stitch,1.02)}; %(\texttt{Case2},94.0) (\texttt{Case3},100) };
+    % \addplot[fill=gray] coordinates {(Stitch,1.0)}; %(\texttt{Case2},94.0) (\texttt{Case3},100) };
+    % \addplot[fill=myorange]   coordinates {(Time,1.5)}; %(\texttt{Case2},94.0) (\texttt{Case3},100) };
+    % \addplot[fill=gray] coordinates {(Time,1.0)}; %(\texttt{Case2},94.0) (\texttt{Case3},100) };
+% \nextgroupplot[
+%     bar width=6pt,
+%     ylabel={Time Ratio},
+%     y label style={at={(-0.21,0.5)}},
+%     ymin=1,
+%     ymax=2.2,
+%     title style={at={(0.5,-0.4)}},
+%     title={\footnotesize\textbf{(b)}},
+% ]
+%     \addplot[fill=white]    coordinates {(\texttt{Average},2.11)};% (\texttt{Case2},27) (\texttt{Case3},166) };
+%     \addplot[fill=gray]     coordinates {(\texttt{Average},1.79)};% (\texttt{Case2},64) (\texttt{Case3},127) };
+%     \addplot[fill=myorange]   coordinates {(\texttt{Average},1.91)};% (\texttt{Case2},23) (\texttt{Case3},201) };
+%     \addplot[fill=mypurple] coordinates {(\texttt{Average},1.07)};% (\texttt{Case2},23) (\texttt{Case3},201) };
+\legend{w/o.~Entropy, w.~Entropy}
+\end{groupplot}
+\end{tikzpicture}

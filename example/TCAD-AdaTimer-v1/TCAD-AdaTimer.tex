@@ -1,0 +1,52 @@
+ \documentclass[10pt,journal]{IEEEtran}
+\IEEEoverridecommandlockouts % show footnote comments
+\input{setting-ieee}
+\graphicspath{{./figs/}{../}}
+
+\begin{document}
+
+\onecolumn
+\input{doc/cover}   \clearpage
+\setcounter{page}{1}
+\twocolumn
+
+\title{
+    Pre-Routing Timing Prediction Across Different Technology Nodes
+}
+
+\author{
+    Xinyun Zhang$^{*}$ \quad
+    Binwu Zhu$^{*}$ \quad
+    Fangzhou Liu \quad
+    Ziyi Wang \quad
+    Peng Xu \quad
+    Yang Li \quad
+    Hong Xu \quad
+    Bei Yu \\
+    \thanks{$^{*}$ denotes equal contribution.}
+    \thanks{
+        This work is supported by The Research Grants Council of Hong Kong SAR (No.~CUHK14208021).
+    }
+    \thanks{
+        Xinyun Zhang, Binwu Zhu, Fangzhou Liu, Ziyi Wang, Peng Xu, Hong Xu and Bei Yu are with Department of Computer Science and Engineering, The Chinese University of Hong Kong, Hong Kong SAR. 
+    }
+     \thanks{
+      Yang Li is with HiSilicon, Shenzhen, China.
+    }
+}
+
+\maketitle
+\pagestyle{plain}
+
+\input{doc/abstract}
+\input{doc/intro}
+\input{doc/prelim}
+\input{doc/architecture}
+\input{doc/result}
+\input{doc/conclusion}
+
+{
+\bibliographystyle{IEEEtran}
+\bibliography{ref/Top, ref/Timing, ref/GNN}
+}
+\end{document}

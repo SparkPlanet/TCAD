@@ -1,0 +1,65 @@
+\begin{column}{\colwidth}
+\begin{block}{Introduction}
+    
+        % \item Predicting the timing report before routing provides preliminary feedback for timing optimization and expedites the chip design process.
+        % \item Traditional ML-based methods rely on a large amount of data.
+        % \item However, collecting complete timing data requires running a series of tools, which may be extremely time-consuming for extensive data.
+        We propose a transfer learning framework that leverages extensive data at the preceding node and limited data at the target node to enhance the performance at the target node.
+        
+        
+\begin{figure}
+    \centering
+    \subfloat[]{\includegraphics[scale=0.5]{figs/vanilla-learning}
+    \label{fig:setting-limited-data}}\\
+    \subfloat[]{\includegraphics[scale=0.5]{figs/overview-learning}
+    \label{fig:setting-transfer}}
+    \caption{(a) Trained on limited 7nm netlist data; (b) Trained on both limited 7nm netlist data and 130nm netlist data.}
+    
+\end{figure}
+Challenges:
+\begin{itemize}
+    \item  Netlist data consists of two kinds of knowledge: node-dependent (standard cell information) and design-dependent (functionalities). These two kinds of knowledge are highly intertwined in the netlist graph, making it difficult to leverage the common and transferable parts across different nodes.
+    \item The arrival time values of different timing paths can vary dramatically, even by one or two orders of magnitude, which poses significant challenges for the ML-based regression model.
+    \item The limited target node data makes the timing predictor susceptible to overfitting the training designs, which hinders the broad application of the learned model
+\end{itemize}
+      \end{block}
+\begin{block}{Framework Overview}
+        Our framework consists of three parts:
+        \begin{itemize}
+            \item Timing Path Feature Extractor
+            \item Timing Feature Disentanglement and Alignment
+            \item Bayesian-based Timing Prediction
+        \end{itemize}
+        \begin{figure}[tb!]
+    \centering
+{\includegraphics[width=0.9\linewidth]{figs/overview}}
+    \caption{Overview of the method. Timing path feature alignment is only computed during the training stage.}
+    \label{fig:overview}
+\end{figure}
+      \end{block}
+
+
+\begin{block}{Multimodal Timing Path Feature Extractor}
+        % Following \cite{wang2023restructure}, we build a timing path feature extractor $F(\cdot)$ that is capable of handling netlist restructuring, as shown in \Cref{fig:feature_extrac}.
+\begin{itemize}
+    \item We first collect two types of input: the netlist graph $\mathcal{H}$ and the layout image set $\mathcal{X}$.
+    \item We construct $\mathcal{H}$ as a heterogeneous graph with two types of edges: the net edge connecting a net's drive pin and one of its sink pins, and the cell edge connecting one of a cell's input pins and its output pin. 
+    \item Then, we use a GNN to propagate on $\mathcal{H}$ from the primary inputs to the endpoints to obtain the feature for each timing path $\mathcal{G}^\prime$.
+    \item Meanwhile, we mask each timing path with the pin locations on the layout image and use a convolution neural network (CNN) to extract the features of the timing path there.
+\end{itemize}
+
+ The final feature can be denoted as:
+\begin{equation}
+    \bm{u}=F(\mathcal{G}^\prime) = \left[\mathrm{GNN}(\mathcal{H}), \mathrm{CNN}(\mathcal{X})\right] \in \mathbb{R}^m.
+    \label{eq:feature-extractor}
+\end{equation}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.75\linewidth]{figs/feature_extractor}
+    \caption{Timing path feature extractor.}
+    \label{fig:feature_extrac}
+\end{figure}
+      \end{block}
+
+\end{column}

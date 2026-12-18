@@ -1,0 +1,72 @@
+\begin{figure}[t]
+  \subfloat[ISPD2006 \texttt{newblue1}]{
+    \label{subfig:wirelength-overflow-newblue1}
+    \begin{tikzpicture}[font=\scriptsize]
+      \begin{axis}[
+          scale only axis,clip=false,
+          at={(0,0)},
+          width=0.4\linewidth,
+          height=0.28\linewidth,
+          axis line style={line width=.6pt},
+          legend cell align=left,
+          tick align=outside,
+          every major tick/.append style={ %
+            major tick length=3pt, black},
+          xlabel style={font=\scriptsize},
+          x dir=reverse,
+          xlabel={Density Overflow},
+          x tick label style={
+            /pgf/number format/assume math mode, font=\scriptsize},
+          y tick label style={
+            /pgf/number format/assume math mode, font=\scriptsize},
+          legend style={at={(rel axis cs:.95,.05)},
+            draw=none,
+            anchor=south east,fill=none},
+          every axis plot/.append style={smooth,tension=0.1,line width=2pt}
+        ]
+        \addplot[color=blue] table [x index=0,y index=1,col sep=comma] {data/wa/newblue1-wa.csv};
+        \addplot[color=red] table [x index=0,y index=1,col sep=comma] {data/me/newblue1-me.csv};
+        \node[anchor=south west,align=center] at (rel axis cs:0,1.02) {$\cdot$10\textsuperscript{7} WL};
+        \legend{WA~\textcolor{orange}{[DAC'11]},Ours}
+      \end{axis}
+    \end{tikzpicture}
+  }
+  \subfloat[ISPD2019 \texttt{ispd19\_test10}]{
+    \label{subfig:wirelength-overflow-ispd19test10}
+    \begin{tikzpicture}[font=\scriptsize]
+      \begin{axis}[
+          scale only axis,clip=false,
+          at={(0,0)},
+          width=0.4\linewidth,
+          height=0.28\linewidth,
+          axis line style={line width=.6pt},
+          legend cell align=left,
+          tick align=outside,
+          every major tick/.append style={ %
+            major tick length=3pt, black},
+          xlabel style={font=\scriptsize},
+          x dir=reverse,
+          xlabel={Density Overflow},
+          xtick distance=-0.2,
+          x tick label style={
+            /pgf/number format/assume math mode, font=\scriptsize},
+          y tick label style={
+            /pgf/number format/assume math mode, font=\scriptsize},
+          legend style={at={(rel axis cs:.95,.05)},
+            draw=none,
+            anchor=south east,fill=none},
+          every axis plot/.append style={smooth,tension=0.1,line width=2pt}
+        ]
+        \addplot[color=blue] table [x index=0,y index=1,col sep=comma] {data/wa/ispd19_test10.input-wa.csv};
+        \addplot[color=red] table [x index=0,y index=1,col sep=comma] {data/me/ispd19_test10.input-me.csv};
+        \node[anchor=south west,align=center] at (rel axis cs:0,1.02) {$\cdot$10\textsuperscript{8} WL};
+        \legend{WA~\textcolor{orange}{[DAC'11]},Ours}
+      \end{axis}
+    \end{tikzpicture}
+  }
+  \caption{
+    (a) ISPD'06 \texttt{newblue1}.
+    (b) ISPD'19 \texttt{ispd19\_test10}.
+  }
+  \label{fig:of-wl-curve}
+\end{figure}

@@ -1,0 +1,90 @@
+\begin{figure}[tb!]
+  \subfloat[]{
+    \label{subfig:non-convex-curve}
+    \begin{tikzpicture}[
+        font=\scriptsize,
+        declare function={
+          f1(\x)=(
+          \x*exp(2*\x/25)/(1+exp(8)+exp(2*\x/25))-\x*exp(-2*\x/25)/(1+exp(-10)+exp(-2*\x/25))+
+          100*exp(8)/(1+exp(8)+exp(2*\x/25))-100*exp(-10)/(1+exp(-10)+exp(-2*\x/25)) 
+          );
+          f2(\x)=(
+          \x*exp(\x/20)/(1+exp(5)+exp(\x/20))-\x*exp(-\x/20)/(1+exp(-5)+exp(-\x/20))+
+          100*exp(5)/(1+exp(5)+exp(\x/20))-100*exp(-5)/(1+exp(-5)+exp(-\x/20)) 
+          );
+        }
+      ]
+      \begin{axis}[
+          scale only axis,clip=false,
+          at={(0,0)},
+          width=0.39\linewidth,
+          height=0.26\linewidth,
+          axis line style={line width=.6pt},
+          tick align=outside,
+          every major tick/.append style={ %
+            major tick length=3pt, black},
+          legend cell align=left,
+          xlabel style={font=\scriptsize},
+          x tick label style={
+            /pgf/number format/assume math mode, font=\scriptsize},
+          ymax=102,ytick distance=2,
+          y tick label style={
+            /pgf/number format/assume math mode, font=\scriptsize},
+          legend style={
+            draw=none, at={(0.5,1)},
+            anchor=north, fill=none,
+            nodes={scale=0.9, transform shape}
+          },
+          every axis plot/.append style={smooth,tension=0.7,line width=2pt}
+        ]
+        \addplot[domain=0:100,smooth,brown!80!black] {f1(x)};
+        \addplot[domain=0:100,smooth,orange!50] {f2(x)};
+        %\node[anchor=south west,align=center] at (rel axis cs:0,1.05) {\Huge\textbf{Wirelength}};
+        \legend{
+          {
+            WA~\textcolor{orange}{[DAC'11]}, $\gamma=\text{12.5}$
+          },{
+            WA~\textcolor{orange}{[DAC'11]}, $\gamma=\text{20}\hphantom{.5}$
+          }
+        }
+      \end{axis}
+    \end{tikzpicture}
+  }
+  \subfloat[]{
+    \label{subfig:gamma-comp-curve}
+    \begin{tikzpicture}[font=\scriptsize]
+      \begin{axis}[
+          scale only axis,clip=false,
+          at={(0,0)},
+          width=0.39\linewidth,
+          height=0.26\linewidth,
+          axis line style={line width=.6pt},
+          legend cell align=left,
+          tick align=outside,
+          every major tick/.append style={ %
+            major tick length=3pt, black},
+          xlabel style={font=\scriptsize},
+          x tick label style={
+            /pgf/number format/assume math mode, font=\scriptsize},
+          y tick label style={
+            /pgf/number format/assume math mode, font=\scriptsize},
+          legend style={at={(0,1.0)},
+            draw=none, anchor=north west,
+            fill=none, nodes={scale=0.9, transform shape}
+          },
+          every axis plot/.append style={smooth,tension=0.7,line width=2pt}
+        ]
+        \addplot[color=green!80!blue] table [x index=0,y index=1,col sep=comma] {data/lsv.csv};
+        \addplot[color=blue] table [x index=0,y index=1,col sep=comma] {data/wav.csv};
+        \addplot[color=red] table [x index=0,y index=1,col sep=comma] {data/mev.csv};
+        \node[anchor=south west,align=center] at (rel axis cs:0.,1.01) {\%};
+        \legend{LSE,WA~\textcolor{orange}{[DAC'11]}, Ours}
+      \end{axis}
+    \end{tikzpicture}
+  }
+  \caption{
+    (a) The non-convexity of WA~\textcolor{orange}{[DAC'11]} on a simple 3-pin net to approximate $\Delta x=\mathsf{max}\{x_{\mathsf{min}},x,x_{\mathsf{max}}\}-\mathsf{min}\{x_{\mathsf{min}},x,x_{\mathsf{max}}\}$.
+    (b) The average approximation against $\gamma$ or $t$ for 4-pin nets, under fixed $\Delta x=\text{200}$.
+  }
+  \label{fig:model-comp-curve}
+\end{figure}

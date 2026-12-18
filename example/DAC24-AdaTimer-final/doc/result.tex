@@ -1,0 +1,126 @@
+\section{Experimental Results}
+\subsection{Implementation Details}
+
+% \begin{table}[tb!]
+%     \caption{The statistics of end-point arrival time (ps) for different technology nodes.}
+%     \label{tab:arrival-time}
+%     \small
+%     \begin{tabular}{|c|cccc|}
+%         \hline
+%         Tech Node  & Mean & Var & Max & Min \\ \hline \hline
+%         7nm       &  $5.35 \times 10^2$ & $9.84\times10^4$   & $1.79 \times 10^3$& 0.00  \\ 
+%         130nm     &    $1.2\times 10^4$  & $1.51\times 10 ^5$  & $3.09\times 10 ^5$&  0.00 \\ \hline
+%     \end{tabular}
+% \end{table}
+
+\begin{table}[tb!]
+    \centering
+    \caption{Statistics of the dataset (edp stands for endpoint, $e_n$ and $e_c$ denote net edge and cell edge, respectively)}
+    \label{tab:dataset}
+    \resizebox{0.85\linewidth}{!}
+    {
+        \begin{tabular}{|cc|ccccc|}
+            \hline
+            \multicolumn{2}{|c|}{\multirow{2}{*}{Benchmark}} & \multicolumn{5}{c|}{Input information}   \\
+            & & tech node & \#pin & \#edp & \#$e_n$ & \#$e_c$ \\ \hline \hline
+            \multirow{5}{*}{train}
+            & smallboom & $7nm$ &694441 &61764 & 488052&423344 \\
+            & jpeg  & $130nm$   & 1527166                 & 39783                  & 1150173                   & 749294                   \\
+            & linkruncca   & $130nm$      &       186546            &      17796               &     151617                &     84393    \\
+            & spiMaster   & $130nm$      &           99507        &  4739                   &   75718                  &        44917     \\ 
+            & usbf\_device  & $130nm$   &        48104           &   4777                 &   37557                  &    21706           \\ \hline
+            \multirow{5}{*}{test}       & arm9    & $7nm$      & 44469                  & 2500                   & 33065                    & 29287                   \\
+            & chacha   & $7nm$     & 35687                  & 1986                   & 25117                    & 23083                     \\
+            & hwacha  & $7nm$      & 1357798                & 61313                  & 985057                   & 922085                   \\
+            & or1200  & $7nm$      & 1165114                & 172401                 & 844443                   & 658961                    \\
+            & sha3     & $7nm$     & 794720                 & 60323                  & 552021                   & 485596                  \\ \hline
+            \multirow{2}{*}{Avg}   & train    & $7nm \& 130nm$     &   511153        & 25772            & 380623             & 264731      \\
+            & test    & $7nm$      & 679558                 & 59705                  & 487941                   & 423802                   \\ \hline
+        \end{tabular}
+    }
+    \label{tab:data-stats}
+\end{table}
+
+\begin{table*}
+    \centering
+    \caption{
+        The evaluation results on $7 nm$ netlist data.
+        %During inference, all the baselines share the same model architecture, leading to the same runtime. 
+    }
+    \label{tab:main-results}
+    \resizebox{0.838\linewidth}{!}
+    {
+    \begin{tabular}{|c|cc|cc|cc|cc|cc|}
+        \hline
+         Baseline & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-AdvOnly }  
+         & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-SimpleMerge } 
+         & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-ParamShare \cite{zhang2014facial}} 
+         & \multicolumn{2}{c|}{DAC23 \cite{wang2023restructure}-PT-FT \cite{devlin-etal-2019-bert} } 
+         & \multicolumn{2}{c|}{Ours} \\ 
+         & $R^2$ score & runtime & $R^2$ score & runtime &$R^2$ score & runtime & $R^2$ score & runtime &$R^2$ score & runtime \\ \hline \hline
+        arm9 & 0.603 & 2.546 & -2.069 & 2.546 & 0.567 & 2.546 & 0.837 & 2.546 & \textbf{0.864} & 2.621\\
+        chacha & 0.624 & 1.188 & -1.983 & 1.188 & 0.568 & 1.188 & 0.726 & 1.188 & \textbf{0.890} & 1.234\\
+        hwacha & 0.170 & 5.229 & -2.203 & 5.229 & 0.499 & 5.229 & 0.818 & 5.229 & \textbf{0.828} & 5.400\\
+        or1200 & 0.156 & 14.257 & -6.037 & 14.257 & 0.240 &  14.257 & 0.209 & 14.257 & \textbf{0.682} & 14.793\\
+        sha3 & 0.425 & 1.690 & -4.741 & 1.690 & 0.195 & 14.257 & 0.284 & 1.690 & \textbf{0.785} & 1.725\\ \hline
+        average & 0.396 & 4.982 & -3.407 & 4.982 & 0.414 & 4.982 & 0.575 & 4.982 & \textbf{0.810} & 5.154 \\
+        \hline
+    \end{tabular}
+    }
+\end{table*}
+
+Our implementation is based on DGL~\cite{wang2019deep} and Pytorch~\cite{paszke2017automatic}. Training and evaluation are conducted on a Linux system with a 2.3GHz Intel Xeon CPU and a single NVIDIA GeForce RTX 3090 GPU. 
+The hidden dimension is set to 256 fo the GNN. As for the CNN, the input size is $3\times512\times512$. Besides, the dimension of endpoint-wise netlist and layout embedding is set to 128. The weights for the node-based contrastive loss $\gamma_1$ and the designed-based discrepancy loss $\gamma_2$ are set to 10 and 100, respectively. Our model is trained with a learning rate of 0.0001 and batch size of 2048 for 200 epochs.
+
+We collect netlists from two different technology nodes, $7nm$ and $130nm$. We use four $130nm$ netlists and one $7nm$ netlist as the training set, and five $7nm$ netlists as the test set. The statistics of all the designs are shown in \Cref{tab:data-stats}.
+Specifically, we collect open-source designs from Freecores \cite{freecores} and Chipyard~\cite{chipyard}. In the dataset generation workflow, we employ Cadence Genus with $130nm$ SkyWater~\cite{sky130} PDK for synthesis and Cadence Innovus for placement, timing optimization, routing and static timing analysis. We follow \cite{wang2023restructure} to process the $7nm$ netlists. Timing constraints for each design in the PnR phase are derived from estimated values provided by Cadence Genus during synthesis to ensure effective timing optimization. DEF files and netlists are acquired at each phase of the flow, enabling the retrieval of pin and cell locations and other available features in accordance with PDK rules. 
+
+To verify the effectiveness of our proposed learning strategy, we set the following baselines for comparison. By default, all the baseline models are the previous state-of-the-art (SOTA) model published in DAC23 \cite{wang2023restructure}, but trained with different strategies. (1) The first baseline is only trained with limited advanced $7 nm$ node netlist data, denoted as \textbf{DAC23-AdvOnly}. (2) The second baseline is simply merging the $7 nm$ and the $130 nm$ netlist data as the training set, denoted as \textbf{DAC23-SimpleMerge}. (3) The third baseline is parameter sharing \cite{zhang2014facial}, which is a common practice in transfer learning and multi-task learning, denoted as \textbf{DAC23-ParamShare}. For the $130 nm$ and $7 nm$ data, they share the same feature extractor, but adopt a node-specific linear layer for the final prediction. (4) The fourth baseline is pretraining-then-finetuning \cite{devlin-etal-2019-bert}, denoted as \textbf{DAC23-PT-FT}. As a widely used technique in transfer learning, this strategy first trains the timing prediction model with $130 nm$ netlist data and then fine-tunes it with $7 nm$ netlist data. 
+
+\subsection{Main Results}
+The main results are shown in \Cref{tab:main-results}. First of all, we can observe that only training with limited 7nm data (DAC23-AdvOnly) achieves poor performance, indicating the necessity of massive training data belonging to the same distribution as the test data. 
+
+The rest of the baselines investigate different approaches to leveraging the data from the $130nm$ node to help the learning on the $7nm$ node. The most intuitive one is to merge the limited $7nm$ and abundant $130nm$ data directly (DAC23-SimpleMerge). However, since the arrival time on $7nm$ and $130nm$ suffer from a large distribution discrepancy, as shown in \Cref{fig:arrival-time}, this strategy is infeasible to handle them simultaneously, leading to a negative $\mathrm{R}^2$ score. The next baseline parameter sharing (DAC23-ParamShare), as a common practice in transfer learning, obtains some improvements compared with DAC23-AdvOnly, demonstrating that it somehow leverages the knowledge from the $130nm$ data to help the learning for $7nm$ data. Another common practice in transfer learning, pretraining-then-finetuning (DAC23-PT-FT), achieves superior regression performance compared with DAC23-ParamShare with a substantial margin, indicating its effective knowledge transfer capability. 
+
+Our method outperforms all the baselines with a significant margin (about 40\% improvements on $\mathrm{R}^2$ score compared with its best counterpart DAC23-PT-FT). This validates that our method is effective in handling the distribution shifts in the $130nm$ and $7nm$ data and is capable of transferring the knowledge to different technology nodes. Meanwhile, our method only takes around an extra $4\%$ runtime to achieve this remarkable improvement due to the added parameters. Note that all the baseline models share the same runtime since they only differ in training strategy, and they are the same during inference.    
+
+\subsection{Ablation Study}
+To further validate the effectiveness of our method, we conduct two ablation studies to show (1) the effectiveness of each module in our method and (2) the effect of the number of $130 nm$ netlist data. 
+
+\begin{figure}[tb!]
+    \centering
+    \input{figs/ablation-module}
+    \caption{Ablation study on the effectiveness of each module.}
+    \label{fig:ablation-module}
+\end{figure}
+
+\minisection{Effectiveness of each module}.
+To verify the effectiveness of the feature disentanglement and alignment (DA) and the Bayesian-based timing prediction module,
+we conduct experiments with only one of them, as shown in \Cref{fig:ablation-module}.
+We can observe that, without any of them, the performance drops by a substantial margin, demonstrating the effectiveness of both of them. In addition, these two modules lead to different improvements on different designs. For instance, the model with DA only outperforms the model with Bayesian only on or1200 and sha3, but on arm9 and chacha model with Bayesian only owns substantial advantages.  
+
+\minisection{The number of $130 nm$ netlist data}.
+We also investigate how the number of $130nm$ data used in transfer learning affects the performance of the timing predictor.
+% The results are shown in \Cref{tab:ablation-130data}.
+As shown in~\Cref{tab:ablation-130data}, when we increase the number of $130nm$ data, the timing prediction performance improves consistently.
+This indicates that, on the one hand, our method is effective in transferring the knowledge in different nodes to enhance the performance on the target node; 
+on the other hand, the involvement of more $130 nm$ data can improve the timing predictor's generalization ability on various $7 nm$ designs. 
+
+\begin{table}[!tbp]
+    \centering
+    \caption{Ablation study on the number of $130nm$ designs. J, L S, and U denote jpeg, linkruncca, spiMaster, and usbf\_device, respectively. We report the $\mathrm{R}^2$ score.}
+    \label{tab:ablation-130data}
+    \resizebox{.88\linewidth}{!}
+    {
+    \centering
+        \begin{tabular}{|cccc|ccccc|c|}
+            \hline
+            J & L & S & U & arm9 & chacha & hwacha & or1200 & sha3 & average \\ \hline \hline
+            \checkmark & & & & 0.496 & 0.394 & 0.649 & 0.363 & 0.631 & 0.507 \\
+            \checkmark & \checkmark & & & 0.312 & 0.773 & 0.470 & 0.616  & 0.599 & 0.554 \\
+            \checkmark & \checkmark & \checkmark & & 0.564 & 0.821 & 0.804 & 0.531 & 0.673 & 0.679 \\
+            \checkmark & \checkmark & \checkmark& \checkmark & \textbf{0.864} & \textbf{0.890} & \textbf{0.828} & \textbf{0.682} & \textbf{0.785} & \textbf{0.810} \\
+            \hline
+        \end{tabular}
+    }
+\end{table}

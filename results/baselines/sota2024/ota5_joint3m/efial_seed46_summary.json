@@ -1,0 +1,10 @@
+{
+  "case": "ota5_joint3m",
+  "method": "efial",
+  "status": "converged",
+  "spice": 7680,
+  "pf": 3.693014594184e-05,
+  "err_pct": -77.48,
+  "fom": 0.0957,
+  "wall_s": 10.9
+}

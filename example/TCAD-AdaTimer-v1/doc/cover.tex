@@ -1,0 +1,44 @@
+{
+%\twocolumn[
+%\begin{@twocolumnfalse}
+%\large
+
+\noindent Dear Editor and Reviewers,
+
+\ \\
+Thank you very much for reviewing and editing our submission.
+A preliminary version of this work has been presented at the ACM/IEEE Design Automation Conference (DAC) in 2024.
+    This journal version is extended to include enhancements, analysis, and additional experiments that are not presented in the conference paper.
+
+\ \\
+The main differences between this submission and its conference version are listed below:
+
+\begin{enumerate}
+    \item{
+            We propose a new algorithm to estimate the transferability of the timing path data from the source technology node. Specifically, we construct the cell type distribution and calculate the distribution discrepancy between the source and target data via optimal transport, as illustrated in \Cref{sec:cell-transfer}. 
+        }
+    \item{
+        We incorporate the estimated transferability into our transfer learning framework and re-weight the samples from source technology nodes, which further boosts the performance and surpasses our conference version, as shown in \Cref{sec:cell-transfer} and \Cref{sec:main-res}.
+    }
+    \item{
+            We add a detailed runtime analysis for both the training and inference stages in \Cref{sec:runtime}. 
+        }
+    
+    \item {
+            We provide a comprehensive arrival time distribution analysis in \Cref{sec:bayesian-pred}, which better motivates our Bayesian-based timing prediction module. Additionally, we include more detailed explanations of our method, including the timing path feature extractor, the feature alignment framework, and the Bayesian-based timing prediction module, as shown in \Cref{sec:disentangle-alignment} and \Cref{sec:bayesian-pred}.   
+    }
+\end{enumerate}
+
+\ \\
+Your time and effort spent in reviewing this paper would be greatly appreciated.
+
+\ \\
+Best regards,
+\ \\
+
+\noindent 
+Xinyun Zhang
+
+%\end{@twocolumnfalse}
+%]
+}
