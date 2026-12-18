@@ -384,7 +384,7 @@ def build_baseline_argv(
             "--fom-target",
             "0.1",
             "--device",
-            "cuda",
+            "auto",
         ]
     if method == "optimis":
         return [

@@ -1,0 +1,16 @@
+{
+  "case": "bgr24_band",
+  "method": "lrta",
+  "seed": 46,
+  "status": "converged",
+  "converged": true,
+  "pf": 0.000155,
+  "mc_pf": 0.000295,
+  "rel_err_pct": -47.46,
+  "abs_err_pct": 47.46,
+  "fom": 0.0803,
+  "spice_calls": 2049,
+  "speedup": 488.04,
+  "wall_s": 18.89,
+  "log_path": "results/robustness_5seed/baselines/bgr24_band/lrta_seed46.log"
+}

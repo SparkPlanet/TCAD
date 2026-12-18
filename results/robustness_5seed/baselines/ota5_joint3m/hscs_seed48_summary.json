@@ -1,0 +1,16 @@
+{
+  "case": "ota5_joint3m",
+  "method": "hscs",
+  "seed": 48,
+  "status": "converged",
+  "converged": true,
+  "pf": 9.831164238734e-05,
+  "mc_pf": 0.000164,
+  "rel_err_pct": -40.05,
+  "abs_err_pct": 40.05,
+  "fom": 0.0986,
+  "spice_calls": 13140,
+  "speedup": 152.21,
+  "wall_s": 4.08,
+  "log_path": "results/robustness_5seed/baselines/ota5_joint3m/hscs_seed48.log"
+}

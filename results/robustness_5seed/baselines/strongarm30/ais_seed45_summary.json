@@ -1,0 +1,16 @@
+{
+  "case": "strongarm30",
+  "method": "ais",
+  "seed": 45,
+  "status": "converged",
+  "converged": true,
+  "pf": 0.0006989678225623,
+  "mc_pf": 0.0007825,
+  "rel_err_pct": -10.68,
+  "abs_err_pct": 10.68,
+  "fom": 0.0774,
+  "spice_calls": 3960,
+  "speedup": 101.01,
+  "wall_s": 34.79,
+  "log_path": "results/robustness_5seed/baselines/strongarm30/ais_seed45.log"
+}

@@ -1,0 +1,16 @@
+{
+  "case": "strongarm30",
+  "method": "hscs",
+  "seed": 46,
+  "status": "converged",
+  "converged": true,
+  "pf": 0.000734711343358,
+  "mc_pf": 0.0007825,
+  "rel_err_pct": -6.11,
+  "abs_err_pct": 6.11,
+  "fom": 0.0674,
+  "spice_calls": 4520,
+  "speedup": 88.5,
+  "wall_s": 40.36,
+  "log_path": "results/robustness_5seed/baselines/strongarm30/hscs_seed46.log"
+}

@@ -1,0 +1,16 @@
+{
+  "case": "strongarm30",
+  "method": "lrta",
+  "seed": 49,
+  "status": "converged",
+  "converged": true,
+  "pf": 0.001126,
+  "mc_pf": 0.0007825,
+  "rel_err_pct": 43.9,
+  "abs_err_pct": 43.9,
+  "fom": 0.0298,
+  "spice_calls": 1409,
+  "speedup": 283.89,
+  "wall_s": 19.81,
+  "log_path": "results/robustness_5seed/baselines/strongarm30/lrta_seed49.log"
+}

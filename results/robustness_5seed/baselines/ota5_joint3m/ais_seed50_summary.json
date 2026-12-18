@@ -1,0 +1,16 @@
+{
+  "case": "ota5_joint3m",
+  "method": "ais",
+  "seed": 50,
+  "status": "converged",
+  "converged": true,
+  "pf": 9.107078572546e-05,
+  "mc_pf": 0.000164,
+  "rel_err_pct": -44.47,
+  "abs_err_pct": 44.47,
+  "fom": 0.0992,
+  "spice_calls": 22314,
+  "speedup": 89.63,
+  "wall_s": 6.65,
+  "log_path": "results/robustness_5seed/baselines/ota5_joint3m/ais_seed50.log"
+}

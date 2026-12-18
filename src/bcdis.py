@@ -81,6 +81,7 @@ from baselines.shared.oracle import SpiceOracle
 from v16_surrogate.circuit import CircuitTxtParser
 from v16_surrogate.cli import make_model_from_sdat
 from v16_surrogate.eval import flat_z_to_dense
+from v16_surrogate.model import resolve_device
 
 
 # ---------------------------------------------------------------------------
@@ -304,6 +305,7 @@ class ModeGeometry:
     """Multi-mode unit axes {a_m} with exact closed-form Voronoi partition."""
     axes: np.ndarray     # shape (M, d)
     offsets: np.ndarray  # shape (M,)
+    use_voronoi: bool = True
 
     @property
     def num_modes(self) -> int:
@@ -311,7 +313,7 @@ class ModeGeometry:
 
     def voronoi_lower_bound(self, mode_idx: int, u_perp: np.ndarray) -> np.ndarray:
         n = u_perp.shape[0]
-        if self.num_modes == 1:
+        if (not self.use_voronoi) or self.num_modes == 1:
             return np.full(n, -np.inf, dtype=np.float64)
         a_m = self.axes[mode_idx]
         c_m = self.offsets[mode_idx]
@@ -344,7 +346,7 @@ class HoistSurrogate:
     """Frozen HOIST v16 device-structured surrogate (features + input gradients)."""
 
     def __init__(self, case_info: Dict, spec: FailureSpec, device: str = "cpu") -> None:
-        self.device = torch.device(device)
+        self.device = resolve_device(device)
         self.spec = spec
         self.circuit = CircuitTxtParser.parse(_resolve_manifest_entry(case_info["circuit"]))
         self.model, self.ds = make_model_from_sdat(
@@ -1031,6 +1033,7 @@ def run_bcdis_core(
     fixed_probe_delta: Optional[float] = None,
     use_mis_correction: bool = True,
     enable_mode_discovery: bool = True,
+    use_voronoi: bool = True,
     max_modes: int = 4,
     blind_init_axis: bool = False,
     max_total_spice: Optional[int] = None,
@@ -1068,6 +1071,7 @@ def run_bcdis_core(
     topk_x = pool_x[topk_union]
     topk_grads = surrogate.failure_gradients(topk_x)
     geom, topk_assign = cluster_failure_modes(topk_grads, topk_x, max_modes=max_modes)
+    geom.use_voronoi = bool(use_voronoi)
     initial_num_modes = geom.num_modes
     initial_topk_set = set(topk_union.tolist())
     # Cache gradients of pool indices we've already differentiated
@@ -1153,7 +1157,7 @@ def run_bcdis_core(
         other_axes = (
             np.delete(geom.axes, m_idx, axis=0) if geom.num_modes > 1 else None
         )
-        if refresh_axis and (not disable_residual_head) and (std_cur > 0.35 or brk_rate < 0.60):
+        if refresh_axis and (std_cur > 0.35 or brk_rate < 0.60):
             eps_fd = 0.20
             m_dirs = 12
             for _ in range(12):
@@ -1505,43 +1509,55 @@ def run_bcdis_core(
                 np.clip(0.5 * np.abs(dt_probe), 0.04, 0.25),
                 np.clip(np.abs(dt_probe), 0.10, 0.35),
             )
-            if corr_samples == 2:
-                t_broad = prop.sample(n_lines, rng_mis)
-                t_local = crossing + sigma_loc * rng_mis.normal(size=n_lines)
-                t_eval = np.stack([t_broad, t_local], axis=1)
-            elif corr_samples == 1:
-                use_local = rng_mis.random(size=n_lines) >= 0.5
-                t_broad = prop.sample(n_lines, rng_mis)
-                t_local = crossing + sigma_loc * rng_mis.normal(size=n_lines)
-                t_eval = np.where(use_local, t_local, t_broad)[:, None]
-            else:
-                raise ValueError("corr_samples must be 1 or 2")
-
-            x_eval = (u_lines[:, None, :] + t_eval[:, :, None] * a_m[None, None, :]).reshape(-1, surrogate.dim)
-            t0 = time.perf_counter()
-            y_eval = spice_pool.evaluate(x_eval, desc=f"B{b}M{m_idx} MIS").reshape(n_lines, corr_samples)
-            timer.add("spice_line_mis_s", time.perf_counter() - t0)
-
-            broad_log_ratio = prop.axial_log_ratio(t_eval)
-            local_log_ratio = -np.log(sigma_loc[:, None]) + 0.5 * (
-                t_eval * t_eval - ((t_eval - crossing[:, None]) / sigma_loc[:, None]) ** 2
-            )
-            weights = np.exp(math.log(2.0) - np.logaddexp(broad_log_ratio, local_log_ratio))
-            assert np.isfinite(weights).all() and float(weights.max()) <= 20.001
-
-            in_cell = t_eval >= t_low[:, None]
-            truth_hit = spec.is_failure(y_eval) & in_cell
             if use_sharp_control:
                 g_phys = ndtr(-np.maximum(crossing, t_low))
-                ctrl_val = ((t_eval > crossing[:, None]) & in_cell).astype(np.float64)
             else:
                 soft = sigma_loc / 4.0
                 g_phys = ndtr(-np.maximum(crossing, t_low) / np.hypot(1.0, soft))
-                ctrl_val = ndtr((t_eval - crossing[:, None]) / soft[:, None]) * in_cell.astype(np.float64)
 
-            inner_res = np.mean(weights * (truth_hit.astype(np.float64) - ctrl_val), axis=1)
-            if not use_mis_correction:
-                inner_res = np.zeros_like(inner_res)
+            if use_mis_correction:
+                if corr_samples == 2:
+                    t_broad = prop.sample(n_lines, rng_mis)
+                    t_local = crossing + sigma_loc * rng_mis.normal(size=n_lines)
+                    t_eval = np.stack([t_broad, t_local], axis=1)
+                elif corr_samples == 1:
+                    use_local = rng_mis.random(size=n_lines) >= 0.5
+                    t_broad = prop.sample(n_lines, rng_mis)
+                    t_local = crossing + sigma_loc * rng_mis.normal(size=n_lines)
+                    t_eval = np.where(use_local, t_local, t_broad)[:, None]
+                else:
+                    raise ValueError("corr_samples must be 1 or 2")
+
+                x_eval = (u_lines[:, None, :] + t_eval[:, :, None] * a_m[None, None, :]).reshape(-1, surrogate.dim)
+                t0 = time.perf_counter()
+                y_eval = spice_pool.evaluate(x_eval, desc=f"B{b}M{m_idx} MIS").reshape(n_lines, corr_samples)
+                timer.add("spice_line_mis_s", time.perf_counter() - t0)
+
+                broad_log_ratio = prop.axial_log_ratio(t_eval)
+                local_log_ratio = -np.log(sigma_loc[:, None]) + 0.5 * (
+                    t_eval * t_eval - ((t_eval - crossing[:, None]) / sigma_loc[:, None]) ** 2
+                )
+                weights = np.exp(math.log(2.0) - np.logaddexp(broad_log_ratio, local_log_ratio))
+                assert np.isfinite(weights).all() and float(weights.max()) <= 20.001
+
+                in_cell = t_eval >= t_low[:, None]
+                truth_hit = spec.is_failure(y_eval) & in_cell
+                if use_sharp_control:
+                    ctrl_val = ((t_eval > crossing[:, None]) & in_cell).astype(np.float64)
+                else:
+                    soft = sigma_loc / 4.0
+                    ctrl_val = ndtr((t_eval - crossing[:, None]) / soft[:, None]) * in_cell.astype(np.float64)
+
+                inner_res = np.mean(weights * (truth_hit.astype(np.float64) - ctrl_val), axis=1)
+                all_x_m = np.concatenate([x_p1, x_p2, x_eval], axis=0)
+                all_y_m = np.concatenate([y_p1, y_p2, y_eval.reshape(-1)], axis=0)
+                mis_mismatch_rate = float(np.mean(truth_hit != (ctrl_val > 0.5)))
+            else:
+                inner_res = np.zeros(n_lines, dtype=np.float64)
+                all_x_m = np.concatenate([x_p1, x_p2], axis=0)
+                all_y_m = np.concatenate([y_p1, y_p2], axis=0)
+                mis_mismatch_rate = 0.0
+
             line_phys = g_phys + inner_res
             pair_phys = line_phys.reshape(-1, 2).mean(axis=1)
             pair_surr = g_surr.reshape(-1, 2).mean(axis=1)
@@ -1555,8 +1571,6 @@ def run_bcdis_core(
 
             # Store full d-dim physical crossing points & all SPICE points for closed-loop update
             mode_cross_x[m_idx].append(u_lines + crossing[:, None] * a_m[None, :])
-            all_x_m = np.concatenate([x_p1, x_p2, x_eval], axis=0)
-            all_y_m = np.concatenate([y_p1, y_p2, y_eval.reshape(-1)], axis=0)
             mode_phys_x[m_idx].append(all_x_m)
             mode_phys_hit[m_idx].append(spec.is_failure(all_y_m))
 
@@ -1572,17 +1586,6 @@ def run_bcdis_core(
             fn_counts["all_base_fp"] += int(np.sum((~all_spice_fail) & all_base_fail))
             fn_counts["all_base_tn"] += int(np.sum((~all_spice_fail) & (~all_base_fail)))
 
-            base_fail_eval = all_base_fail[2 * n_lines :].reshape(n_lines, corr_samples)
-            spice_fail_eval = spec.is_failure(y_eval)
-            head_pre_fail_eval = t_eval > t_pred[:, None]
-            head_ucb_fail_eval = t_eval > (t_pred - 2.2 * sigma_t)[:, None]
-            fn_counts["mis_n"] += int(spice_fail_eval.size)
-            fn_counts["mis_fail"] += int(np.sum(spice_fail_eval))
-            fn_counts["mis_base_tp"] += int(np.sum(spice_fail_eval & base_fail_eval))
-            fn_counts["mis_base_fn"] += int(np.sum(spice_fail_eval & (~base_fail_eval)))
-            fn_counts["mis_head_pre_tp"] += int(np.sum(spice_fail_eval & head_pre_fail_eval))
-            fn_counts["mis_head_ucb_tp"] += int(np.sum(spice_fail_eval & head_ucb_fail_eval))
-
             t_eff = np.maximum(crossing, t_low)
             n_q = 16
             q_frac = (np.arange(n_q, dtype=np.float64) + 0.5) / n_q
@@ -1595,21 +1598,34 @@ def run_bcdis_core(
                 spec.sign * (q_base_norm.double().numpy() - surrogate.threshold_norm) <= 0.0
             ).reshape(n_lines, n_q)
             g_phys_miss = g_phys * np.mean(q_base_safe, axis=1)
-            base_safe_eval = (~base_fail_eval).astype(np.float64)
-            inner_res_miss = (
-                np.mean(weights * (truth_hit.astype(np.float64) - ctrl_val) * base_safe_eval, axis=1)
-                if use_mis_correction
-                else np.zeros_like(g_phys_miss)
-            )
+
+            if use_mis_correction:
+                base_fail_eval = all_base_fail[2 * n_lines :].reshape(n_lines, corr_samples)
+                spice_fail_eval = spec.is_failure(y_eval)
+                head_pre_fail_eval = t_eval > t_pred[:, None]
+                head_ucb_fail_eval = t_eval > (t_pred - 2.2 * sigma_t)[:, None]
+                fn_counts["mis_n"] += int(spice_fail_eval.size)
+                fn_counts["mis_fail"] += int(np.sum(spice_fail_eval))
+                fn_counts["mis_base_tp"] += int(np.sum(spice_fail_eval & base_fail_eval))
+                fn_counts["mis_base_fn"] += int(np.sum(spice_fail_eval & (~base_fail_eval)))
+                fn_counts["mis_head_pre_tp"] += int(np.sum(spice_fail_eval & head_pre_fail_eval))
+                fn_counts["mis_head_ucb_tp"] += int(np.sum(spice_fail_eval & head_ucb_fail_eval))
+
+                base_safe_eval = (~base_fail_eval).astype(np.float64)
+                inner_res_miss = np.mean(weights * (truth_hit.astype(np.float64) - ctrl_val) * base_safe_eval, axis=1)
+                line_mis_only_miss = np.mean(weights * truth_hit.astype(np.float64) * base_safe_eval, axis=1)
+                line_mis_only_tot = np.mean(weights * truth_hit.astype(np.float64), axis=1)
+            else:
+                inner_res_miss = np.zeros_like(g_phys_miss)
+                line_mis_only_miss = np.zeros_like(g_phys_miss)
+                line_mis_only_tot = np.zeros_like(g_phys_miss)
+
             line_miss = g_phys_miss + inner_res_miss
             line_hit = line_phys - line_miss
             pair_miss = line_miss.reshape(-1, 2).mean(axis=1)
             pair_hit = line_hit.reshape(-1, 2).mean(axis=1)
             mode_hist_miss_pair[m_idx].append(pair_miss)
             mode_hist_hit_pair[m_idx].append(pair_hit)
-
-            line_mis_only_miss = np.mean(weights * truth_hit.astype(np.float64) * base_safe_eval, axis=1)
-            line_mis_only_tot = np.mean(weights * truth_hit.astype(np.float64), axis=1)
             mode_hist_mis_only_miss_pair[m_idx].append(line_mis_only_miss.reshape(-1, 2).mean(axis=1))
             mode_hist_mis_only_total_pair[m_idx].append(line_mis_only_tot.reshape(-1, 2).mean(axis=1))
 
@@ -1637,7 +1653,7 @@ def run_bcdis_core(
                     std_pair_est=float(np.std(pair_est, ddof=1)),
                     outer_corr=round(corr_u, 4),
                     bracket_rate=round(bracket_rate, 4),
-                    mis_mismatch_rate=round(float(np.mean(truth_hit != (ctrl_val > 0.5))), 4),
+                    mis_mismatch_rate=round(mis_mismatch_rate, 4),
                     mean_pair_miss=float(np.mean(pair_miss)),
                     batch_base_fn_rate=round(
                         float(np.sum(all_spice_fail & (~all_base_fail)) / max(int(np.sum(all_spice_fail)), 1)),
@@ -1808,6 +1824,7 @@ def run_bcdis_core(
                     fixed_probe_delta=fixed_probe_delta,
                     use_mis_correction=use_mis_correction,
                     enable_mode_discovery=enable_mode_discovery,
+                    use_voronoi=use_voronoi,
                     max_modes=max_modes,
                     blind_init_axis=blind_init_axis,
                     workers=workers,
@@ -1853,7 +1870,8 @@ def run_bcdis_core(
             break
 
         if max_total_spice is not None:
-            next_batch_cost = geom.num_modes * (2 * batch_pairs) * (2 + corr_samples)
+            per_line_cost = 2 + (corr_samples if use_mis_correction else 0)
+            next_batch_cost = geom.num_modes * (2 * batch_pairs) * per_line_cost
             if cum_total_spice + next_batch_cost > int(max_total_spice):
                 status = "budget_exhausted"
                 _write_summary(status)
@@ -1916,7 +1934,7 @@ def run_bcdis_core(
             # (or refreshed Top-K surrogate gradients inside mode m_idx's Voronoi cell).
             axis_deg = 0.0
             a_new_axis = None
-            if refresh_axis and (not disable_residual_head) and len(t_all_m) >= 20:
+            if refresh_axis and len(t_all_m) >= 20:
                 other_ax = np.delete(geom.axes, m_idx, axis=0) if geom.num_modes > 1 else None
                 a_phys, ang_p, _ = estimate_physical_boundary_normal(
                     u_all_m, t_all_m, a_m,
@@ -1956,7 +1974,22 @@ def run_bcdis_core(
                 geom.axes[m_idx] = a_new_axis
                 t_all_m = x_cross_all @ a_new_axis
                 u_all_m = x_cross_all - t_all_m[:, None] * a_new_axis[None, :]
-                head_info = heads[m_idx].fit(surrogate, u_all_m, t_all_m, a_new_axis)
+                if disable_residual_head:
+                    heads[m_idx].c0 = float(np.mean(t_all_m))
+                    heads[m_idx].crossing_std = float(max(np.std(t_all_m, ddof=1), 0.05))
+                    heads[m_idx].weights = None
+                    heads[m_idx].last_loo_pred = None
+                    head_info = dict(
+                        n=len(t_all_m),
+                        c0=round(heads[m_idx].c0, 4),
+                        crossing_std=round(heads[m_idx].crossing_std, 4),
+                        residual_std=round(heads[m_idx].crossing_std, 4),
+                        loo_r2=0.0,
+                        best_lambda=0.0,
+                        active=False,
+                    )
+                else:
+                    head_info = heads[m_idx].fit(surrogate, u_all_m, t_all_m, a_new_axis)
                 head_info["topk_promoted_vs_initial"] = promoted_cnt
 
             head_info["axis_rot_deg"] = round(axis_deg, 4)
@@ -2050,6 +2083,7 @@ def run_bcdis(
     fixed_probe_delta: Optional[float] = None,
     use_mis_correction: bool = True,
     enable_mode_discovery: bool = True,
+    use_voronoi: bool = True,
     max_modes: int = 4,
     blind_init_axis: bool = False,
     max_total_spice: Optional[int] = None,
@@ -2110,6 +2144,7 @@ def run_bcdis(
             fixed_probe_delta=fixed_probe_delta,
             use_mis_correction=use_mis_correction,
             enable_mode_discovery=enable_mode_discovery,
+            use_voronoi=use_voronoi,
             max_modes=max_modes,
             blind_init_axis=blind_init_axis,
             workers=workers,
@@ -2145,6 +2180,7 @@ def main() -> None:
     parser.add_argument("--fixed-probe-delta", type=float, default=None)
     parser.add_argument("--no-mis-correction", action="store_true")
     parser.add_argument("--no-mode-discovery", action="store_true")
+    parser.add_argument("--no-voronoi", action="store_true")
     parser.add_argument("--max-modes", type=int, default=4)
     parser.add_argument("--blind-init-axis", action="store_true")
     parser.add_argument("--workers", type=int, default=4)
@@ -2176,6 +2212,7 @@ def main() -> None:
         fixed_probe_delta=args.fixed_probe_delta,
         use_mis_correction=not args.no_mis_correction,
         enable_mode_discovery=not args.no_mode_discovery,
+        use_voronoi=not args.no_voronoi,
         max_modes=args.max_modes,
         blind_init_axis=args.blind_init_axis,
         workers=args.workers,

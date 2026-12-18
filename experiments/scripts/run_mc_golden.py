@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,13 @@ from cases import CASES, CASE_NAMES  # noqa: E402
 
 OUT_BASE = ROOT / "results/mc_golden"
 
+def _parse_measure_name(descriptor: Path) -> str:
+    for ln in descriptor.read_text(encoding="utf-8").splitlines():
+        if ln.startswith("# measure:"):
+            return ln.split(":", 1)[1].strip()
+    return "Final Measure"
+
+
 # Built from the unified benchmark manifest (benchmarks/cases/manifest.json)
 CIRCUIT_CFG = {
     n: dict(
@@ -36,6 +44,7 @@ CIRCUIT_CFG = {
         default_n=c.mc_n,
         sp_dir=c.spice_dir,
         sp_file=c.active_sp,
+        measure_name=_parse_measure_name(c.descriptor),
     )
     for n, c in CASES.items()
 }
@@ -62,6 +71,7 @@ def _eval_batch_in_worker(
     n_mos: int,
     Z: np.ndarray,
     std: float = 0.05,
+    measure_name: str = "Final Measure",
 ) -> np.ndarray:
     n = len(Z)
     lines = [".control", "    set numdgt=15"]
@@ -79,27 +89,37 @@ def _eval_batch_in_worker(
     batch_sp = worker_dir / "batch.sp"
     batch_sp.write_text(header + "\n".join(lines) + "\n")
 
-    res = subprocess.run(["ngspice", "-b", "batch.sp"], cwd=worker_dir, capture_output=True, text=True)
+    res = subprocess.run(
+        ["ngspice", "-b", "batch.sp"],
+        cwd=worker_dir,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+    )
+    pat = re.compile(rf"{re.escape(measure_name)}\s*=\s*([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)")
     vals = []
     for ln in (res.stdout + "\n" + res.stderr).splitlines():
-        if "Final Measure =" in ln:
-            vals.append(float(ln.split("=")[-1].strip()))
+        if measure_name in ln and "=" in ln:
+            m = pat.search(ln)
+            if m:
+                vals.append(float(m.group(1)))
     if len(vals) != n:
         raise RuntimeError(
-            f"ngspice parsed {len(vals)}/{n} measures in {worker_dir}\n"
+            f"ngspice parsed {len(vals)}/{n} measures ('{measure_name}') in {worker_dir}\n"
             f"tail stderr: {res.stderr[-400:]}"
         )
     return np.asarray(vals, dtype=np.float64)
 
 
 def run_mc(case_name: str, n_total: int, workers: int = 10, seed: int = 202601,
-           out_base: Path | None = None) -> Dict:
+           out_base: Path | None = None, chunk_override: int | None = None) -> Dict:
     cfg = CIRCUIT_CFG[case_name]
     n_mos = int(cfg["n_mos"])
     dim = 3 * n_mos
     tau = float(cfg["threshold"])
     direction = str(cfg["direction"])
-    chunk_per_proc = int(cfg["chunk_per_proc"])
+    measure_name = str(cfg["measure_name"])
+    chunk_per_proc = int(chunk_override or cfg["chunk_per_proc"])
     round_size = workers * chunk_per_proc
 
     out_dir = (out_base or OUT_BASE) / case_name
@@ -130,7 +150,7 @@ def run_mc(case_name: str, n_total: int, workers: int = 10, seed: int = 202601,
                 Z_round = rng.normal(size=(cur_n, dim))
                 chunks = np.array_split(Z_round, min(workers, cur_n))
                 futs = [
-                    ex.submit(_eval_batch_in_worker, worker_dirs[w], header, inner_cmds, n_mos, ch)
+                    ex.submit(_eval_batch_in_worker, worker_dirs[w], header, inner_cmds, n_mos, ch, 0.05, measure_name)
                     for w, ch in enumerate(chunks)
                     if len(ch) > 0
                 ]
@@ -193,10 +213,11 @@ if __name__ == "__main__":
     ap.add_argument("--case", required=True, choices=list(CIRCUIT_CFG.keys()))
     ap.add_argument("--n", type=int, default=None)
     ap.add_argument("--workers", type=int, default=10)
+    ap.add_argument("--chunk", type=int, default=None)
     ap.add_argument("--seed", type=int, default=202601)
     ap.add_argument("--out-dir", type=Path, default=None,
                     help="override output root (for smoke tests; avoids clobbering golden refs)")
     args = ap.parse_args()
     n_tot = args.n if args.n is not None else int(CIRCUIT_CFG[args.case]["default_n"])
-    res = run_mc(args.case, n_tot, workers=args.workers, seed=args.seed, out_base=args.out_dir)
+    res = run_mc(args.case, n_tot, workers=args.workers, seed=args.seed, out_base=args.out_dir, chunk_override=args.chunk)
     print(json.dumps(res, indent=2), flush=True)

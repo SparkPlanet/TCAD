@@ -70,7 +70,7 @@ def main() -> None:
     ap.add_argument("--max-batches", type=int, default=16)
     ap.add_argument("--target-fom", type=float, default=0.1)
     ap.add_argument("--workers", type=int, default=8)
-    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--device", default="auto")
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
 

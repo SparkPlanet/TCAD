@@ -1,0 +1,16 @@
+{
+  "case": "bgr24_band",
+  "method": "mnis",
+  "seed": 47,
+  "status": "converged",
+  "converged": true,
+  "pf": 8.280989851808e-05,
+  "mc_pf": 0.000295,
+  "rel_err_pct": -71.93,
+  "abs_err_pct": 71.93,
+  "fom": 0.0983,
+  "spice_calls": 20251,
+  "speedup": 49.38,
+  "wall_s": 55.84,
+  "log_path": "results/robustness_5seed/baselines/bgr24_band/mnis_seed47.log"
+}

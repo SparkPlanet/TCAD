@@ -54,6 +54,11 @@ def main() -> None:
     parser.add_argument("--boundary-perturbation", type=float, default=0.25)
     parser.add_argument("--proposal-scale", type=float, default=1.0)
     parser.add_argument("--nominal-ratio", type=float, default=0.001)
+    parser.add_argument(
+        "--cluster-proposal",
+        action="store_true",
+        help="Retain all verified cluster boundary points in the HSCS mixture proposal.",
+    )
     parser.add_argument("--is-batch", type=int, default=100)
     parser.add_argument("--progress-log", default=None)
     parser.add_argument("--initial-cache-in", default=None)
@@ -92,6 +97,7 @@ def main() -> None:
         initial_bound=args.initial_bound,
         boundary_tolerance=args.boundary_tolerance,
         boundary_perturbation=args.boundary_perturbation,
+        cluster_proposal=args.cluster_proposal,
         progress_log=args.progress_log,
         initial_cache_in=args.initial_cache_in,
         initial_cache_out=args.initial_cache_out,

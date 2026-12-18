@@ -14,7 +14,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT = Path("/home/xzr/highDim_surrogate/tcad")
+ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "results"
 OUT_DIR = ROOT / "paper/figures"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -32,7 +32,7 @@ TRACES = {
         "AIS":         RES / "baselines/native/ota5_joint3m/ais_seed46.rounds.tsv",
         "ACS":         RES / "baselines/ota_variants/ota5_joint3m/variant/acs_seed46.rounds.tsv",
         "OptiMIS":     RES / "baselines/converged/ota5_joint3m/optimis_seed46.rounds.tsv",
-        "HOIST-BCDIS": RES / "main_5seed/ota5_joint3m/full_seed46/summary.json",
+        "DORAX": RES / "main_5seed/ota5_joint3m/full_seed46/summary.json",
     },
     "strongarm30": {
         "MNIS":        RES / "baselines/native/strongarm30/mnis_seed46.rounds.tsv",
@@ -40,7 +40,7 @@ TRACES = {
         "AIS":         RES / "baselines/native/strongarm30/ais_seed46.rounds.tsv",
         "ACS":         RES / "baselines/tuned/strongarm30/acs_seed46.rounds.tsv",
         "OptiMIS":     RES / "baselines/optimis_improved/strongarm30/optimis_seed46.rounds.tsv",
-        "HOIST-BCDIS": RES / "main_5seed/strongarm30/full_seed46/summary.json",
+        "DORAX": RES / "main_5seed/strongarm30/full_seed46/summary.json",
     },
     "bgr24_band": {
         "MNIS":        RES / "baselines/bgr_tuned/bgr24_band/mnis_seed46.rounds.tsv",
@@ -48,7 +48,7 @@ TRACES = {
         "AIS":         RES / "baselines/bgr_tuned/bgr24_band/shrink/ais_seed46.rounds.tsv",
         "ACS":         RES / "baselines/bgr_tuned/bgr24_band/shrink/acs_seed46.rounds.tsv",
         "OptiMIS":     RES / "baselines/optimis_improved/bgr24_band/optimis_seed46_conv.rounds.tsv",
-        "HOIST-BCDIS": RES / "main_5seed/bgr24_band/full_seed46/summary.json",
+        "DORAX": RES / "robustness_5seed/bcdis_10seed/bgr24_band/full_seed46/summary.json",
     },
 }
 
@@ -58,12 +58,12 @@ STYLE = {
     "AIS":         dict(color="#7c3aed", ls=":",  lw=1.35, alpha=0.85, marker="^", ms=3.5, markevery=0.25, zorder=3),
     "ACS":         dict(color="#475569", ls="--", lw=1.20, alpha=0.82, marker="v", ms=3.2, markevery=0.25, zorder=3),
     "OptiMIS":     dict(color="#1d4ed8", ls="-",  lw=1.35, alpha=0.85, marker="D", ms=3.0, markevery=0.20, zorder=4),
-    "HOIST-BCDIS": dict(color="#0f9d7a", ls="-",  lw=2.30, alpha=1.00, marker="*", ms=6.8, markevery=1,    zorder=6),
+    "DORAX": dict(color="#0f9d7a", ls="-",  lw=2.30, alpha=1.00, marker="*", ms=6.8, markevery=1,    zorder=6),
 }
 
 
 def load_trace(method: str, path: Path):
-    if method == "HOIST-BCDIS":
+    if method == "DORAX":
         r = json.loads(path.read_text())
         xs = np.array([b["cum_total_spice"] for b in r["batches"]], dtype=float)
         pfs = np.array([b["pf"] for b in r["batches"]], dtype=float)
@@ -123,14 +123,14 @@ def main() -> None:
         ax_fm.axhline(0.1, color="#0f172a", ls="--", lw=1.0, zorder=2)
         ax_fm.fill_between([500, 1.2e5], 0.01, 0.1, color="#0f9d7a", alpha=0.06, zorder=1)
 
-        for method in ["MNIS", "HSCS", "AIS", "ACS", "OptiMIS", "HOIST-BCDIS"]:
+        for method in ["MNIS", "HSCS", "AIS", "ACS", "OptiMIS", "DORAX"]:
             xs, pfs, foms = load_trace(method, TRACES[cname][method])
             st = STYLE[method]
             h, = ax_pf.plot(xs, pfs * 1e4, **st, label=method)
             handles_dict[method] = h
             ax_fm.plot(xs, foms, **st)
-            # Highlight final converged point for HOIST-BCDIS
-            if method == "HOIST-BCDIS":
+            # Highlight final converged point for DORAX
+            if method == "DORAX":
                 ax_pf.scatter([xs[-1]], [pfs[-1] * 1e4], color="#0f9d7a", s=52, marker="*", zorder=7, edgecolors="white", linewidths=0.4)
                 ax_fm.scatter([xs[-1]], [foms[-1]], color="#0f9d7a", s=52, marker="*", zorder=7, edgecolors="white", linewidths=0.4)
 
@@ -150,13 +150,13 @@ def main() -> None:
             ax_fm.text(0.97, 0.24, "FOM = 0.1", transform=ax_fm.transAxes,
                        ha="right", fontsize=7.2, color="#0f766e", fontweight="bold")
 
-        # Set clean x-limits covering HOIST-BCDIS through OptiMIS
+        # Set clean x-limits covering DORAX through OptiMIS
         ax_fm.set_xlim(900, 1.0e5)
 
     axes[0, 0].set_ylabel(r"Estimated $\hat{P}_f$ ($\times 10^{-4}$)")
     axes[1, 0].set_ylabel("FOM (Rel. Std. Error)")
 
-    order = ["HOIST-BCDIS", "Golden MC", "OptiMIS", "HSCS", "MNIS", "AIS", "ACS"]
+    order = ["DORAX", "Golden MC", "OptiMIS", "HSCS", "MNIS", "AIS", "ACS"]
     fig.legend(
         [handles_dict[k] for k in order],
         order,

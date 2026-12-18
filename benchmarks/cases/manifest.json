@@ -21,9 +21,9 @@
       "spice_dir": "benchmarks/cases/sram18/sp_data",
       "mc_reference": {
         "n": 5000000,
-        "pf": 5.76e-05,
-        "se": 3.394e-06,
-        "source": "this work (5M real SPICE MC)"
+        "pf": 5.22e-05,
+        "se": 3.231e-06,
+        "source": "this work (5M real SPICE MC, 261 hits, seed 202601)"
       },
       "note": "6T SRAM cell read-disturb, 18D (6 MOS x vth0/u0/voff)"
     },

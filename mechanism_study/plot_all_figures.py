@@ -224,11 +224,11 @@ def make_fig_m1() -> None:
     ax1.scatter(iso_pts[:, 0], iso_pts[:, 1], np.zeros(len(iso_pts)),
                 s=12, color=RED, alpha=0.52, depthshade=False, zorder=9)
     ax1.scatter([tc_iso], [uc_iso], [0.0], s=48, marker="x", color="#7f1d1d", linewidths=2.2, zorder=11)
-    ax1.text(tc_iso + 0.1, uc_iso + 0.35, 0.54, r"Off-axis $x_c$" "\n" r"($\|u_c\|\sim\sqrt{d-1}$)",
-             color=RED_DARK, fontsize=7.8, fontweight="bold", ha="center")
-    ax1.set_title("(a) Isotropic IS: Off-Axis Weight Collapse", fontweight="bold", pad=4)
+    ax1.text(tc_iso + 0.1, uc_iso + 0.35, 0.64, r"Off-axis $x_c$" "\n" r"($\|u_c\|\sim\sqrt{d-1}$)",
+             color=RED_DARK, fontsize=9.2, fontweight="bold", ha="center")
+    ax1.set_title("(a) Isotropic IS: Off-Axis Weight Collapse", fontsize=9.8, fontweight="bold", pad=4)
 
-    # (b) 1D Axial BCDIS: Orthogonal Weight == 1
+    # (b) DORAX 1D Axial: Orthogonal Weight == 1
     ax2 = fig.add_subplot(1, 2, 2, projection="3d")
     ax2.set_facecolor("white")
     _draw_3d_base(ax2, beta)
@@ -246,9 +246,9 @@ def make_fig_m1() -> None:
         ax2.add_collection3d(Poly3DCollection([verts], facecolor=TEAL, alpha=0.52, edgecolor=TEAL_DARK, lw=0.85))
         ax2.scatter([cu], [uj], [0.0], s=36, color="#38bdf8", edgecolors="#0b3d2e", linewidths=1.0, zorder=10)
 
-    ax2.text(4.75, 0.0, 0.32, r"1D Axial Slices" "\n" r"($w_\perp \equiv 1$)",
-             color=TEAL_DARK, fontsize=7.8, fontweight="bold", ha="center")
-    ax2.set_title("(b) 1D Axial BCDIS: Orthogonal Weight $\\equiv 1$", fontweight="bold", pad=4)
+    ax2.text(4.75, 0.0, 0.42, r"1D Axial Slices" "\n" r"($w_\perp \equiv 1$)",
+             color=TEAL_DARK, fontsize=9.2, fontweight="bold", ha="center")
+    ax2.set_title("(b) DORAX (1D Axial): Orthogonal Weight $\\equiv 1$", fontsize=9.8, fontweight="bold", pad=4)
 
     fig.savefig(FIG_DIR / "fig_m1_c1_axial_unbiased.pdf", dpi=300)
     fig.savefig(FIG_DIR / "fig_m1_c1_axial_unbiased.png", dpi=220)
@@ -461,16 +461,20 @@ def make_fig_m3() -> None:
     ]
     sub_titles = [
         ["Ground-Truth $\\log(p\\mathbb{1}_F)$", "Ground-Truth $\\log(p\\mathbb{1}_F)$"],
-        ["HOIST-BCDIS (Voronoi Split)", "HOIST-BCDIS (4/4 Modes)"],
+        ["DORAX (Voronoi Split)", "DORAX (4/4 Modes)"],
     ]
     xlabels = [r"$t_1 = a_1^{*\top}x$", r"$t_3 = a_3^{*\top}x$"]
     ylabels = [r"$t_3 = a_3^{*\top}x$", r"$t_4 = a_4^{*\top}x$"]
 
     rows = [gt_imgs, bcdis_imgs]
+    levels = np.linspace(vmin, vmax, 48)
     for r in range(2):
         for c in range(2):
             ax = axs[r, c]
-            im = ax.imshow(rows[r][c], origin="lower", extent=extent, cmap=UNIFIED_CMAP, norm=norm, aspect="equal")
+            z_plot = np.clip(rows[r][c], vmin, vmax)
+            im = ax.contourf(X, Y, z_plot, levels=levels, cmap=UNIFIED_CMAP, norm=norm, antialiased=True)
+            im.set_edgecolor("face")
+            ax.set_aspect("equal")
             ax.set_xlim(-lim, lim); ax.set_ylim(-lim, lim)
             ax.set_xticks([-5, 0, 5]); ax.set_yticks([-5, 0, 5])
             if r == 0:
@@ -480,7 +484,7 @@ def make_fig_m3() -> None:
                 ax.set_xlabel(xlabels[c])
             ax.set_ylabel(ylabels[c])
 
-    cbar = fig.colorbar(im, ax=axs, fraction=0.032, pad=0.02)
+    cbar = fig.colorbar(im, ax=axs, fraction=0.032, pad=0.02, ticks=[-24, -22, -20, -18, -16, -14, -12, -10])
     cbar.set_label(r"Log Failure Probability Density $\log(p(x)\,\mathbb{1}_F(x))$", fontsize=8.4)
 
     fig.savefig(FIG_DIR / "fig_m3_c3_multimodal_voronoi.pdf", dpi=300)

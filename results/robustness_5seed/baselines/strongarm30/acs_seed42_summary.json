@@ -1,0 +1,16 @@
+{
+  "case": "strongarm30",
+  "method": "acs",
+  "seed": 42,
+  "status": "budget_exhausted",
+  "converged": false,
+  "pf": 0.001200638121502,
+  "mc_pf": 0.0007825,
+  "rel_err_pct": 53.44,
+  "abs_err_pct": 53.44,
+  "fom": 0.3831,
+  "spice_calls": 40000,
+  "speedup": 10.0,
+  "wall_s": 316.9,
+  "log_path": "results/robustness_5seed/baselines/strongarm30/acs_seed42.log"
+}

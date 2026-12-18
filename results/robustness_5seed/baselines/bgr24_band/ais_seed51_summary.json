@@ -1,0 +1,16 @@
+{
+  "case": "bgr24_band",
+  "method": "ais",
+  "seed": 51,
+  "status": "converged",
+  "converged": true,
+  "pf": 0.0002622553042863,
+  "mc_pf": 0.000295,
+  "rel_err_pct": -11.1,
+  "abs_err_pct": 11.1,
+  "fom": 0.0975,
+  "spice_calls": 13884,
+  "speedup": 72.03,
+  "wall_s": 5.47,
+  "log_path": "results/robustness_5seed/baselines/bgr24_band/ais_seed51.log"
+}

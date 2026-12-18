@@ -1,5 +1,6 @@
 __pycache__/
 *.py[cod]
+.DS_Store
 .venv/
 runs/
 results/feedback_*/
@@ -9,3 +10,14 @@ results/feedback_*/
 .*.ngspice_threads_*.sp
 bsim4.out
 *.raw
+
+# LaTeX build artifacts & local backups
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper_local_backup/
+results/main/manifest.json

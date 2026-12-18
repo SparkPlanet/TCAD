@@ -134,7 +134,7 @@ def build_drawio_xml() -> str:
 
     # --- Center: HOIST Top-K curved guidance arrow + blue anchor cluster ---
     add_edge(ox + 4, oy + 2, 496, 252, BLUE, sw=2.8, arrow="block", ctrl=[(355, 305)], curved=True)
-    add_text(300, 298, 130, 26, "HOIST Top-K", color=BLUE, size=14, bold=True)
+    add_text(300, 298, 130, 26, "Device Top-K", color=BLUE, size=14, bold=True)
 
     # Cluster of 6 flat blue anchor dots
     for dx, dy in [(-14, -14), (4, -18), (-18, 6), (0, 0), (14, 10), (-4, 18)]:
@@ -233,7 +233,7 @@ def render_flat_vector_preview(pdf_path: Path, png_path: Path) -> None:
     ]:
         ax.add_patch(Circle((ox, oy), rad, facecolor=fill, edgecolor=stroke, lw=1.1, ls=ls, zorder=1))
     ax.scatter([ox], [oy], s=38, c=INK, zorder=10)
-    ax.text(ox, oy + 144, r"Nominal prior $\mathcal{N}(0, I)$", fontsize=8.8, color=MUTED, ha="center")
+    ax.text(ox, oy + 148, r"Nominal prior $\mathcal{N}(0, I)$", fontsize=12.5, color=MUTED, ha="center")
 
     # Subtle flat drift streamlines + Nominal drift red arrow
     for pts in [
@@ -245,7 +245,7 @@ def render_flat_vector_preview(pdf_path: Path, png_path: Path) -> None:
         ax.add_patch(p)
     ax.add_patch(FancyArrowPatch((ox, oy), (ox + 54, oy - 168),
                                  arrowstyle="-|>", mutation_scale=16, color=RED, lw=2.8, zorder=8))
-    ax.text(ox + 45, oy - 185, "Nominal drift", fontsize=10.0, color=RED_DARK, fontweight="bold", ha="center")
+    ax.text(ox + 45, oy - 188, "Nominal drift", fontsize=13.5, color=RED_DARK, fontweight="bold", ha="center")
 
     # --- 2. Right: Clean flat curved Failure Manifold ---
     # Front curve quadratic Bezier: (715, 55), ctrl (635, 245), (745, 435)
@@ -272,13 +272,13 @@ def render_flat_vector_preview(pdf_path: Path, png_path: Path) -> None:
     ax.plot(back[:, 0], back[:, 1], color="#dfa0a0", lw=1.2, zorder=3)
     ax.plot([front[0, 0], back[0, 0]], [front[0, 1], back[0, 1]], color="#dfa0a0", lw=1.2, zorder=3)
     ax.plot([front[-1, 0], back[-1, 0]], [front[-1, 1], back[-1, 1]], color="#dfa0a0", lw=1.2, zorder=3)
-    ax.text(842, 152, "Failure\nManifold", fontsize=10.2, color=RED_DARK, fontweight="bold", ha="center", va="center", zorder=5)
+    ax.text(842, 152, "Failure\nManifold", fontsize=13.8, color=RED_DARK, fontweight="bold", ha="center", va="center", zorder=5)
 
-    # --- 3. Center: HOIST Top-K curved arrow + flat blue anchor cluster ---
+    # --- 3. Center: Device Top-K curved arrow + flat blue anchor cluster ---
     ax.add_patch(FancyArrowPatch((ox + 6, oy + 2), (496, 252),
                                  connectionstyle="arc3,rad=0.22",
                                  arrowstyle="-|>", mutation_scale=16, color=BLUE, lw=2.8, zorder=7))
-    ax.text(365, 316, "HOIST Top-K", fontsize=10.0, color=BLUE, fontweight="bold", ha="center")
+    ax.text(365, 322, "Device Top-K", fontsize=13.5, color=BLUE, fontweight="bold", ha="center")
 
     anchors = np.array([
         [498, 238], [514, 234], [494, 258], [512, 252], [526, 262], [508, 272]
@@ -288,7 +288,7 @@ def render_flat_vector_preview(pdf_path: Path, png_path: Path) -> None:
     # Tilted initial axis vector a_0
     ax.add_patch(FancyArrowPatch((518, 248), (622, 186),
                                  arrowstyle="-|>", mutation_scale=16, color=BLUE, lw=2.8, zorder=9))
-    ax.text(552, 200, r"$\hat{a}_0$", fontsize=11.0, color=BLUE, fontweight="bold", ha="center")
+    ax.text(552, 198, r"$\hat{a}_0$", fontsize=14.5, color=BLUE, fontweight="bold", ha="center")
 
     # --- 4. Upper-right: Parallel Amber dashed rays hitting uneven depths ---
     a0 = np.array([622 - 518, 186 - 248], dtype=float)
@@ -308,13 +308,13 @@ def render_flat_vector_preview(pdf_path: Path, png_path: Path) -> None:
                 color=AMBER, lw=1.8, ls="--", zorder=6)
         ax.scatter([p_end[0]], [p_end[1]], s=54, facecolors="white",
                    edgecolors=AMBER_DARK, linewidths=1.8, zorder=9)
-    ax.text(650, 118, r"Uneven $c_j$", fontsize=9.2, color=AMBER_DARK, fontweight="bold", ha="center")
+    ax.text(650, 114, r"Uneven $c_j$", fontsize=12.8, color=AMBER_DARK, fontweight="bold", ha="center")
 
     # --- 5. Curved HL-RF calibration arrow ---
     ax.add_patch(FancyArrowPatch((632, 212), (668, 304),
                                  connectionstyle="arc3,rad=-0.28",
                                  arrowstyle="-|>", mutation_scale=15, color=INK, lw=2.2, zorder=9))
-    ax.text(622, 266, "HL-RF", fontsize=9.5, color=INK, fontweight="bold", ha="center")
+    ax.text(618, 266, "HL-RF", fontsize=13.0, color=INK, fontweight="bold", ha="center")
 
     # --- 6. Lower-right: Calibrated Teal normal a_cal + 3 equal solid rays ---
     ac = np.array([110.0, -46.0])
@@ -337,7 +337,7 @@ def render_flat_vector_preview(pdf_path: Path, png_path: Path) -> None:
     p_mpp = c_base + 124.0 * ac
     ax.add_patch(FancyArrowPatch((c_base[0], c_base[1]), (p_mpp[0] - 8 * ac[0], p_mpp[1] - 8 * ac[1]),
                                  arrowstyle="-|>", mutation_scale=16, color=TEAL, lw=2.9, zorder=9))
-    ax.text(632, 398, r"$\hat{a}_{\mathrm{cal}}$", fontsize=11.0, color=TEAL_DARK, fontweight="bold", ha="center")
+    ax.text(632, 404, r"$\hat{a}_{\mathrm{cal}}$", fontsize=14.5, color=TEAL_DARK, fontweight="bold", ha="center")
 
     # 3 strictly equal-length solid teal rays
     for s_off in [-22.0, 0.0, 22.0]:
@@ -350,8 +350,8 @@ def render_flat_vector_preview(pdf_path: Path, png_path: Path) -> None:
     # Crisp MPP star on manifold front boundary
     ax.scatter([p_mpp[0]], [p_mpp[1]], s=155, marker="*", facecolors=TEAL_DARK,
                edgecolors="white", linewidths=0.9, zorder=11)
-    ax.text(p_mpp[0] + 44, p_mpp[1] + 46, "MPP", fontsize=9.4, color=INK, fontweight="bold", ha="center")
-    ax.text(786, 336, r"Equal $c_j$", fontsize=9.2, color=TEAL_DARK, fontweight="bold", ha="center")
+    ax.text(p_mpp[0] + 46, p_mpp[1] + 48, "MPP", fontsize=13.2, color=INK, fontweight="bold", ha="center")
+    ax.text(792, 338, r"Equal $c_j$", fontsize=12.8, color=TEAL_DARK, fontweight="bold", ha="center")
 
     fig.savefig(pdf_path, dpi=300)
     fig.savefig(png_path, dpi=220)

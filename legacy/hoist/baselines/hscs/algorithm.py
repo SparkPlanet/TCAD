@@ -55,6 +55,7 @@ class HscsConfig:
     cluster_iterations: int = 100
     cluster_tolerance: float = 1e-8
     boundary_perturbation: float = 0.25
+    cluster_proposal: bool = False
     progress_log: str | None = None
     initial_cache_in: str | None = None
     initial_cache_out: str | None = None
@@ -494,7 +495,7 @@ def run_with_oracle(
         config,
     )
     has_global_boundary = False
-    if oracle.remaining > 0:
+    if not config.cluster_proposal and oracle.remaining > 0:
         global_boundary = None
         global_candidates = sparse_direction_candidates(failures)
         global_direction = np.average(failures, axis=0, weights=sample_weights)
@@ -714,6 +715,7 @@ def run(
     initial_method: str = "gaussian",
     boundary_tolerance: float = 1e-3,
     boundary_perturbation: float = 0.25,
+    cluster_proposal: bool = False,
     progress_log: str | None = None,
     initial_cache_in: str | None = None,
     initial_cache_out: str | None = None,
@@ -747,6 +749,7 @@ def run(
         max_rounds=max_rounds,
         fom_target=fom_target,
         boundary_perturbation=boundary_perturbation,
+        cluster_proposal=cluster_proposal,
         progress_log=progress_log,
         initial_cache_in=initial_cache_in,
         initial_cache_out=initial_cache_out,
@@ -777,6 +780,7 @@ def run(
             "objective": objective,
             "seed": seed,
             "clusters": trace.cluster_count,
+            "cluster_proposal": config.cluster_proposal,
             "captured_failures": trace.captured_failures,
             "is_failures": trace.importance_failures,
             "is_rounds": len(trace.round_estimates),

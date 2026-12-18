@@ -1,0 +1,16 @@
+{
+  "case": "sram18",
+  "dim": 18,
+  "threshold": 0.173115,
+  "direction": "gt",
+  "seed": 202601,
+  "n_samples": 5000000,
+  "n_target": 5000000,
+  "n_hits": 261,
+  "pf": 5.22e-05,
+  "se": 3.231014551499266e-06,
+  "fom": 0.0619,
+  "wall_s": 10479.04,
+  "sims_per_s": 477.14,
+  "status": "done"
+}

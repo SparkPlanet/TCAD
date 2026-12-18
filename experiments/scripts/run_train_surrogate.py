@@ -70,7 +70,7 @@ def prep(case: str, sigma: float, seed: int, workers: int, force: bool) -> dict:
         print(f"[prep] {case:14s} reuse {sdat_path.name}", flush=True)
 
     if force or not ckpt_path.exists():
-        cfg = TrainConfig(epochs=400, batch_size=128, seed=seed, device="cuda", objective=c.objective)
+        cfg = TrainConfig(epochs=400, batch_size=128, seed=seed, device="auto", objective=c.objective)
         V16Trainer(cfg).train(sdat_path, ckpt_path)
         print(f"[train] {case:14s} saved {ckpt_path.name}", flush=True)
     else:

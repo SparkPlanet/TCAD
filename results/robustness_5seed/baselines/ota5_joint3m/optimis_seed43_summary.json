@@ -1,0 +1,16 @@
+{
+  "case": "ota5_joint3m",
+  "method": "optimis",
+  "seed": 43,
+  "status": "budget_exhausted",
+  "converged": false,
+  "pf": 0.0001574557660755,
+  "mc_pf": 0.000164,
+  "rel_err_pct": -3.99,
+  "abs_err_pct": 3.99,
+  "fom": 0.1689,
+  "spice_calls": 100000,
+  "speedup": 20.0,
+  "wall_s": 40.95,
+  "log_path": "results/robustness_5seed/baselines/ota5_joint3m/optimis_seed43.log"
+}

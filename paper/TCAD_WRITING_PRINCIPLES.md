@@ -1,4 +1,4 @@
-# IEEE TCAD Journal-Extension Writing Principles (HOIST $\to$ HOIST-BCDIS)
+# IEEE TCAD Journal-Extension Writing Principles (HOIST $\to$ DORAX)
 
 This document records the structural, stylistic, and experimental writing principles derived from comparing the accepted conference-to-journal reference pair (`DAC24-AdaTimer-final` $\to$ `TCAD-AdaTimer-final`, archived under `example/`) and applied to our IEEE TCAD manuscript (`paper/`).
 
@@ -30,13 +30,13 @@ IEEE TCAD regular papers have a strict **14-page** double-column limit (includin
 ## 3. Section-by-Section Writing Rules
 
 ### Abstract (`00_abstract.tex`)
-- Present the unified problem, the three core mechanisms (orthogonal 1D axial BCDIS, Top-$K$-guided parallel-line diagnostic + iHL-RF calibration, complement-space closed-loop discovery + Voronoi partitioning), and headline quantitative results across all six circuits in one cohesive paragraph.
+- Present the unified problem, the three core mechanisms (orthogonal 1D axial integration, Top-$K$-guided parallel-line diagnostic + iHL-RF calibration, complement-space closed-loop discovery + Voronoi partitioning), and headline quantitative results across all six circuits in one cohesive paragraph.
 
 ### Section I: Introduction (`01_introduction.tex`)
 - Open with IEEE journal drop-cap `\IEEEPARstart{P}{rocess}`.
 - Structure the literature review into clear, up-to-date streams through **2024–2026**:
   1. Direct Monte Carlo & classical geometric/adaptive IS (`MNIS`, `IBS`, `SSS`, `HSCS`, `AIS`, `ACS`, `Subset Simulation`).
-  2. Recent 2023–2024 manifold, all-failure, and variational IS (`OptiMIS`, `EFIAL`, `BEYOND`) — highlighting their shared high-dimensional orthogonal nuisance barrier ($\|u_c\| \approx \sqrt{d-1}$).
+  2. Recent manifold normalizing-flow IS (`OptiMIS`) — highlighting their shared high-dimensional orthogonal nuisance barrier ($\|u_c\| \approx \sqrt{d-1}$).
   3. Surrogate-assisted & learning-based yield estimation (`LRTA`, `HDBO`, `ELRSM`, `ML-SRAM`, `ASDK`, `Ha et al. TCAD`, `Chen et al. TCAD'26`, and preliminary `HOIST`).
 - Explicitly enumerate **three coupled challenges** (`First, ... Second, ... Third, ...`) that map **1-to-1** onto our **three approved core contributions** (C1, C2, C3). Do not dilute with filler contributions.
 - Close with a concise six-circuit benchmark/result preview and the standard `"The remainder of this article is organized as follows..."` paragraph.
@@ -47,7 +47,7 @@ IEEE TCAD regular papers have a strict **14-page** double-column limit (includin
 
 ### Section III: Methodology (`03_methodology.tex`)
 - **Self-contained surrogate backbone (`III-B`)**: Briefly and clearly summarize the device-structured `HOIST V16` local–global interaction surrogate so any TCAD reviewer can understand the entire pipeline without consulting the conference paper.
-- **Concise, high-impact equations**: Retain **5 core numbered equations** in Section III (9 numbered equations total across the manuscript): orthogonal 1D likelihood ratio, BCDIS analytic-tail + zero-expectation residual identity, parallel-line tilt dispersion law, complement-space half-space mask, and closed-form Voronoi truncation bound.
+- **Concise, high-impact equations**: Retain **5 core numbered equations** in Section III (9 numbered equations total across the manuscript): orthogonal 1D likelihood ratio, analytic-tail + zero-expectation residual identity, parallel-line tilt dispersion law, complement-space half-space mask, and closed-form Voronoi truncation bound.
 - **One intuitive mechanism figure per core contribution**:
   - `Fig. 2` (C1): Isotropic off-axis IS vs. orthogonal 1D axial slicing on a curved surface.
   - `Fig. 3` (C2): Nominal drift $\to$ Top-$K$ tail orientation $\to$ parallel-line dispersion $\to$ damped iHL-RF alignment.
@@ -58,7 +58,7 @@ IEEE TCAD regular papers have a strict **14-page** double-column limit (includin
 - **Conference experiment reuse policy** (following `TCAD-AdaTimer-final`):
   - **Reuse** external baseline results on the three SRAM benchmarks (`sram18`, `sram243`, `sram1203`), upgraded with uniform-precision $5\times 10^6$-sample direct-MC golden references.
   - **Retain conference `HOIST` as an explicit comparison** in a dedicated table (`Table VI`, covering all six circuits under identical frozen surrogates) rather than mixing incompatible FOM definitions into `Table II`.
-  - **Focus new experimental evidence on journal-level breadth and rigor**: three cross-domain FreePDK45 circuits (`ota5_joint3m`, `strongarm30`, `bgr24_band`), `Fig. 5` convergence trajectories, CRN-paired real-circuit ablations (`Table III`), 5-seed robustness (`Table IV`), and wall-clock CPU vs. SPICE runtime breakdown (`Table V`).
+  - **Focus new experimental evidence on journal-level breadth and rigor**: three cross-domain FreePDK45 circuits (`ota5_joint3m`, `strongarm30`, `bgr24_band`), `Fig. 5` convergence trajectories, 5-seed CRN-paired full-matrix real-circuit ablations (`Table III`), 10-seed multi-method robustness (`Table IV`), and wall-clock CPU vs. SPICE runtime breakdown (`Table V`).
 - **Baseline integrity & transparency**: Never use netlist hacks or external finite-difference oracles in baselines; disclose any opt-in, unbiased proposal-only stabilization flags transparently in both setup text and table footnotes.
 
 ---
@@ -68,4 +68,3 @@ IEEE TCAD regular papers have a strict **14-page** double-column limit (includin
 1. Zero LaTeX errors, zero `Overfull \hbox`, zero undefined citations/references, zero `[TBD]` placeholders in text/tables.
 2. Total length within **12–14 pages** (including Author Biographies before final submission).
 3. All numbers in Tables I–VI and prose cross-checked against reproducible logs in `results/`.
-4. Archived three-case integrity script (`experiments/scripts/report_results.py`) passes cleanly before pushing to `SparkPlanet/TCAD`.

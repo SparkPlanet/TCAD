@@ -32,13 +32,13 @@
     \node[core=hoistgreen, right=of topk] (cal)
         {\shortstack{Parallel-line diag.\\\& iHL-RF calib.}};
 
-    % Row 2: Complement discovery -> Voronoi partition -> 1D Axial BCDIS -> Estimate
+    % Row 2: Complement discovery -> Voronoi partition -> 1D Axial Integration -> Estimate
     \node[block=hoistorange, below=13mm of cal] (comp)
         {\shortstack{Complement-space\\mode discovery}};
     \node[core=hoistorange, left=of comp] (vor)
         {\shortstack{Closed-form\\Voronoi $t_{\mathrm{low}}(u)$}};
     \node[core=hoistred, left=12mm of vor] (bcdis)
-        {\shortstack{1D Axial BCDIS\\$\Phi(-c)+$ residual}};
+        {\shortstack{1D Axial Integration\\$\Phi(-c)+$ residual}};
     \node[block=hoistred, left=of bcdis] (est)
         {\shortstack{Unbiased $\widehat{P}_f$\\and FOM $\le \rho^\star$}};
 
@@ -71,7 +71,7 @@
         -- node[group=hoistred, below=1.0mm] {C1: unbiased 1D axial IS}
         ($(bcdis.south east)+(0,-2.2mm)$);
 \end{tikzpicture}
-\caption{End-to-end architecture of \method{}. A device-structured interaction surrogate trained once on prior \spice{} labels supplies zero-\spice{} Top-$K$ gradient axes, which are physically diagnosed and iHL-RF calibrated via parallel anchor lines (C2). Complement-space closed-loop discovery uncovers stealth and opposing modes and partitions $\R^d$ via closed-form Voronoi bounds (C3), after which orthogonal 1D axial BCDIS produces a strictly unbiased $\widehat{P}_f$ with unit orthogonal likelihood ratio (C1).}
+\caption{End-to-end architecture of \method{}. A device-structured interaction surrogate trained once on prior \spice{} labels supplies zero-\spice{} Top-$K$ gradient axes, which are physically diagnosed and iHL-RF calibrated via parallel anchor lines (C2). Complement-space closed-loop discovery uncovers stealth and opposing modes and partitions $\R^d$ via closed-form Voronoi bounds (C3), after which orthogonal 1D axial integration produces a strictly unbiased $\widehat{P}_f$ with unit orthogonal likelihood ratio (C1).}
 \label{fig:overview}
 \end{figure*}
 
@@ -92,7 +92,7 @@ Crucially, the frozen surrogate \emph{never} outputs a failure-probability estim
 \begin{algorithmic}[1]
 \Require Prior labels $\mathcal{D}_0$, threshold $\tau$, direction $s$, target $\rho^\star$, \spice{} budget
 \Ensure Strictly unbiased $\widehat{P}_f$ and $\mathrm{FOM}$
-\State Train device-structured \hoist{} \texttt{V16} surrogate $\hat{y}(x)$ on $\mathcal{D}_0$ and freeze $\hat{y}$
+\State Train device-structured interaction surrogate $\hat{y}(x)$ on $\mathcal{D}_0$ and freeze $\hat{y}$
 \State Screen $16{,}384$ Gaussian candidates via $\hat{y}$; cluster Top-$K$ gradients $\nabla_x \hat{y}(x)$ into initial axes $\{\hat{\bm{a}}_m\}$
 \State \textbf{repeat} (Complement-space closed-loop discovery)
     \State \quad For each unverified axis $\hat{\bm{a}}_m$: bracket ray $c_0$ and probe $n_a=10$ parallel anchor lines by \spice{}
@@ -133,12 +133,12 @@ Rather than shifting a full $d$-dimensional ball to a discovered off-axis failur
     q(x) = q_t(\bm{a}^\top x \mid u)\, p_\perp(u) \implies \frac{p(x)}{q(x)} = \frac{\varphi(t)}{q_t(t\mid u)} \cdot \mathbf{1}.
     \label{eq:1d_weight}
 \end{equation}
-Because the $(d-1)$-dimensional orthogonal density $p_\perp(u)$ cancels identically between numerator and denominator, the orthogonal likelihood ratio is strictly $w_\perp \equiv 1$ regardless of whether $d=15$ or $d=1203$. The exponential $\exp(\lVert u_c\rVert_2^2)$ weight explosion of full-dimensional isotropic IS is therefore eliminated at its mathematical root. \Cref{fig:m1_c1} visually contrasts this dimension-decoupled 1D slicing against high-dimensional off-axis isotropic IS on a curved failure surface.
+Because the $(d-1)$-dimensional orthogonal density $p_\perp(u)$ cancels identically between numerator and denominator, the orthogonal likelihood ratio is strictly $w_\perp \equiv 1$ regardless of whether $d=15$ or $d=1203$. The orthogonal likelihood-ratio degeneracy ($\exp(\lVert u_c\rVert_2^2)$) of sample-centered full-dimensional IS is therefore eliminated by construction. Note that this guarantee addresses the orthogonal likelihood-ratio source of variance rather than claiming a universal dimension-free variance bound: outer line-to-line variance $\mathrm{Var}_{u\sim p_\perp}(P_f(u))$ still depends on axis alignment and intrinsic boundary curvature, which motivates the physical axis calibration in \Cref{sec:method_c2}. \Cref{fig:m1_c1} visually contrasts this orthogonal 1D slicing against high-dimensional off-axis isotropic IS on a curved failure surface.
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=\columnwidth]{fig_m1_c1_axial_unbiased.pdf}
-    \caption{Conceptual illustration of Contribution 1 on a curved failure surface. (a) High-dimensional isotropic IS centered at a typical real failure point $x_c$ sits on the low-density flank ($\lVert u_c\rVert\sim\sqrt{d-1}$), causing exponential weight degeneracy. (b) Orthogonal 1D axial BCDIS draws $u_\perp \sim p_\perp$ directly ($w_\perp \equiv 1$), slicing through the high-probability ridge and tracking the curved boundary line by line.}
+    \caption{Conceptual illustration of Contribution 1 on a curved failure surface. (a) High-dimensional isotropic IS centered at a typical real failure point $x_c$ sits on the low-density flank ($\lVert u_c\rVert\sim\sqrt{d-1}$), causing exponential weight degeneracy. (b) Orthogonal 1D axial slicing in \method{} draws $u_\perp \sim p_\perp$ directly ($w_\perp \equiv 1$), slicing through the high-probability ridge and tracking the curved boundary line by line.}
     \label{fig:m1_c1}
 \end{figure}
 
@@ -193,7 +193,7 @@ Whenever the physical anchor dispersion exceeds $\mathrm{std}(c(u)) > \tan(19^\c
 \begin{figure}[t]
     \centering
     \includegraphics[width=\columnwidth]{fig_m2_c2_topk_calibration.pdf}
-    \caption{Geometric mechanism of Contribution 2. Nominal-region gradients are pulled off-axis by nominal drift; frozen \hoist{} Top-$K$ anchors penetrate the drift to supply a strong initial direction $\hat{\bm{a}}_0$; uneven parallel-line crossing depths $c_j$ ($\mathrm{std}(c)\approx\tan\theta$) physically diagnose residual tilt and trigger damped iHL-RF rotation onto the orthogonal MPP normal $\hat{\bm{a}}_{\mathrm{cal}}$.}
+    \caption{Geometric mechanism of Contribution 2. Nominal-region gradients are pulled off-axis by nominal drift; device-structured Top-$K$ anchors penetrate the drift to supply a strong initial direction $\hat{\bm{a}}_0$; uneven parallel-line crossing depths $c_j$ ($\mathrm{std}(c)\approx\tan\theta$) physically diagnose residual tilt and trigger damped iHL-RF rotation onto the orthogonal MPP normal $\hat{\bm{a}}_{\mathrm{cal}}$.}
     \label{fig:m2_c2}
 \end{figure}
 
@@ -243,4 +243,4 @@ To maximize sample efficiency while preserving strict unbiasedness, \method{} in
 \end{itemize}
 
 \subsubsection{SPICE and Computational Complexity}
-A central advantage of \method{} is that its post-training \spice{} complexity is \emph{independent of the ambient variation dimension $d$}. For each discovered mode $m \in \{1,\dots,M\}$, ray bracketing requires $4$--$8$ \spice{} evaluations, parallel-line diagnostics require $2 n_a = 20$ evaluations, optional $12$D-sketch iHL-RF calibration requires $O(1)$ directional probes (independent of $d$), and each axial integration batch evaluates $N_r = 2$ physical probes per line. Total post-training \spice{} cost therefore scales as $O(M \cdot N_{\text{lines}})$ rather than growing exponentially with $d$. On the compute side, surrogate screening over $16{,}384$ candidates and $2{,}048$ outer-CV line pairs scales linearly as $O(N_{\text{dev}})$ per forward pass, keeping total algorithmic overhead under $2\%$ of wall-clock time on realistic high-dimensional netlists (\Cref{sec:exp_runtime}).
+A central advantage of \method{} is that its per-stage physical probing cost is \emph{independent of the ambient variation dimension $d$}. For each discovered mode $m \in \{1,\dots,M\}$, ray bracketing requires $4$--$8$ \spice{} evaluations, parallel-line diagnostics require $2 n_a = 20$ evaluations, optional $12$D-sketch iHL-RF calibration requires $O(1)$ directional probes (avoiding $O(d)$ finite differences), and each axial integration batch evaluates $N_r = 2$ physical probes per line. Total post-training \spice{} cost therefore scales as $O(M \cdot N_{\text{lines}})$, where the required line count $N_{\text{lines}}$ is governed by axis alignment and boundary curvature rather than orthogonal likelihood-ratio degeneracy---yielding slow, sub-linear empirical cost growth across $d=18\to 1203$ (\Cref{sec:exp_main}). On the compute side, surrogate screening over $16{,}384$ candidates and $2{,}048$ outer-CV line pairs scales linearly as $O(N_{\text{dev}})$ per forward pass, keeping total algorithmic overhead under $2\%$ of wall-clock time on realistic high-dimensional netlists (\Cref{sec:exp_runtime}).

@@ -1,0 +1,16 @@
+{
+  "case": "bgr24_band",
+  "method": "optimis",
+  "seed": 44,
+  "status": "budget_exhausted",
+  "converged": false,
+  "pf": 0.0002311692841226,
+  "mc_pf": 0.000295,
+  "rel_err_pct": -21.64,
+  "abs_err_pct": 21.64,
+  "fom": 0.1993,
+  "spice_calls": 100000,
+  "speedup": 10.0,
+  "wall_s": 42.82,
+  "log_path": "results/robustness_5seed/baselines/bgr24_band/optimis_seed44.log"
+}

@@ -1,0 +1,16 @@
+{
+  "case": "bgr24_band",
+  "method": "mnis",
+  "seed": 51,
+  "status": "budget_exhausted",
+  "converged": false,
+  "pf": 0.0008033218278167,
+  "mc_pf": 0.000295,
+  "rel_err_pct": 172.31,
+  "abs_err_pct": 172.31,
+  "fom": 0.728,
+  "spice_calls": 40000,
+  "speedup": 25.0,
+  "wall_s": 63.62,
+  "log_path": "results/robustness_5seed/baselines/bgr24_band/mnis_seed51.log"
+}

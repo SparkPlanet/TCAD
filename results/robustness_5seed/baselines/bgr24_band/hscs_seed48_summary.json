@@ -1,0 +1,16 @@
+{
+  "case": "bgr24_band",
+  "method": "hscs",
+  "seed": 48,
+  "status": "budget_exhausted",
+  "converged": false,
+  "pf": 1.649683851227e-05,
+  "mc_pf": 0.000295,
+  "rel_err_pct": -94.41,
+  "abs_err_pct": 94.41,
+  "fom": 0.4321,
+  "spice_calls": 40000,
+  "speedup": 25.0,
+  "wall_s": 11.19,
+  "log_path": "results/robustness_5seed/baselines/bgr24_band/hscs_seed48.log"
+}

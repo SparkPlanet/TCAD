@@ -1,0 +1,16 @@
+{
+  "case": "ota5_joint3m",
+  "method": "lrta",
+  "seed": 51,
+  "status": "converged",
+  "converged": true,
+  "pf": 0.00017,
+  "mc_pf": 0.000164,
+  "rel_err_pct": 3.66,
+  "abs_err_pct": 3.66,
+  "fom": 0.0767,
+  "spice_calls": 2305,
+  "speedup": 867.68,
+  "wall_s": 17.48,
+  "log_path": "results/robustness_5seed/baselines/ota5_joint3m/lrta_seed51.log"
+}

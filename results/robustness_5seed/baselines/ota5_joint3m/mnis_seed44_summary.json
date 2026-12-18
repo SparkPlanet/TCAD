@@ -1,0 +1,16 @@
+{
+  "case": "ota5_joint3m",
+  "method": "mnis",
+  "seed": 44,
+  "status": "converged",
+  "converged": true,
+  "pf": 1.667508787428e-05,
+  "mc_pf": 0.000164,
+  "rel_err_pct": -89.83,
+  "abs_err_pct": 89.83,
+  "fom": 0.0952,
+  "spice_calls": 4379,
+  "speedup": 456.73,
+  "wall_s": 9.09,
+  "log_path": "results/robustness_5seed/baselines/ota5_joint3m/mnis_seed44.log"
+}
