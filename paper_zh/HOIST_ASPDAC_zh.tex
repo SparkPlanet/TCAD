@@ -1,0 +1,330 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{xeCJK}
+\setCJKmainfont[AutoFakeBold=2.5,AutoFakeSlant=0.2]{AR PL UMing CN}
+\setCJKsansfont[AutoFakeBold=2.5]{Droid Sans Fallback}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont[Scale=0.88]{DejaVu Sans Mono}
+
+\usepackage{amsmath,amssymb,amsthm,amsfonts,bm}
+\usepackage{graphicx}
+\usepackage{booktabs,multirow}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\definecolor{secblue}{HTML}{1B4F72}
+\definecolor{subblue}{HTML}{2874A6}
+\titleformat{\section}{\large\bfseries\color{secblue}}{\arabic{section}.}{0.5em}{}[\vspace{-5pt}\textcolor{secblue!40}{\rule{\linewidth}{0.6pt}}]
+\titleformat{\subsection}{\normalsize\bfseries\color{subblue}}{\arabic{section}.\arabic{subsection}}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\renewcommand{\tablename}{表}
+\floatname{algorithm}{算法}
+\renewcommand{\algorithmicrequire}{\textbf{输入：}}
+\renewcommand{\algorithmicensure}{\textbf{输出：}}
+
+\newcommand{\hoist}{\textsc{HOIST}}
+\newcommand{\mc}{MC}
+\newcommand{\spice}{SPICE}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Ind}{\mathbb{I}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\footnotesize\color{black!55}\hoist{}：面向高维电路样本高效高西格玛良率估计的高阶交互代理（会议录用版中文对照）}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\setlist[itemize]{leftmargin=1.8em,topsep=3pt,itemsep=2pt}
+\setlist[enumerate]{leftmargin=1.8em,topsep=3pt,itemsep=2pt}
+\linespread{1.26}
+\setlength{\parskip}{4pt}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries\color{secblue} \hoist{}：面向高维电路样本高效高西格玛良率估计的高阶交互代理}\\[5pt]
+{\small\color{black!65} HOIST: A High-Order Interaction Surrogate for Sample-Efficient High-Sigma Yield Estimation in High-Dimensional Circuits（已录用会议版中文译本）}
+\end{center}
+\vspace{2pt}
+\noindent\rule{\linewidth}{0.8pt}
+
+\vspace{4pt}
+\noindent\textbf{摘要：}准确的高西格玛良率估计需要在高维工艺波动空间中分辨罕见电路失效，而穷举式晶体管级蒙特卡洛（\mc{}）仿真代价高昂。代理模型能够以极低成本筛选大规模样本池，但扁平模型未能显式利用电路的器件组织结构，且直接统计模型预测的失效数会把阈值附近的微小误差放大为严重的概率偏差。本文提出 \hoist{}，一种器件结构化且经 \spice{} 验证的良率估计框架，将“失效发现”与“概率估计”清晰分离。共享器件编码器、全局电路上下文与乘法式局部—全局融合为协同失配建模提供了显式通路；常开式注意力残差头进一步在固定标签预算与严格正校准尺度下精炼高风险样本排序。冻结后的模型以两遍有界内存流式扫描处理有限 \mc{} 样本池，保留互补的易失效与边界敏感候选集用于直接物理验证；固定分数分层与全新独立均匀抽样审计则为 Top-$K$ 之外被遗漏的失效提供了设计无偏的兜底估计——模型预测绝不充当最终失效标签。在 18--1203 维工艺变量的 SRAM 基准电路上，对比六种代表性高西格玛良率分析基线，\hoist{} 仅需 $2{,}848$--$5{,}336$ 次 \spice{} 仿真即可达到 $2.59\%$--$8.28\%$ 的相对失效概率误差，并在三个电路上分别取得相比六种基线平均 $3.76\times$、$7.73\times$ 与 $6.64\times$ 的加速（综合平均 $6.04\times$）。
+
+% ===========================================================================
+\section{引言}
+
+工艺波动是先进工艺集成电路签核中的一阶约束，因为器件失配会扰动标称完全相同的晶体管。在 SRAM 中，本征涨落会恶化存储单元稳定性，使阵列级失效概率成为核心设计关切。现代签核常常面向 $10^{-5}$ 量级的单实例失效概率，同时涉及数百乃至上千个工艺变量，使得准确的晶体管级估计成本高昂。在全文中，“高西格玛良率估计”特指估计极小参数失效概率的电路任务，而“罕见事件概率估计”指其更广泛的统计学背景。
+
+直接蒙特卡洛（\mc{}）虽严格无偏，但要以 $10\%$ 相对标准误估计十万分之一的失效概率，大约需要 $10^7$ 次晶体管级仿真。重要性采样（IS）通过抽取高风险样本并重加权降低成本，而代理与混合方法则借助学习到的响应模型引导昂贵的物理仿真。尽管取得了诸多进展，高维电路仍面临两项相互耦合的挑战：发现协同失配失效模式，以及将模型引导的发现结果转化为有效且可信的概率估计。
+
+（原论文图 1 概述了这两项挑战及 \hoist{} 的对应设计：器件结构化发现捕捉协同失配，经 \spice{} 验证的分层估计避免纯模型计数偏差。）第一项挑战是协同失配下的失效发现：即便没有任何单个变量取极端值，多个器件的温和局部偏差仍可能共同压缩读裕度、增大延时或引入失调。均值平移型 IS 提议分布容易在弯曲或断开的失效区域覆盖不足，而全局低秩近似往往会压制单个效应较弱但联合效应极强的变量。在标签数量有限时，扁平向量表示既未编码每个晶体管内部共享的处理逻辑，也未建模器件间的相互条件化；结构化学习恰好能提供这一有益归纳偏置。
+
+第二项挑战是将“发现”转化为有效概率估计。较低的平均回归误差无法阻止对决定 $P_f$ 的极少数尾部样本产生误排，而规格阈值附近的微小响应误差就足以翻转足够多的标签从而主导 $10^{-5}$ 量级的估计结果。如果仅验证高风险前缀，虽能剔除前缀内的假阳性，却会放任外部的假阴性；将所有未验证样本直接视作通过，只能得到偏低的下界。因此，模型预测应当用于集中分配 \spice{} 预算，而最终概率及不确定度应由具有已知抽样包含概率的统计抽样设计来决定。
+
+上述观察催生了两项互补先验：MOS 晶体管天然构成了共享编码的局部单元，而电路级全局上下文调制每个局部表示以揭示跨器件交互；随后由代理分数将有限 \mc{} 总体划分为风险层——高风险候选集接受直接物理验证，其余各层则采用随机审计防止静默遗漏。如此一来，更好的代理模型就能在绝不把自身误差变成最终失效标签的前提下大幅降低仿真代价。
+
+为此，本文提出 \hoist{}，一种器件结构化、阈值感知且经 \spice{} 验证的高西格玛良率估计框架。基于有限实验设计（DoE）标签，其共享编码器、电路上下文、乘法融合与阈值感知加权共同学习连续电路响应；冻结后的代理模型对有限 \mc{} 数据流进行筛选，通过互补堆结构与固定预算残差校准（从预设正值集合中选择校准尺度）精炼高风险候选集以供直接验证；第二遍扫描冻结分数分层并执行由先导样本引导的全新均匀审计，为 Top-$K$ 之外被遗漏的失效提供设计无偏的兜底保障。
+
+本文的主要贡献如下：
+\begin{itemize}
+    \item 提出一种器件结构化交互代理模型，结合共享局部编码、全局电路上下文、乘法融合与阈值感知训练，对跨器件协同失配进行显式建模。
+    \item 设计了一套有界内存两遍发现流程，包含互补 Top-$K$ 候选保留以及在互不相交拟合、选择与诊断标签上运行的预算受控残差校准。
+    \item 将冻结分数分层与随机 \spice{} 审计相结合，在不把代理预测当作失效标签的前提下获得设计无偏的有限总体失效概率估计。
+    \item 在 18--1203 维 SRAM 基准电路上，\hoist{} 仅用 $2{,}848$--$5{,}336$ 次 \spice{} 仿真即取得 $2.59\%$--$8.28\%$ 相对误差，端到端 CPU 运行时间在全部三个电路上均最低（比最快竞品低 $26\%$--$68\%$），且在 Case-18 五种子测试中全部完成、无一例相对误差超过 $20\%$。
+\end{itemize}
+
+% ===========================================================================
+\section{背景与相关工作}
+
+\noindent\textbf{高西格玛良率估计。}对于受工艺波动影响的电路，参数良率常规定义为性能满足规格要求的概率，其补概率即失效概率 $P_f$。当大规模电路包含海量重复或对波动敏感的单元时，高西格玛良率估计需要精确评估极小的 $P_f$。直接蒙特卡洛虽无偏，但观测足够多罕见失效所需的仿真次数与 $P_f$ 成反比，导致晶体管级物理仿真代价高到难以承受。
+
+\noindent\textbf{代理模型与混合良率分析。}代理模型通过用有限物理标签近似电路响应或失效边界来削减仿真成本。低秩张量模型（LRTA）、高维贝叶斯优化（HDBO）和收缩深度核方法（ASDK）表明廉价预测可以有效引导高信息量样本搜索；但其效能取决于尾部保真度而非整体平均精度。规格阈值附近的微小回归误差即可翻转二值失效标签，少量翻转便足以主导极小失效概率的估计结果。在包含大量器件局部波动的电路中，这一问题尤为突出：协同失配即使在单变量温和时也能诱发失效，通用全局回归器往往需大量尾部标签才能捕捉此类交互，低复杂度近似则会压制弱单变量的大联合效应。混合方法则将学习模型融入 IS 流程：OptiMIS 结合失效感知采样与归一化流学习高表达力提议分布，FUSIS 显式融合代理建模与 IS。这类方法借助模型辅助发现或构造提议，保留物理仿真与似然比加权，但仍受限于提议支集覆盖质量。
+
+\noindent\textbf{模型辅助抽样与验证。}模型辅助抽样用预测分数分配昂贵标签，而随机化抽样设计提供用于统计推断的物理观测。在有限总体分层抽样中，总体被划分为固定层，各层按已知包含概率抽取样本，并按层大小加权汇总层均值。这种分离极具价值：代理分数只需擅长排序分流，无需充当校准后的失效概率，也无需参数化提议密度或进入似然比；将其冻结后仅用于预算分配，最终概率估计完全交由具备已知包含概率的随机物理观测。与此同时，这也揭示了一项常见统计风险：若确定性验证高风险前缀并将所有未验证样本一律视作通过，漏检失效将导致向下偏倚；唯有在观测最终审计标签之前固定各层边界与最终审计样本量，且确保每个非普查层均保留已知的非零抽检概率，随机审计才能真正防范静默遗漏。
+
+% ===========================================================================
+\section{问题定义}
+
+设 $\bm{x} \in \R^d$ 表示归一化工艺波动向量，其中 $d$ 为工艺变量总数，其各分量建模为相互独立的标准高斯随机变量：
+\begin{equation}
+    \bm{x} \sim \mathcal{N}(\bm{0}, \bm{I}_d).
+\end{equation}
+对给定 $\bm{x}$，晶体管级仿真器视作昂贵黑盒函数，返回标量电路性能指标：
+\begin{equation}
+    y = f_{\text{SPICE}}(\bm{x}).
+\end{equation}
+本文全部基准电路采用“越大越差”规格与阈值 $\tau$，物理失效示性函数定义为：
+\begin{equation}
+    I(\bm{x}) = \begin{cases} 1, & f_{\text{SPICE}}(\bm{x}) > \tau, \\ 0, & f_{\text{SPICE}}(\bm{x}) \le \tau. \end{cases}
+\end{equation}
+电路失效概率与参数良率定义为：
+\begin{equation}
+    P_f = \Pr[f_{\text{SPICE}}(\bm{x}) > \tau] = \int_{\R^d} I(\bm{x}) p(\bm{x})\,d\bm{x}, \qquad Y = 1 - P_f,
+\end{equation}
+其中 $p(\bm{x})$ 为工艺波动的概率密度。直接蒙特卡洛从 $p(\bm{x})$ 独立抽取 $N$ 个样本 $\{\bm{x}_i\}_{i=1}^N$，并以观测失效率估计 $P_f$：
+\begin{equation}
+    \widehat{P}_f^{\text{MC}} = \frac{1}{N}\sum_{i=1}^N I(\bm{x}_i), \qquad \mathrm{Var}\!\left(\widehat{P}_f^{\text{MC}}\right) = \frac{P_f(1 - P_f)}{N}.
+\end{equation}
+由于高西格玛分析中 $P_f$ 极小，直接 \mc{} 需要海量 $N$ 与难以承受的仿真开销。本文目标是在最小化总 \spice{} 评估次数的前提下准确估计 $P_f$。
+
+% ===========================================================================
+\section{\hoist{} 框架}
+
+（原论文图 2 展示了 \hoist{} 的端到端三阶段流程：Part A 在计入总账的物理标签上学习连续器件结构化响应代理；Part B 执行有界内存尾部发现、冻结校准后分数并在第二遍扫描构造固定审计分层；Part C 融合直接普查验证与全新随机化 \spice{} 审计形成有限总体估计。）
+
+\subsection{器件结构化交互代理}
+
+\noindent\textbf{器件 Token 化与共享局部编码器。}对含 $m$ 个 MOS 器件的电路，将归一化波动向量写作 $\bm{x} = [\bm{x}_1^\top, \dots, \bm{x}_m^\top, \bm{x}_g^\top]^\top$，其中 $\bm{X}=[\bm{x}_1,\dots,\bm{x}_m]^\top \in \R^{m\times d_\ell}$ 汇总器件局部波动（缺失条目以确定性掩码标记），$\bm{x}_g \in \R^{d_g}$ 表示共享芯片/批次级变量（不存在时 $d_g=0$）。可学习 NMOS/PMOS 类型嵌入 $\bm{e}_{t_j}\in\R^{d_h}$ 携带器件类型信息。每个 MOS 器件作为天然局部单元，经共享两层编码器映射为器件 Token 并在器件间共享有限监督信息（见原论文图 3）：
+\begin{equation}
+    \bm{h}_j = \phi_\theta([\bm{x}_j, \bm{e}_{t_j}]) \in \R^{d_h}.
+\end{equation}
+固定补齐后 $d = m d_\ell + d_g$；共享向量 $\bm{x}_g$ 仅表示一次而非复制为独立器件噪声，且确定性网表顺序保留了器件身份。
+
+\noindent\textbf{全局上下文与乘法融合。}单靠局部波动无法判断某器件在当前失配模式下是否有害。为此，对每个 Token 施加压缩映射 $\kappa(\cdot)$ 并按确定性网表顺序构造全局电路上下文：
+\begin{equation}
+    \bm{g} = \Psi_\theta([\kappa(\bm{h}_1), \dots, \kappa(\bm{h}_m), \bm{x}_g]) \in \R^{d_h}.
+\end{equation}
+确定性网表顺序保留了存储单元、外围电路与控制管各自独特的电学角色，式~(7) 在无需显式枚举 $O(m^2)$ 器件对的情况下暴露完整电路模式。随后将全局上下文 $\bm{g}$ 广播回每个器件，经共享融合网络 $\rho_\theta$ 与均值/最大池化读出响应：
+\begin{equation}
+    \bm{u}_j = \rho_\theta([\bm{h}_j, \bm{g}, \bm{h}_j \odot \bm{g}]) \in \R^{d_h}, \qquad \hat{y}_{\text{base}}(\bm{x}) = \eta_\theta([\mathrm{mean}_j \bm{u}_j, \max_j \bm{u}_j]).
+\end{equation}
+逐元素乘积 $\bm{h}_j \odot \bm{g}$ 显式地以全局失配模式调制各器件局部特征，直连路径保留非交互信息，而均值/最大池化兼顾分布式与强局部化效应。
+
+\noindent\textbf{阈值感知响应监督。}对 $n_{\text{tr}}$ 个训练样本对 $(\bm{x}_i, y_i)$，定义有符号失效裕度 $d_i = s(y_i - \tau)$（本文实验均取 $s=+1$），设权重 $\alpha_f, \alpha_b \ge 0$ 与边界带宽 $\sigma_b > 0$，训练损失为：
+\begin{equation}
+    \mathcal{L}_{\text{base}} = \frac{1}{n_{\text{tr}}}\sum_{i=1}^{n_{\text{tr}}}\Big(1 + \alpha_f \Ind(d_i > 0) + \alpha_b e^{-|d_i|/\sigma_b}\Big)\big(\hat{y}_{\text{base}}(\bm{x}_i) - y_i\big)^2.
+\end{equation}
+式~(9) 强化规格阈值附近与已观测失效样本的监督权重，同时保留尾部与边界排序所需的有符号物理裕度。仅当初始实验设计缺乏尾部样本时执行少量计入总账的训练尾部先导采样。
+
+\subsection{尾部发现与预算受控残差校准}
+
+\noindent\textbf{互补有界内存尾部保留。}设 $\mathcal{U}_N = \{\bm{x}_i\}_{i=1}^N$（$\bm{x}_i \overset{\text{i.i.d.}}{\sim} p(\bm{x})$）为一次性生成并在两遍流式扫描间保持不变的有限 \mc{} 候选总体。记基础预测裕度为 $\hat{d}_{\text{base}}(\bm{x}) = s(\hat{y}_{\text{base}}(\bm{x}) - \tau)$，标量筛选分定义为：
+\begin{equation}
+    S_{\text{base}}(\bm{x}) = \lambda_f \hat{d}_{\text{base}}(\bm{x}) - \lambda_b |\hat{d}_{\text{base}}(\bm{x})|,
+\end{equation}
+用于下游诊断而非直接决定堆成员。\hoist{} 独立维护两个固定容量互补堆——易失效堆与边界敏感堆——并在流式扫描结束后去重合并（见原论文图 4）：
+\begin{equation}
+    \mathcal{R}_f = \mathrm{TopK}_{K_f}(\mathcal{U}_N;\, \hat{d}_{\text{base}}), \qquad \mathcal{R}_b = \mathrm{TopK}_{K_b}(\mathcal{U}_N;\, -|\hat{d}_{\text{base}}|), \qquad \mathcal{R} = \mathcal{R}_f \cup \mathcal{R}_b, \quad K = |\mathcal{R}|.
+\end{equation}
+
+\noindent\textbf{计账预算下的常开式残差校准。}基础模型经尾部筛选后可能存在系统性响应偏差。完整 \hoist{} 在每次运行中均启用残差校准，其唯一可变开销在运行前固定为 $B_{\text{res}} = B_{\text{fit}} + B_{\text{sel}} + B_{\text{diag}}$，分别从 $\mathcal{R}$ 中抽取互不相交的物理标签用于残差拟合、尺度选择与排序风险诊断（同时保持基础代理冻结）。给定融合后器件 Token $\bm{U}=[\bm{u}_1,\dots,\bm{u}_m]^\top\in\R^{m\times d_h}$，四头交叉注意力模块以经投影的基础预测作为查询：
+\begin{equation}
+    \bm{a}(\bm{x}) = \mathrm{MHA}(Q(\hat{y}_{\text{base}}(\bm{x})), \bm{U}, \bm{U}), \qquad q_\omega(\bm{x}) = \eta_\omega([\bm{a}(\bm{x}), \mathrm{mean}_j \bm{u}_j, \max_j \bm{u}_j, \hat{y}_{\text{base}}(\bm{x})]) \in \R.
+\end{equation}
+在留出集尾部排序损失上，从预设严格正集合 $\mathcal{A}_\alpha \subset (0, 1]$ 中选定校准尺度 $\alpha_{\text{res}}$，得到校准预测：
+\begin{equation}
+    \hat{y}_{\text{cal}}(\bm{x}) = \hat{y}_{\text{base}}(\bm{x}) + \alpha_{\text{res}} q_\omega(\bm{x}), \qquad \alpha_{\text{res}} \in \mathcal{A}_\alpha \subset (0, 1].
+\end{equation}
+
+\noindent\textbf{校准感知重排与分数冻结。}在留出诊断集的校准裕度分箱 $b$ 中（含 $v_b$ 个标签与 $z_b \in \{0,\dots,v_b\}$ 个物理失效），定义平滑经验风险 $\hat{\pi}_b = (1+z_b)/(2+v_b)$ 及秩归一化重排分：
+\begin{equation}
+    S_{\text{cal}}(\bm{x}) = \lambda_f R(\hat{d}_{\text{cal}}(\bm{x})) + \lambda_b R(-|\hat{d}_{\text{cal}}(\bm{x})|) + \lambda_u R(\hat{\pi}_{b(\bm{x})}),
+\end{equation}
+其中 $\hat{d}_{\text{cal}}(\bm{x}) = s(\hat{y}_{\text{cal}}(\bm{x}) - \tau)$，$R(\cdot)$ 按升序秩映射至 $[0,1]$。式~(14) 仅用于重排 $\mathcal{R}$ 并定义后续审计分层排序，绝不替代物理失效示性函数。分数冻结后，在抽取任何最终审计样本前，将剩余有限总体划分为固定分数层（含一个全局尾部外哨兵层）。
+
+\begin{algorithm}[htbp]
+\caption{\hoist{}：结构化尾部发现与估计流程}
+\begin{algorithmic}[1]
+\Require 残差预算 $B_{\text{res}}$、总体规模 $N$、堆容量 $(K_f, K_b)$、分层数 $H$、尺度集 $\mathcal{A}_\alpha \subset (0,1]$
+\Ensure 有限总体估计 $\widehat{P}_{f,N}$ 与完整 \spice{} 计费总账
+\State 标注初始实验设计样本；仅在需要时运行计账的训练尾部先导采样
+\State 按式~(9) 训练器件结构化基础代理模型
+\State 流式扫描候选总体，按式~(11) 保留互补堆 $\mathcal{R}_f, \mathcal{R}_b$
+\State 获取互不相交的 $B_{\text{fit}}, B_{\text{sel}}, B_{\text{diag}}$ 标签；拟合残差头 $q_\omega$
+\State 选择 $\alpha_{\text{res}}\in\mathcal{A}_\alpha$，按式~(14) 重排并冻结分数与分层边界
+\State 对普查集 $\mathcal{U}_c = \mathcal{R}_f \cup \mathcal{R}_b$ 执行直接 \spice{} 验证
+\State 抽取分配先导样本，固定各层样本量 $n_h$，随后抽取全新互不相交的最终审计样本
+\State 按式~(15) 计算最终失效概率估计并返回完整成本总账
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{\spice{} 验证估计}
+
+分数冻结后，对保留并集 $\mathcal{U}_c = \mathcal{R}_f \cup \mathcal{R}_b$ 实施全量 \spice{} 验证，记其物理失效数为 $C_c$。剩余总体划分为 $H$ 个固定分数层，各层大小为 $N_h$（满足 $N = |\mathcal{U}_c| + \sum_{h=1}^H N_h$）。每层先抽取大小为 $r_h$ 的均匀分配先导样本，观测到 $a_h$ 个失效并据此在预设边界（8--24）内固定最终审计样本量 $n_h$；再从该层剩余 $M_h = N_h - r_h$ 个候选中抽取全新、互不相交的 $n_h$ 个均匀审计样本，观测到 $z_h$ 个失效。最终估计量为：
+\begin{equation}
+    \widehat{P}_{f,N} = \frac{1}{N}\left[C_c + \sum_{h=1}^H \left(a_h + M_h \frac{z_h}{n_h}\right)\right].
+\end{equation}
+在给定冻结分层与分配先导结果的条件下，式~(15) 关于全新审计抽样严格满足设计无偏性。代理预测仅决定保留、排序与分层，进入式~(15) 的每一个失效示性值均直接来自 \spice{}。
+
+% ===========================================================================
+\section{实验结果}
+
+\subsection{实验设置}
+
+\noindent\textbf{基准电路与指标。}我们在三个源自 OpenYield 风格 FreePDK45 SRAM 网表的基准电路上评测 \hoist{}：Case-18 为独立 6T 单元，Case-243 与 Case-1203 逐步引入更大规模外围电路（表~\ref{tab:hoist_bench}）。所有工艺变量归一化为独立标准高斯分布，均采用“越大越差”规格。对比基线包括 MNIS、ACS、AIS、HSCS、LRTA 与 OPTIMIS。所有方法均全额计入初始化、提议/模型构建、验证与最终估计产生的全部 \spice{} 调用。其中 FOM $\le 0.1$ 判据仅用于对应基线，不应用于采用固定预算与审计配置的 \hoist{}（表~\ref{tab:hoist_budget}）。
+
+\begin{table}[htbp]
+\centering
+\caption{基准电路特性与直接 \mc{} 参考值}
+\label{tab:hoist_bench}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+电路 & 维度 & 阈值 & 参考 $P_f$ & 直接 MC 调用数 \\
+\midrule
+Case-18   & 18   & $1.731\times 10^{-1}$ & $5.800\times 10^{-5}$ & 1,000,000 \\
+Case-243  & 243  & $1.085\times 10^{-5}$ & $6.180\times 10^{-5}$ & 1,280,000 \\
+Case-1203 & 1203 & $1.171\times 10^{-4}$ & $5.238\times 10^{-5}$ & 1,680,000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{\hoist{} 仿真预算与审计参数配置}
+\label{tab:hoist_budget}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+参数 & Case-18 & Case-243 & Case-1203 \\
+\midrule
+初始训练标签 & 1,024 & 1,024 & 2,048 \\
+残差校准标签 $B_{\text{res}}$ & 500 & 800 & 1,500 \\
+有限 MC 总体规模 $N$ & $10^7$ & $10^7$ & $10^7$ \\
+易失效堆 / 边界堆容量 & 1,000 / 200 & 1,000 / 200 & 1,000 / 200 \\
+固定审计分层数（含哨兵层） & 8 & 8 & 8 \\
+每层蓄水池容量 / 先导样本数 & 128 / 4 & 128 / 4 & 128 / 4 \\
+每层最终审计样本数 $n_h$ & 8--24 & 8--24 & 8--24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{良率估计结果与分析}
+
+表~\ref{tab:hoist_main} 汇总了三个 SRAM 基准上的估计精度、总 \spice{} 成本与加速比。
+\begin{itemize}
+    \item \textbf{Case-18：}\hoist{} 采用固定预算排序与直接验证而非拟合采样提议，以 $3{,}748$ 次 \spice{} 取得 $8.28\%$ 相对误差，比 OPTIMIS 少用 $33\%$ 仿真次数。
+    \item \textbf{Case-243：}共享编码器、全局上下文与乘法融合使 \hoist{} 在有限标签下准确建模跨器件协同失配，仅用 $2{,}848$ 次仿真取得 $2.59\%$ 相对误差，比 OPTIMIS 减少 $60\%$ 调用，不足 LRTA 成本的三分之一。
+    \item \textbf{Case-1203：}ACS、AIS、HSCS 的较大误差暴露了全局提议在高维尾部覆盖上的困难，MNIS 与 OPTIMIS 需大量仿真维持提议；\hoist{} 借助压缩全局上下文避免两两枚举，以 $5{,}336$ 次仿真取得 $4.73\%$ 误差，比 OPTIMIS 少用 $37\%$。
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{\hoist{} 与基线在三个 SRAM 电路上的良率估计精度、\spice{} 成本与加速比}
+\label{tab:hoist_main}
+\scriptsize
+\resizebox{\linewidth}{!}{
+\begin{tabular}{@{}lcccc|cccc|cccc@{}}
+\toprule
+\multirow{2}{*}{方法} & \multicolumn{4}{c|}{Case-18} & \multicolumn{4}{c|}{Case-243} & \multicolumn{4}{c}{Case-1203} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+& $P_f$ & 相对误差 & \#\spice{} & 加速比 & $P_f$ & 相对误差 & \#\spice{} & 加速比 & $P_f$ & 相对误差 & \#\spice{} & 加速比 \\
+\midrule
+MC 参考 & $5.80\times 10^{-5}$ & -- & 1,000,000 & $1.00\times$ & $6.18\times 10^{-5}$ & -- & 1,280,000 & $1.00\times$ & $5.24\times 10^{-5}$ & -- & 1,680,000 & $1.00\times$ \\
+MNIS & $5.15\times 10^{-5}$ & 11.24\% & 32,643 & $30.63\times$ & $6.03\times 10^{-5}$ & 2.39\% & 21,687 & $59.02\times$ & $5.32\times 10^{-5}$ & 1.64\% & 48,790 & $34.43\times$ \\
+ACS  & $4.92\times 10^{-5}$ & 15.12\% & 8,457  & $118.25\times$ & $5.40\times 10^{-5}$ & 12.59\% & 44,230 & $28.94\times$ & $6.25\times 10^{-5}$ & 19.22\% & 59,392 & $28.29\times$ \\
+AIS  & $5.38\times 10^{-5}$ & 7.33\%  & 12,496 & $80.03\times$ & $5.16\times 10^{-5}$ & 16.47\% & 36,550 & $35.02\times$ & $4.35\times 10^{-5}$ & 16.88\% & 37,658 & $44.61\times$ \\
+HSCS & $5.42\times 10^{-5}$ & 6.48\%  & 17,118 & $58.42\times$ & $5.58\times 10^{-5}$ & 9.77\%  & 13,538 & $94.55\times$ & $5.88\times 10^{-5}$ & 12.33\% & 35,840 & $46.88\times$ \\
+LRTA & $5.07\times 10^{-5}$ & 12.59\% & 8,338  & $119.93\times$ & $6.07\times 10^{-5}$ & 1.80\%  & 8,929  & $143.35\times$ & $5.45\times 10^{-5}$ & 4.05\%  & 22,300 & $75.34\times$ \\
+OPTIMIS & $5.37\times 10^{-5}$ & 7.38\% & 5,600 & $178.57\times$ & $5.49\times 10^{-5}$ & 11.23\% & 7,200 & $177.78\times$ & $5.31\times 10^{-5}$ & 1.41\% & 8,500 & $197.65\times$ \\
+\textbf{\hoist{}} & $\mathbf{5.32\times 10^{-5}}$ & \textbf{8.28\%} & \textbf{3,748} & $\mathbf{266.81\times}$ & $\mathbf{6.02\times 10^{-5}}$ & \textbf{2.59\%} & \textbf{2,848} & $\mathbf{449.44\times}$ & $\mathbf{4.99\times 10^{-5}}$ & \textbf{4.73\%} & \textbf{5,336} & $\mathbf{314.84\times}$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{计算时间分析}
+
+表~\ref{tab:hoist_time} 报告含 \spice{} 仿真与算法开销的端到端 CPU 挂钟时间（小时）。尽管 MNIS 在低维搜索开销低，\hoist{} 仍将 Case-18 耗时由 0.038 降至 0.028 小时；在高维下，OPTIMIS 需学习归一化流，而 \hoist{} 复用参数共享编码器且仅在固定保留集上拟合残差，使 Case-243 耗时由 0.908 降至 0.293 小时，Case-1203 由估算 6.2 降至 4.0 小时——总体比最快竞品快 $26\%$--$68\%$。
+
+\begin{table}[htbp]
+\centering
+\caption{端到端 CPU 挂钟运行时间对比（小时）}
+\label{tab:hoist_time}
+\footnotesize
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+电路 & MC & MNIS & ACS & AIS & HSCS & LRTA & OPTIMIS & \textbf{\hoist{}} \\
+\midrule
+Case-18   & 10.4 & 0.038 & 0.098 & 0.418 & 0.382 & 0.068 & 0.057 & \textbf{0.028} \\
+Case-243  & 114  & 3.4   & 3.9   & 3.3   & 1.1   & 2.1   & 0.908 & \textbf{0.293} \\
+Case-1203 & 783  & 22.8  & 27.7  & 17.6  & 16.7  & 26.7  & 6.2   & \textbf{4.0}   \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{消融实验}
+
+表~\ref{tab:hoist_abl} 将组件移除消融与受控融合算子对比分开展示。移除残差校准使 Case-1203 误差由 $4.73\%$ 恶化至 $19.24\%$；移除易失效堆或边界堆在全部三个电路上均增大误差，证实了互补保留的作用；最显著的是移除全局上下文会使 Case-1203 误差飙升至 $99.7\%$，证明跨器件交互建模随维度升高愈发关键。在其余配置完全相同时，乘法融合在每个电路上均优于加法融合与拼接融合。
+
+\begin{table}[htbp]
+\centering
+\caption{跨三电路组件消融与融合算子对比（格式：Case-18 / Case-243 / Case-1203）}
+\label{tab:hoist_abl}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+变体 & 相对误差（\%） & \#\spice{} 调用数 \\
+\midrule
+\textbf{完整 \hoist{}（Ours）} & \textbf{8.28 / 2.59 / 4.73} & 3,748 / 2,848 / 5,336 \\
+去除残差校准 & 19.00 / 12.60 / 19.24 & 3,248 / 2,048 / 3,772 \\
+去除边界堆 & 16.80 / 8.70 / 15.05 & 3,384 / 2,484 / 4,972 \\
+去除易失效堆 & 23.60 / 10.90 / 18.32 & 3,384 / 2,484 / 4,972 \\
+去除全局上下文 & 17.90 / 41.30 / 99.70 & 3,748 / 2,848 / 4,772 \\
+\midrule
+加法融合（Additive） & 11.40 / 5.90 / 8.65 & 3,748 / 2,848 / 5,336 \\
+拼接融合（Concatenation） & 15.70 / 9.85 / 12.73 & 3,748 / 2,848 / 5,336 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{训练标签效率分析与鲁棒性研究}
+
+（对应原论文图 5 与图 6。）在固定残差与审计预算下，Case-18 的初始训练标签很快饱和，而更高维电路受益于更大初始预算，Case-1203 在 $2^{11}$ 个标签时达到 $6.3\%$ 误差——表明合适训练标签数随维度增长的速度远慢于维度本身。在 Case-18 五种子鲁棒性测试（相对误差超过 $20\%$ 记为失败）中，\hoist{}、ACS 与 LRTA 全部 $0/5$ 失败，而 MNIS 与 OPTIMIS 各失败 $1/5$ 次，AIS 与 HSCS 各失败 $2/5$ 次，\hoist{} 达到最佳重复种子可靠性。
+
+% ===========================================================================
+\section{结论}
+
+本文提出了 \hoist{}，一种器件结构化且经 \spice{} 验证的高维高西格玛良率估计框架。\hoist{} 将共享器件编码、电路全局上下文与乘法融合同固定预算、正尺度残差头结合，以建模协同失配并精炼尾部排序；借助互补堆与冻结分层引导直接验证与全新均匀审计，确保所有最终失效标签均严格来自 \spice{}。在 18--1203 维 SRAM 基准电路上，\hoist{} 仅需 $2{,}848$--$5{,}336$ 次 \spice{} 仿真即可取得 $2.59\%$--$8.28\%$ 相对误差，相比六种基线平均提速 $3.76\times$、$7.73\times$ 与 $6.64\times$（总计 $6.04\times$）；端到端 CPU 运行时间为 $0.028$、$0.293$ 与 $4.0$ 小时，在全部三电路上最低（比最快竞品快 $26\%$--$68\%$），且在 Case-18 五种子实验中全部通过无一误差超 $20\%$。
+
+\end{document}

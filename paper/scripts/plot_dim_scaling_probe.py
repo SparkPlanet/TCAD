@@ -1,11 +1,8 @@
-"""Generate 100% pure-vector 2-panel controlled dimensional scaling figure (Fig. 6):
-    Panel (a): Normalized Estimator ESS (%) vs. Dimension d (sram18, sram243, sram1203)
-    Panel (b): Estimator FOM at Matched Budget (<=256 SPICE calls) vs. Dimension d
-
-Compares three estimators on the EXACT SAME calibrated DORAX axis a and crossing c0:
-  1. DORAX (Orthogonal 1D Axial IS, w_perp === 1, <=222 SPICE calls)
-  2. Oracle-MPP Full-d IS (q = N(c0*a, I_d), u_c = 0; idealized MNIS upper bound)
-  3. Sample-Centered Full-d IS (q = N(x_c, I_d), ||u_c|| ~ sqrt(d-1))
+"""Generate ultra-clean 100% pure-vector 1x2 Grouped-Bar controlled scaling figure (Fig. 6)
+matching the minimalist pastel aesthetic of IEEE TCAD AdaTimer Fig. 9:
+  - Soft pastel fills + crisp thin black outlines
+  - Zero bar-top error bars, zero bar-top text clutter, zero dense minor ticks
+  - Clean light dashed placeholder slots for the 3 pending cross-domain circuits
 """
 from __future__ import annotations
 
@@ -15,6 +12,9 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+from matplotlib.lines import Line2D
+from matplotlib.ticker import NullLocator, FixedLocator
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = ROOT / "results/dim_scaling_probe/dim_scaling_summary.json"
@@ -24,173 +24,137 @@ OUT_PNG = ROOT / "paper/figures/fig_exp_dim_scaling.png"
 
 def main() -> None:
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-    cases = ["sram18", "sram243", "sram1203"]
-    dims = np.array([data[c]["dim"] for c in cases], dtype=float)
-    x_pos = np.arange(len(cases), dtype=float)
-    x_labels = [
-        "sram18\n($d=18$)",
-        "sram243\n($d=243$)",
-        "sram1203\n($d=1203$)",
+
+    all_cases = [
+        ("sram18",       "sram18"),
+        ("sram243",      "sram243"),
+        ("sram1203",     "sram1203"),
+        ("ota5_joint3m", "ota5_joint3m"),
+        ("strongarm30",  "strongarm30"),
+        ("bgr24_band",   "bgr24_band"),
     ]
-
-    # Panel (a): Normalized estimator contribution ESS (%)
-    dorax_ess = np.array([data[c]["dorax_axial_1d"]["ess_pair_pct_mean"] for c in cases])
-    dorax_ess_sd = np.array([data[c]["dorax_axial_1d"]["ess_pair_pct_std"] for c in cases])
-
-    orac_ess = np.array([data[c]["oracle_mpp_full_d"]["ess_fail_pct_mean"] for c in cases])
-    orac_ess_sd = np.array([data[c]["oracle_mpp_full_d"]["ess_fail_pct_std"] for c in cases])
-
-    samp_ess = np.array([data[c]["sample_full_d"]["ess_fail_pct_mean"] for c in cases])
-    samp_ess_sd = np.array([data[c]["sample_full_d"]["ess_fail_pct_std"] for c in cases])
-
-    # Panel (b): Matched-budget FOM (<=256 SPICE calls)
-    dorax_fom = np.array([data[c]["dorax_axial_1d"]["fom_mean"] for c in cases])
-    dorax_fom_sd = np.array([data[c]["dorax_axial_1d"]["fom_std"] for c in cases])
-
-    orac_fom = np.array([data[c]["oracle_mpp_full_d"]["fom_mean"] for c in cases])
-    orac_fom_sd = np.array([data[c]["oracle_mpp_full_d"]["fom_std"] for c in cases])
-
-    samp_fom = np.array([data[c]["sample_full_d"]["fom_mean"] for c in cases])
-    samp_fom_sd = np.array([data[c]["sample_full_d"]["fom_std"] for c in cases])
+    x_pos = np.arange(len(all_cases), dtype=float)
+    x_labels = [lbl for _, lbl in all_cases]
 
     plt.rcParams.update({
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,
         "font.family": "serif",
-        "font.size": 8.5,
-        "axes.labelsize": 8.5,
-        "axes.titlesize": 8.8,
-        "xtick.labelsize": 8.0,
+        "font.size": 8.4,
+        "axes.labelsize": 8.6,
+        "axes.titlesize": 8.6,
+        "xtick.labelsize": 7.7,
         "ytick.labelsize": 7.8,
         "legend.fontsize": 7.6,
-        "axes.linewidth": 0.7,
-        "grid.linewidth": 0.45,
-        "grid.alpha": 0.35,
+        "axes.linewidth": 0.72,
     })
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.15, 2.75))
-    plt.subplots_adjust(left=0.085, right=0.985, top=0.77, bottom=0.175, wspace=0.28)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.25, 2.75))
+    plt.subplots_adjust(left=0.088, right=0.985, top=0.74, bottom=0.225, wspace=0.23)
 
-    c_dorax = "#0f9d7a"
-    c_orac  = "#1d4ed8"
-    c_samp  = "#c92a2a"
+    # AdaTimer Fig. 9 calm pastel palette
+    c_dorax = "#d9ead3"  # soft pastel sage green
+    c_orac  = "#cfe2f3"  # soft pastel powder blue
+    c_samp  = "#f4cccc"  # soft pastel blush pink
+    edge_c  = "#1a1a1a"
 
-    # ---- Panel (a): Normalized Estimator ESS (%) ----
-    ax1.axhline(100.0 / 256.0, color="#64748b", ls=":", lw=1.0, zorder=1)
-    ax1.text(1.0, 0.345, r"Single-sample collapse floor ($1/N = 0.39\%$)",
-             fontsize=6.8, color="#475569", style="italic", ha="center", va="top", zorder=2)
+    w = 0.215
 
-    h1 = ax1.errorbar(
-        x_pos, dorax_ess, yerr=dorax_ess_sd,
-        color=c_dorax, ls="-", lw=2.1, marker="*", ms=8.0, capsize=3.0, capthick=1.1,
-        markeredgecolor="white", markeredgewidth=0.4, zorder=5,
-        label=r"DORAX (1D Axial IS, $w_\perp \equiv 1$)",
-    )
-    h2 = ax1.errorbar(
-        x_pos, orac_ess, yerr=orac_ess_sd,
-        color=c_orac, ls="--", lw=1.6, marker="s", ms=5.0, capsize=3.0, capthick=1.0,
-        zorder=4,
-        label=r"Oracle-MPP Full-$d$ IS ($u_c = 0$)",
-    )
-    h3 = ax1.errorbar(
-        x_pos, samp_ess, yerr=samp_ess_sd,
-        color=c_samp, ls="-.", lw=1.6, marker="o", ms=5.0, capsize=3.0, capthick=1.0,
-        zorder=4,
-        label=r"Sample-Centered Full-$d$ IS ($\|u_c\| \approx \sqrt{d-1}$)",
-    )
+    # Clean horizontal reference lines
+    ax1.axhline(100.0 / 256.0, color="#7f1d1d", ls=":", lw=0.95, zorder=2)
+    ax2.axhline(0.10, color="#115e59", ls="--", lw=0.95, zorder=2)
 
-    # Direct value labels on Panel (a)
-    for i in range(len(cases)):
-        ax1.annotate(f"{dorax_ess[i]:.1f}%", (x_pos[i], dorax_ess[i]),
-                     xytext=(0, 6 if i < 2 else 8), textcoords="offset points",
-                     ha="center", fontsize=7.2, fontweight="bold", color="#0f766e")
-        ax1.annotate(f"{orac_ess[i]:.1f}%", (x_pos[i], orac_ess[i]),
-                     xytext=(0, 7), textcoords="offset points",
-                     ha="center", fontsize=7.0, color="#1e40af")
-        ax1.annotate(f"{samp_ess[i]:.2f}%", (x_pos[i], samp_ess[i]),
-                     xytext=(0, 8 if i == 0 else 9), textcoords="offset points",
-                     ha="center", fontsize=7.0, color="#b91c1c")
+    # Subtle vertical divider between SRAMs and Cross-Domain pending slots
+    for ax in (ax1, ax2):
+        ax.axvline(2.5, color="#d1d5db", ls="-", lw=0.70, zorder=1)
 
+    for i, (cname, _) in enumerate(all_cases):
+        if cname in data:
+            d = data[cname]
+            s_ess = d["sample_full_d"]["ess_fail_pct_mean"]
+            o_ess = d["oracle_mpp_full_d"]["ess_fail_pct_mean"]
+            x_ess = d["dorax_axial_1d"]["ess_pair_pct_mean"]
+
+            s_fom = d["sample_full_d"]["fom_mean"]
+            o_fom = d["oracle_mpp_full_d"]["fom_mean"]
+            x_fom = d["dorax_axial_1d"]["fom_mean"]
+
+            ax1.bar(i - w, s_ess, width=w, color=c_samp, edgecolor=edge_c, linewidth=0.72, zorder=3)
+            ax1.bar(i,     o_ess, width=w, color=c_orac, edgecolor=edge_c, linewidth=0.72, zorder=3)
+            ax1.bar(i + w, x_ess, width=w, color=c_dorax, edgecolor=edge_c, linewidth=0.72, zorder=4)
+
+            ax2.bar(i - w, s_fom, width=w, color=c_samp, edgecolor=edge_c, linewidth=0.72, zorder=3)
+            ax2.bar(i,     o_fom, width=w, color=c_orac, edgecolor=edge_c, linewidth=0.72, zorder=3)
+            ax2.bar(i + w, x_fom, width=w, color=c_dorax, edgecolor=edge_c, linewidth=0.72, zorder=4)
+        else:
+            # Calm, clean dashed placeholder bars (no noisy zebra hatching)
+            for dx in (-w, 0.0, +w):
+                ax1.add_patch(patches.Rectangle(
+                    (i + dx - w / 2, 0.20), w, 10.0 - 0.20,
+                    facecolor="#f8fafc", edgecolor="#cbd5e1",
+                    linestyle="--", linewidth=0.70, zorder=3,
+                ))
+                ax2.add_patch(patches.Rectangle(
+                    (i + dx - w / 2, 0.015), w, 0.16 - 0.015,
+                    facecolor="#f8fafc", edgecolor="#cbd5e1",
+                    linestyle="--", linewidth=0.70, zorder=3,
+                ))
+
+    # Subtle single TBD caption in the pending half
+    ax1.text(4.0, 26.0, "TBD", ha="center", va="center", fontsize=7.6, color="#94a3b8", style="italic")
+    ax2.text(4.0, 0.34, "TBD", ha="center", va="center", fontsize=7.6, color="#94a3b8", style="italic")
+
+    # Panel (a) formatting — clean sparse major ticks ONLY, no minor tick comb
     ax1.set_yscale("log")
-    ax1.set_ylim(0.18, 240.0)
-    ax1.set_xlim(-0.35, 2.35)
+    ax1.set_ylim(0.20, 160.0)
+    ax1.set_xlim(-0.55, 5.55)
+    ax1.yaxis.set_major_locator(FixedLocator([1, 10, 100]))
+    ax1.yaxis.set_minor_locator(NullLocator())
+    ax1.set_yticklabels(["1", "10", "100"])
     ax1.set_xticks(x_pos)
-    ax1.set_xticklabels(x_labels)
-    ax1.set_ylabel("Normalized Estimator ESS (%)")
-    ax1.set_title("(a) Normalized Estimator ESS vs. Dimension", fontsize=8.3, fontweight="bold", pad=6)
-    ax1.grid(True, which="major", axis="y")
+    ax1.set_xticklabels(x_labels, rotation=28, ha="right")
+    ax1.set_ylabel("Normalized ESS (%)")
+    ax1.set_title("(a) Estimator Efficiency", fontsize=8.4, fontweight="bold", pad=5)
+    ax1.tick_params(axis="both", which="major", direction="in", length=3.2)
+    ax1.grid(True, which="major", axis="y", alpha=0.22, linewidth=0.45)
+    ax1.set_axisbelow(True)
 
-    # ---- Panel (b): Matched-Budget FOM (<=256 SPICE calls) ----
-    ax2.axhline(0.10, color="#0f172a", ls="--", lw=1.0, zorder=2)
-    ax2.fill_between([-0.4, 2.4], 0.012, 0.10, color=c_dorax, alpha=0.07, zorder=1)
-    ax2.text(-0.28, 0.088, "Target FOM = 0.10", ha="left", va="top",
-             fontsize=6.9, color="#0f766e", fontweight="bold")
-
-    ax2.errorbar(
-        x_pos, dorax_fom, yerr=dorax_fom_sd,
-        color=c_dorax, ls="-", lw=2.1, marker="*", ms=8.0, capsize=3.0, capthick=1.1,
-        markeredgecolor="white", markeredgewidth=0.4, zorder=5,
-    )
-    ax2.errorbar(
-        x_pos, orac_fom, yerr=orac_fom_sd,
-        color=c_orac, ls="--", lw=1.6, marker="s", ms=5.0, capsize=3.0, capthick=1.0,
-        zorder=4,
-    )
-    ax2.errorbar(
-        x_pos, samp_fom, yerr=samp_fom_sd,
-        color=c_samp, ls="-.", lw=1.6, marker="o", ms=5.0, capsize=3.0, capthick=1.0,
-        zorder=4,
-    )
-
-    # Direct value labels on Panel (b)
-    for i in range(len(cases)):
-        ax2.annotate(f"{dorax_fom[i]:.3f}", (x_pos[i], dorax_fom[i]),
-                     xytext=(0, -13 if i < 2 else -14), textcoords="offset points",
-                     ha="center", fontsize=7.2, fontweight="bold", color="#0f766e")
-        ax2.annotate(f"{orac_fom[i]:.3f}", (x_pos[i], orac_fom[i]),
-                     xytext=(0, 8), textcoords="offset points",
-                     ha="center", fontsize=7.0, color="#1e40af")
-        ax2.annotate(f"{samp_fom[i]:.2f}", (x_pos[i], samp_fom[i]),
-                     xytext=(0, 8 if i < 2 else -14), textcoords="offset points",
-                     ha="center", fontsize=7.0, color="#b91c1c")
-
-    # Collapse annotation for Sample-Centered Full-d IS
-    ax2.annotate(
-        r"$\hat{P}_f \sim 10^{-220}$ (collapsed)",
-        xy=(1.96, samp_fom[2] * 1.07), xytext=(0.98, 1.72),
-        fontsize=6.9, color="#b91c1c", fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color="#b91c1c", lw=0.85, connectionstyle="arc3,rad=-0.10"),
-    )
-
+    # Panel (b) formatting — clean sparse major ticks ONLY
     ax2.set_yscale("log")
-    ax2.set_ylim(0.014, 2.7)
-    ax2.set_xlim(-0.35, 2.35)
+    ax2.set_ylim(0.015, 1.6)
+    ax2.set_xlim(-0.55, 5.55)
+    ax2.yaxis.set_major_locator(FixedLocator([0.02, 0.1, 1.0]))
+    ax2.yaxis.set_minor_locator(NullLocator())
+    ax2.set_yticklabels(["0.02", "0.1", "1.0"])
     ax2.set_xticks(x_pos)
-    ax2.set_xticklabels(x_labels)
-    ax2.set_ylabel(r"Estimator FOM ($N \leq 256$ Calls)")
-    ax2.set_title(r"(b) Matched-Budget FOM (Same Axis $a$, $c_0$)", fontsize=8.3, fontweight="bold", pad=6)
-    ax2.grid(True, which="major", axis="y")
+    ax2.set_xticklabels(x_labels, rotation=28, ha="right")
+    ax2.set_ylabel(r"Matched-Budget FOM ($N \leq 256$)")
+    ax2.set_title("(b) Matched-Budget FOM", fontsize=8.4, fontweight="bold", pad=5)
+    ax2.tick_params(axis="both", which="major", direction="in", length=3.2)
+    ax2.grid(True, which="major", axis="y", alpha=0.22, linewidth=0.45)
+    ax2.set_axisbelow(True)
 
-    # Shared top legend
-    fig.legend(
-        [h1, h2, h3],
-        [
-            r"DORAX (1D Axial IS, $w_\perp \equiv 1$)",
-            r"Oracle-MPP Full-$d$ IS ($u_c = 0$)",
-            r"Sample-Centered Full-$d$ IS ($\|u_c\| \approx \sqrt{d-1}$)",
-        ],
-        loc="upper center",
-        bbox_to_anchor=(0.53, 0.99),
-        ncol=3,
-        frameon=True,
-        facecolor="white",
-        edgecolor="#cbd5e1",
-        columnspacing=1.1,
-        handlelength=2.0,
-        handletextpad=0.4,
-    )
+    # Clean frameless top legend (AdaTimer Fig. 9 style)
+    leg_handles = [
+        patches.Patch(facecolor=c_samp, edgecolor=edge_c, lw=0.72,
+                      label=r"Sample-Centered Full-$d$ IS"),
+        patches.Patch(facecolor=c_orac, edgecolor=edge_c, lw=0.72,
+                      label=r"Oracle-MPP Full-$d$ IS ($u_c=0$)"),
+        patches.Patch(facecolor=c_dorax, edgecolor=edge_c, lw=0.72,
+                      label=r"DORAX (1D Axial IS, $w_\perp\equiv 1$)"),
+        patches.Patch(facecolor="#f8fafc", edgecolor="#cbd5e1", ls="--", lw=0.75,
+                      label="Pending (TBD)"),
+        Line2D([0], [0], color="#7f1d1d", ls=":", lw=1.0, label=r"Collapse Floor ($1/N$)"),
+        Line2D([0], [0], color="#115e59", ls="--", lw=1.0, label="Target FOM (0.10)"),
+    ]
+    fig.legend(handles=leg_handles, loc="upper center", bbox_to_anchor=(0.53, 0.995),
+               ncol=3, frameon=False, columnspacing=1.0, handlelength=1.45,
+               handletextpad=0.4, labelspacing=0.32)
 
     fig.savefig(OUT_PDF)
     fig.savefig(OUT_PNG, dpi=300)
-    print(f"[ok] wrote {OUT_PDF} and {OUT_PNG}")
+    plt.close(fig)
+    print(f"[ok] wrote {OUT_PDF}")
 
 
 if __name__ == "__main__":
