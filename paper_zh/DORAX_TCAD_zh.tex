@@ -20,7 +20,7 @@
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 
-\graphicspath{{../paper/figures/}}
+\graphicspath{{../TCAD_DORAX/figs/}}
 
 \definecolor{secblue}{HTML}{1B4F72}
 \definecolor{subblue}{HTML}{2874A6}
@@ -68,7 +68,7 @@
 \noindent\rule{\linewidth}{0.8pt}
 
 \vspace{4pt}
-\noindent\textbf{摘要：}纳米级集成电路的高西格玛参数良率估计要求在严格的晶体管级 \spice{} 仿真预算下，跨越数十至上千个工艺波动参数，准确量化罕见失效概率（$10^{-5}$--$10^{-3}$）。全维重要性采样（IS）与归一化流方法将 $d$ 维提议分布平移至已发现的失效样本附近；然而，除非提议中心恰好落在最小范数最可能失效点（MPP）上，否则高维空间中残留的离轴正交冗余分量会高度集中在半径 $\sqrt{d-1}$ 附近，引发严重的似然比权重退化。另一方面，经典结构可靠性线采样（Line Sampling）虽将正交坐标保持在先验分布上，但事先需要精确的高维失效方向，且每条线上的迭代求根开销高昂，在非单调电路截面上更会产生偏差；而纯代理模型计数方法在强非线性或隐匿多模态失效边界下缺乏无偏误差保证。本文提出 \method{}（Device-Guided Orthogonal Ray-Axial Yield Estimation），一种统一、严格无偏的多模态良率估计框架，将器件结构化代理引导、正交一维轴向采样与闭环 \spice{} 物理校准深度结合。第一，本文提出正交一维轴向边界校准重要性采样，从构造上保证正交似然比恒等于 1（$w_\perp \equiv 1$），并将解析条件尾概率 $\Phi(-c(u))$ 与零期望两点物理残差修正相结合，从而对任意代理误差或边界曲率均保持严格无偏。第二，冻结的器件结构化交互代理以零 \spice{} 代价提供 Top-$K$ 尾部主轴，随后通过平行线穿越离散度诊断律（$\mathrm{std}(c)\approx\tan\theta$）检测外推偏斜，并以关于维度 $d$ 为 $O(1)$ 的 \spice{} 开销自动触发紧凑子空间草图阻尼 iHL-RF 物理校准。第三，补空间闭环模式发现机制配合闭式 Voronoi 截断下界，能够无重叠、无重复计数地挖掘隐匿及对立失效模式。在覆盖存储器、模拟、混合信号与基准电压源四个领域、维度跨越 $d=15$ 至 $1203$ 的六个 FreePDK45 基准电路上，\method{} 相比 $5\times 10^6$ 次直接蒙特卡洛仿真取得最高 $4032\times$ 加速，相比前期会议版 \hoist{} 将总 \spice{} 调用减少 $1.5\times$--$3.0\times$，在跨领域电路上比所有收敛的 IS/流基线减少 $2.3\times$--$41.3\times$ 仿真次数，实现 10 组随机种子下 $60/60$ 收敛与 $0/60$ 精度失败，且在 $1203$ 维工业级 SRAM 上的算法额外时间开销仅占 $1.8\%$。
+\noindent\textbf{摘要：}罕见事件参数良率估计在数十至上千个工艺变量中量化极小电路失效概率，直接晶体管级蒙特卡洛（\mc{}）仿真代价过高。全维重要性采样（IS）与流模型方法易受离轴提议引发的正交权重退化影响，代理辅助与混合方法则在弯曲、多模态边界上易受外推偏差、提议失配或漏模影响。针对上述局限，本文提出 \method{}，一种将正交一维线采样（LS）范式引入晶体管级 EDA 并攻克其三项落地障碍（高维主轴获取、高开销且有偏的逐线求根以及单区域限制）的多模态良率估计器。依托器件结构化代理，\method{} 无需额外 \spice{} 调用即由 Top-$K$ 尾部梯度提取初始模式主轴，通过平行线离散度规律检测偏斜，并以每次迭代代价不随维度增长的随机正交校准修正偏斜轴。在保持全部正交坐标服从先验的前提下，每条一维直线以固定少量的 \spice{} 开销将自适应割线定界与独立一维残差探测结合，对任意曲率均保持固定样本量无偏性；补空间掩蔽与闭式 Voronoi 截断下界则无重叠地覆盖断开多模态失效域。在六个 FreePDK45 基准电路（$d=15$--$1203$）上，\method{} 仅用 $1{,}240$--$2{,}655$ 次 \spice{} 调用即达 $0.7\%$--$6.1\%$ 误差（相对 $\mathrm{FOM}=0.1$ 直接 \mc{} 加速 $66.6\times$--$1545\times$，较 $\pm 10\%$ 误差内的七个竞争基线省 $1.5\times$--$35.7\times$），十种子取得 $60/60$ 收敛（$0/60$ 失败），且 $d=1203$ 下训练后纯 CPU 开销仅占 $10.1\%$。
 
 \vspace{3pt}
 \noindent\textbf{关键词：}电路良率估计、罕见事件分析、重要性采样、高维可靠性、代理建模、工艺波动。
@@ -77,34 +77,41 @@
 \section{引言}
 \label{sec:intro}
 
-工艺波动是纳米级集成电路（IC）签核中的一阶约束，随机的器件级涨落会扰动标称完全相同的晶体管，并将电路性能推过规格阈值。高西格玛参数良率估计旨在数十至上千维工艺波动空间中，准确量化由此引发的罕见失效概率 $P_f$（通常在 $10^{-5}$ 左右）。在高密度 SRAM 阵列中，这类罕见失效极少源于单个极端器件参数，而是由存储单元与外围晶体管之间的协同失配模式共同触发，形成本质上高维耦合的失效边界。进一步超越相对单调的存储器裕度边界，更广泛的模拟、混合信号与电压基准电路——包括多指标运算跨导放大器（OTA）、正反馈再生动态锁存比较器以及双侧容差带基准源——还引入了强非线性、高度弯曲乃至互不连通的多模态失效区域，其间交织着对立或正交的多种失效机制。因此，面向上述多样化电路的可靠签核，迫切需要在严格受限且无法随维度或边界复杂度膨胀的晶体管级 \spice{} 仿真预算内，实现准确且具统计置信保证的良率估计。
+工艺波动是纳米级集成电路（IC）签核中的一阶约束，随机的器件级涨落会扰动标称完全相同的晶体管，并将电路性能推过规格阈值。罕见事件参数良率估计旨在数十至上千维工艺波动空间中量化由此引发的失效概率 $P_f$（通常在 $10^{-5}$--$10^{-4}$ 或更低）。在高密度 SRAM 阵列中，这类罕见失效极少源于单个极端参数，而是由存储单元与外围晶体管之间的协同失配共同触发，形成耦合的高维失效边界。超越相对单调的存储器裕度边界，模拟、混合信号与电压基准电路——包括多指标运算跨导放大器（OTA）、再生动态锁存比较器与双侧容差带基准源——还引入了强弯曲、非单调及互不连通的多模态失效区域，其间并存对立或正交的多种失效机制。
 
-现有的高西格玛良率估计方法大致可分为三类。直接晶体管级蒙特卡洛（\mc{}）仿真严格无偏且不依赖边界几何，但在 $P_f \approx 10^{-5}$ 量级上达到标准的 $10\%$ 相对标准误判据约需 $10^7$ 次 \spice{} 仿真（第~\ref{sec:mc_accuracy} 节），在签核中代价过高。重要性采样（IS）及相关罕见事件采样方法通过将样本偏向失效区域并利用似然比重加权保持无偏，显著降低了仿真代价，但在高维或多模态工艺波动空间中统计效率会急剧恶化。代理辅助与混合方法借助学习模型近似电路响应或引导物理采样，进一步大幅削减了仿真代价，但有限训练标签往往难以准确刻画高维跨器件尾部外推行为——在强非线性与多模态边界下，容易在基于模型的估计中引入阈值偏差，或在混合采样方案中引发方向偏离与模式遗漏。因此，要在弯曲、多模态电路边界上兼顾高维效率与严格无偏性，仍需直面三项相互耦合的深层瓶颈。
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.68\linewidth]{fig_intro_motivation.pdf}
+\caption{(a)~全维 IS 遭遇正交权重塌缩与高方差；(b)~代理与混合估计器受尾部外推偏差与漏模影响。}
+\label{fig:intro_motivation}
+\end{figure}
 
-第一项瓶颈是高维协同失配下的失效发现难题。在涉及数百乃至上千个工艺变量的先进电路中，即便没有任何单个参数取极端值，多个器件的温和局部偏差仍可能通过协同作用恶化读裕度、增大延时或诱发功能失效。通用扁平回归器、全局低秩近似以及无结构代理模型忽略了晶体管的物理组织结构，容易压制单个效应较弱但联合效应显著的变量。在严格受限的 \spice{} 标签预算下，如何充分解析这类跨器件高阶交互以准确定位罕见高风险区域，仍是一项基础性挑战。
+现有的晶体管级良率估计方法大致沿袭三条路线。直接蒙特卡洛（\mc{}）仿真无偏且不依赖边界几何，但在 $P_f \approx 10^{-5}$ 处达到标准 $10\%$ 相对标准误判据（$\mathrm{FOM} \le 0.1$）约需 $10^7$ 次 \spice{} 仿真（第~\ref{sec:mc_accuracy} 节），在验证中代价过高。重要性采样（IS）及相关罕见事件采样方法长期主导 EDA 良率分析，其将样本移向失效域并按似然比 $p(x)/q(x)$ 重加权；然而在 $d \gg 1$ 维中构造可靠的全维提议 $q(x)$ 十分脆弱（图~\ref{fig:intro_motivation}(a)）：只要样本或聚类中心提议保留离轴正交偏移（$\lVert u_c\rVert \approx \sqrt{d-1}$），似然比方差便按 $\exp(\lVert u_c\rVert^2)$ 指数膨胀、有效样本量急剧塌缩；拟合高表达力归一化流虽可缓解形状失配，却需要高昂的仿真预算。代理辅助与混合方案利用学习近似降低仿真代价，但有限先验标签难以准确外推跨器件尾部：直接代理计数或边界近似会引入阈值偏差，代理驱动的全维 IS 仍面临高维提议失配，而静态代理筛选在强弯曲边界上则易漏掉断开模式并陷入伪收敛（图~\ref{fig:intro_motivation}(b)）。
 
-第二项瓶颈在于如何将高维失效发现转化为严格无偏且低方差的失效概率估计。现有的代理辅助与混合方案主要沿袭两条路线，但均面临根本性的统计障碍。一方面，在概率统计中直接以代理预测替代物理 \spice{} 仿真，会使最终精度完全受制于模型保真度：由于失效示性函数在阈值 $\tau$ 处存在不连续跳变且目标概率处于 $10^{-5}$ 量级，边界附近的微小尾部外推误差即可翻转足够多的通过/失效标签，引发显著的系统偏差，并常被表面极小的经验方差所掩盖（伪收敛）。另一方面，利用已发现的失效样本或代理模型构造全维重要性采样提议分布 $q(x)$ 并按似然比 $p(x)/q(x)$ 重加权，原则上可保持无偏，但在高维空间中构建精确的全维提议分布本身极为脆弱：除非平移中心恰好落在零正交冗余的最小范数 MPP 点 $x^*=\beta\bm{a}^*$ 上，否则残留的离轴正交分量（典型范数 $\lVert u_c\rVert \approx \sqrt{d-1}$）会使似然比方差按 $\exp(\lVert u_c\rVert^2)$ 指数膨胀、导致有效样本量急剧塌缩；而拟合高表达力的全维生成式提议分布不仅仿真代价高昂，仍存在提议支集失配的风险。
+绕开全维提议构造的一条自然替代范式是结构可靠性领域经典的\emph{线采样}（Line Sampling, LS）：沿重要单位方向 $\bm{a}$ 将波动向量分解为 $x = u + t\bm{a}$，保持全部 $(d-1)$ 个正交坐标服从精确先验（$w_\perp \equiv 1$），仅沿平行一维直线积分。由于不施加正交平移，线采样从构造上规避了正交权重退化。尽管具备这一优势，线采样在晶体管级 EDA 良率估计中鲜有落地，因为电路仿真暴露出三项具体障碍：
+\begin{enumerate}
+    \item \textbf{高维主轴获取与校准难题：}经典线采样预设已知精确方向 $\bm{a}^*$，但在 $d \sim 10^3$ 维下坐标有限差分 \spice{} 梯度每步需 $O(d)$ 次仿真，样本失效中心携带显著角度误差，而标称原点附近的代理梯度在弯曲电路上又存在标称漂移与尾部外推偏斜。
+    \item \textbf{逐线迭代求根开销与非单调偏差：}经典线采样与自适应线采样（ALS）在每条平行线上依赖迭代数值求根定位失效边界，每条线均需多次串行 \spice{} 评估，且在再生锁存器与模拟电路常见的非单调或多穿越截面上求根失败会直接引入偏差。
+    \item \textbf{多模态电路下的单区域假设：}经典线采样仅沿单一重要方向积分，而模拟与基准电路普遍存在对立或正交的互不连通失效模式；单遍筛选极易被主导模式垄断（伪收敛），简单累加区域估计量又会在重叠区域引入重复计数偏差。
+\end{enumerate}
 
-第三项瓶颈出现在将良率估计从相对单调的失效边界拓展至强非线性、多模态复杂失效几何之时。在强非线性电路中，罕见尾部边界往往高度弯曲甚至非单调，且与标称区行为显著偏离；因此，仅由有限 $0\sigma$--$2\sigma$ 先验标签训练的代理模型在向 $4\sigma$ 边界外推时容易产生明显的角度偏斜，若无法在不付出 $O(d)$ 有限差分 \spice{} 开销的前提下对该失配进行物理诊断与纠偏，将导致估计方差急剧膨胀乃至严重低估。与此同时，当多个互不连通的失效区域并存（如对立的双侧容差限或相互竞争的性能指标）时，单次静态筛选或单区域采样极易被标称区斜率最陡的主导模式垄断，静默漏掉隐匿或对立失效模式并引发伪收敛；而若将多个局部区域估计量简单累加，又会在采样域交叠处引入重复计数偏差。
-
-为在统一且自洽的框架内同时破解上述三项瓶颈，本文提出 \method{}（Device-Guided Orthogonal Ray-Axial Yield Estimation，器件引导正交射线轴向良率估计），一种面向高维电路良率分析的严格无偏闭环多模态估计框架。首先，针对有限标签下的高维协同失配发现，\method{} 在先验 \spice{} 标签上一次性训练并冻结器件结构化局部—全局交互代理，严格将其用作零 \spice{} 可微几何导航器。其次，为在不信任纯代理计数且绕开脆弱全维 IS 提议构造的前提下获得严格无偏的概率估计，\method{} 借鉴正交一维线采样思想：由 Top-$K$ 代理梯度提取初始尾部方向，将全部 $(d-1)$ 个正交坐标保持在精确先验分布上（$w_\perp \equiv 1$），并将解析条件尾概率 $\Phi(-c(u))$ 与零期望两点物理残差修正结合——从而同时避免了正交权重塌缩与昂贵的逐线迭代求根。最后，为确保强非线性与多模态边界上的几何精度与模式完备性，\method{} 集成了平行线偏斜诊断与紧凑草图阻尼改进 Hasofer--Lind--Rackwitz--Fiessler（iHL-RF）物理校准、补空间闭环模式发现以及闭式 Voronoi 域划分。
+为在统一框架内同时克服上述三项障碍，本文提出 \method{}（Device-Guided Orthogonal Ray-Axial Yield Estimation），一种面向晶体管级电路良率分析的多模态线采样估计器。通过将\emph{器件引导的几何导航}与\emph{正交一维物理积分}解耦，\method{} 同时规避了全维提议塌缩与直接代理计数偏差，并将线采样拓展至强弯曲、互不连通的多模态失效几何。
 
 本文的主要贡献概括如下：
 \begin{itemize}
-    \item \textbf{面向高维几何导航的器件结构化交互代理基座：}采用融合共享器件编码、全局电路上下文与乘法融合的冻结器件结构化局部—全局交互代理，从有限先验标签中建模跨器件协同失配，并以零 \spice{} 代价提供可微 Top-$K$ 尾部梯度、初始一维边界预测与外层控制变量。
-    \item \textbf{Top-$K$ 引导的正交一维轴向边界校准重要性采样：}绕开围绕离轴样本构造全维提议分布的固有障碍，由 Top-$K$ 尾部梯度提取初始模式主轴，按 $x = u + t\bm{a}$ 正交分解并保持正交分量服从精确先验（$w_\perp \equiv 1$），结合解析条件尾概率 $\Phi(-c(u))$ 与零期望两点物理残差修正评估每条直线。该机制对任意代理误差与边界曲率均保证\emph{严格无偏}，同时消除了正交似然比退化、FORM 线性化偏差以及经典线采样每线 $6$--$10$ 次求根的开销。
-    \item \textbf{闭环物理主轴校准与补空间 Voronoi 多模态集成：}为确保强非线性边界的几何保真度与多模态失效的完备覆盖，本文推导出平行线穿越离散度规律（$\mathrm{std}(c(u))\approx\tan\theta$），以关于维度 $d$ 为 $O(1)$ 的 \spice{} 代价自动触发紧凑方向草图阻尼 iHL-RF 物理校准；进一步通过迭代掩蔽已覆盖半空间（$\max_m \bm{a}_m^\top x \le \gamma$）挖掘隐匿与对立模式并剪除代理幻觉，结合闭式 Voronoi 截断下界 $t_{\mathrm{low}}^{(m)}(u)$ 将 $\R^d$ 划分为互不相交且完备覆盖的模式扇区，彻底杜绝重叠重复计数。
+    \item \textbf{无需 $O(d)$ 梯度的物理主轴获取与校准：}依托器件结构化代理（\hoist{}），无需额外 \spice{} 调用即由 Top-$K$ 尾部梯度提取初始失效方向，提出平行线穿越离散度规律物理诊断外推偏斜，并采用每次迭代代价与维度 $d$ 无关的随机正交阻尼 iHL-RF 完成主轴校准。
+    \item \textbf{无求根且固定样本量无偏的正交一维轴向积分：}保持全部 $(d-1)$ 个正交坐标服从先验（$w_\perp \equiv 1$）以消除全维权重退化，以解析条件尾概率叠加独立一维 MIS 残差修正取代经典逐线迭代求根，在固定少量单线 \spice{} 代价下对任意边界曲率均保证固定样本量无偏性（命题~1）。
+    \item \textbf{补空间多模态发现与闭式 Voronoi 划分：}通过迭代掩蔽已覆盖半空间并结合物理射线筛选挖掘对立与正交失效模式，进一步借助精确闭式 Voronoi 截断下界划分 $\R^d$，在不重复计数的前提下将线采样拓展至断开多模态失效域。
+    \item \textbf{六电路全面实验验证：}在跨越 $d=15$ 至 $1203$ 的六个 FreePDK45 \spice{} 基准电路（三个 SRAM 阵列、运放、动态比较器与电压基准源）上，\method{} 仅用 $1{,}240$--$2{,}655$ 次 \spice{} 调用即达 $0.7\%$--$6.1\%$ 误差（相对 $\mathrm{FOM}=0.1$ 直接 \mc{} 加速 $66.6\times$--$1545\times$，较 $\pm 10\%$ 误差内七个竞争基线省 $1.5\times$--$35.7\times$），十种子取得 $60/60$ 收敛（$0/60$ 失败），且 $1203$ 维下训练后纯 CPU 开销仅占 $10.1\%$。
 \end{itemize}
 
-我们在涵盖四个电路领域、维度从 $d=15$ 跨越至 $1203$ 的六个 FreePDK45 \spice{} 基准电路上验证了 \method{}：包括外围复杂度递增的三个 SRAM 读干扰电路（18 维、243 维与 1203 维，均由 $5\times 10^6$ 次直接 \mc{} 验证）以及三个跨领域电路——多指标运放（\texttt{ota5\_joint3m}，$d=15$）、强非线性动态锁存比较器（\texttt{strongarm30}，$d=30$）和双侧容差带 CMOS 电压基准源（\texttt{bgr24\_band}，$d=24$）。在全部六个基准上，\method{} 相比直接 \mc{} 取得最高 $4032\times$ 加速，相比代理引导筛选方法减少 $1.5\times$--$3.0\times$ 总 \spice{} 调用，在跨领域电路上比所有收敛的 IS 与流基线少用 $2.3\times$--$41.3\times$ 仿真次数，实现 10 组随机种子下 $60/60$ 收敛与 $0/60$ 精度失败，且在 $1203$ 维下算法耗时占比仅 $1.8\%$。
-
-本文其余部分安排如下：第~\ref{sec:background} 节介绍高西格玛良率问题建模、蒙特卡洛收敛判据、重要性采样/线采样与代理辅助相关工作及估计目标；第~\ref{sec:method} 节给出 \method{} 框架总览并按流水线详述各阶段模块，包括器件结构化代理骨干、Top-$K$ 尾部定向与物理校准、补空间 Voronoi 多模态划分及正交一维轴向积分；第~\ref{sec:exp} 节报告实验结果与机理分析；第~\ref{sec:conclusion} 节总结全文。
+本文其余部分安排如下：第~\ref{sec:background} 节介绍罕见事件良率建模、蒙特卡洛收敛判据、重要性采样/线采样与代理辅助相关工作及估计目标；第~\ref{sec:method} 节给出 \method{} 总览并详述各阶段流水线；第~\ref{sec:exp} 节报告实验结果、受控维度扩展探针、与经典线采样的递进对比、组件消融、鲁棒性、运行时间分解与局限性讨论；第~\ref{sec:conclusion} 节总结全文。
 
 % ===========================================================================
 \section{预备知识与相关工作}
 \label{sec:background}
 
-\subsection{高西格玛良率问题建模}
+\subsection{罕见事件良率问题建模}
 \label{sec:formulation}
 
 设 $x \in \R^d$ 为服从独立标准高斯先验 $p(x) = \mathcal{N}(0, I_d)$ 的归一化工艺波动向量。其每个分量对应一项映射为标准正态分布的物理波动源——如晶体管阈值电压（$v_{\text{th0}}$）、低场迁移率（$\mu_0$）或亚阈值偏置（$v_{\text{off}}$）；相关或非高斯工艺参数可通过标准等概率变换（如 Cholesky 白化或 Nataf/Rosenblatt 变换）映射至该独立标准高斯空间。给定电路网表与一次波动样本 $x$，晶体管级 \spice{} 仿真输出标量性能指标 $y = f_{\text{SPICE}}(x)$，例如读干扰电压、比较器判决裕度、放大器增益/功耗联合指标或基准电压输出偏差。
@@ -116,7 +123,7 @@
 \end{equation}
 对应的参数良率为 $Y = 1 - P_f$。为便于第~\ref{sec:method} 节表述，记有符号失效裕度为 $g(x) = s(f_{\text{SPICE}}(x) - \tau)$，失效域为 $F = \{x \in \R^d : g(x) \ge 0\}$，并简记 $\Ind_F(x) \equiv I_\tau(x)$。
 
-在实际集成电路中，$x$ 往往同时包含 $N_{\text{dev}}$ 个晶体管的器件局部失配参数以及可选的片级全局偏移。尽管各坐标在先验 $p(x)=\mathcal{N}(0,I_d)$ 下相互独立，电路传输函数 $f_{\text{SPICE}}(x)$ 会通过共享节点、差分对、电流镜与位线负载将不同晶体管非线性地耦合在一起。因此，高西格玛失效很少沿单一坐标轴发生，而是沿跨器件协同失配方向出现，并且在模拟、混合信号与电压基准电路中常常形成高度弯曲、非单调乃至互不连通的多模态失效域 $F = \bigcup_{m=1}^M F_m$（例如对立的双侧容差带或相互竞争的多指标规格）。
+在实际集成电路中，$x$ 往往同时包含 $N_{\text{dev}}$ 个晶体管的器件局部失配参数以及可选的片级全局偏移。尽管各坐标在先验 $p(x)=\mathcal{N}(0,I_d)$ 下相互独立，电路传输函数 $f_{\text{SPICE}}(x)$ 会通过共享节点、差分对、电流镜与位线负载将不同晶体管非线性地耦合在一起。因此，罕见电路失效很少沿单一坐标轴发生，而是沿跨器件协同失配方向出现，并且在模拟、混合信号与电压基准电路中常常形成高度弯曲、非单调乃至互不连通的多模态失效域 $F = \bigcup_{m=1}^M F_m$（例如对立的双侧容差带或相互竞争的多指标规格）。
 
 \subsection{蒙特卡洛精度与收敛判据}
 \label{sec:mc_accuracy}
@@ -136,128 +143,72 @@
     \mathrm{FOM}_{\text{MC}} = \sqrt{\frac{1-P_f}{NP_f}} \approx (NP_f)^{-1/2}, \qquad P_f \ll 1.
     \label{eq:fom_mc}
 \end{equation}
-可见直接 \mc{} 的精度完全取决于期望观测到的失效次数 $NP_f$。要满足业界广泛采用的签核收敛判据 $\mathrm{FOM} \le 0.1$，至少需要 $NP_f \approx 100$ 个独立失效样本；在 $P_f \approx 10^{-5}$ 时，这意味着高达 $N \approx 10^7$ 次晶体管级 \spice{} 仿真，在常规验证流程中难以承受。但需注意，经验指标 $\widehat{\mathrm{FOM}} \le 0.1$ 仅在估计量严格无偏且覆盖所有贡献失效模式时才代表真实精度；有偏或漏模的估计量同样可能满足 $\widehat{\mathrm{FOM}} \le 0.1$ 却严重低估 $P_f$，即所谓\emph{伪收敛}（false convergence）。
+可见直接 \mc{} 的精度完全取决于期望观测到的失效次数 $NP_f$。要满足业界广泛采用的签核收敛判据 $\mathrm{FOM} \le 0.1$，至少需要 $NP_f \approx 100$ 个独立失效样本；在 $P_f \approx 10^{-5}$ 时，这意味着高达 $N \approx 10^7$ 次晶体管级 \spice{} 仿真，在常规验证流程中难以承受。但需注意，经验指标 $\widehat{\mathrm{FOM}} \le 0.1$ 仅在估计量无偏且覆盖所有贡献失效模式时才代表真实精度；有偏或漏模的估计量同样可能满足 $\widehat{\mathrm{FOM}} \le 0.1$ 却严重低估 $P_f$，即所谓\emph{伪收敛}（false convergence）。
 
 \subsection{罕见事件重要性采样与线采样}
 \label{sec:is_bottleneck}
 
-重要性采样（IS）通过从在失效域 $F$ 附近集中概率质量的提议分布 $q(x)$ 采样，并按似然比 $w(x) = p(x)/q(x)$ 重加权来加速罕见事件估计。只要满足 $\mathrm{supp}(q) \supseteq F$，该估计量严格无偏，但其方差由二阶矩 $\E_q[I_\tau(x)\,w(x)^2]$ 决定。在电路良率分析领域，早期几何方法通过定位最小范数失效点（MNIS）、多失效边界采样（IBS）或尺度方差放大（SSS）来提升效率；随后的聚类与自适应混合方法——包括超球面聚类（HSCS）、自适应重要性采样（AIS）、自适应聚类采样（ACS）以及子集模拟——将覆盖范围拓展至多失效区域；近年来的 OptiMIS 则进一步利用归一化流拟合复杂失效流形。
+重要性采样（IS）通过从在失效域 $F$ 附近集中概率质量的提议分布 $q(x)$ 采样，并按似然比 $w(x) = p(x)/q(x)$ 重加权来加速罕见事件估计。只要满足 $\mathrm{supp}(q) \supseteq F$，该估计量无偏，但其方差由二阶矩 $\E_q[I_\tau(x)\,w(x)^2]$ 决定。在电路良率分析领域，早期几何与混合方法通过混合高斯平移（MIS）、定位最小范数失效点（MNIS）、球面采样、多失效边界采样（IBS）或尺度方差放大（SSS）来提升效率；随后的聚类、变分与自适应混合方法——包括超球面聚类（HSCS）、自适应重要性采样（AIS）、自适应聚类采样（ACS）、变分重要性采样（VIS）以及子集模拟——将覆盖范围拓展至多失效区域；近年来的 OptiMIS 则进一步利用神经样条流拟合复杂失效流形。
 
 然而在高维波动空间（$d \gg 1$）中，全维平移提议分布 $q(x) = \mathcal{N}(x_c, I_d)$ 的性能高度取决于中心 $x_c$ 是否携带正交冗余误差。若 $x_c$ 恰好落在平面边界的\emph{精确}最小范数 MPP 点 $x^* = \beta\bm{a}^*$ 上，其正交分量为零（$u^* = 0$），正交似然比保持为 1。但在实际高维电路中，样本中心、聚类中心与自适应提议分布（以及高维有限预算范数搜索）往往将 $q(x)$ 置于经验发现的失效样本 $x_c \in F$ 处，其垂直于 $\bm{a}^*$ 的 $(d-1)$ 维正交分量 $u_c$ 尖锐集中在 $\lVert u_c\rVert_2^2 \approx d - 1$ 附近。将全部 $d$ 个坐标平移至离轴中心会把 $q(x)$ 放在先验低密度山脚上，使似然比二阶矩随 $\lVert u_c\rVert_2^2$ 呈指数级膨胀，最终导致极个别样本垄断加权和、有效样本量（ESS）塌缩至 1 附近，全维基线要么难以收敛，要么遗漏高概率失效主脊。
 
-另一条来自结构可靠性的技术谱系从根源上避免了正交坐标平移。一阶可靠性方法（FORM）借助 Hasofer--Lind--Rackwitz--Fiessler（HL-RF）迭代寻找 MPP 并近似 $P_f \approx \Phi(-\beta)$，但其在黑盒电路上需 $O(d)$ 梯度评估且在弯曲边界上存在严重曲率偏差。结构可靠性线采样（Line Sampling）则保持 $(d-1)$ 维正交先验 $p_\perp(u)$ 不变，沿平行一维直线 $u + t\bm{a}$ 执行积分。尽管该机制消除了正交权重退化，但经典线采样在高维晶体管级 EDA 中鲜有落地：它事先假定已知精确的高维失效方向，每条直线需消耗 $6$--$10$ 次迭代求根 \spice{} 仿真，且一旦遇到非单调或多穿越截面求根失败便会引入偏差。
+另一条来自结构可靠性的技术谱系从根源上避免了正交坐标平移。一阶可靠性方法（FORM）借助 Hasofer--Lind--Rackwitz--Fiessler（HL-RF）迭代寻找 MPP 并近似 $P_f \approx \Phi(-\beta)$，但其在黑盒电路上需 $O(d)$ 梯度评估且在弯曲边界上存在曲率偏差。结构可靠性线采样（Line Sampling, LS）则保持 $(d-1)$ 维正交先验 $p_\perp(u)$ 不变，沿平行一维直线 $u + t\bm{a}$ 执行积分，从构造上消除了正交权重退化，并拓展至灵敏度与非精确可靠性分析。自适应线采样（ALS）利用沿采样直线求得的边界交点更新重要方向，而元模型线采样、组合线采样（Combination LS）与贝叶斯主动学习线采样等变体则将代理或近似边界与逐线细化相结合。然而，经典 LS 与 ALS 仍须在每条平行线上执行迭代数值求根，在非单调或多穿越截面上求根失败会产生偏差，且均假定单一重要方向。\method{} 通过代理引导寻轴与随机正交校准、无求根固定代价一维残差积分以及补空间 Voronoi 划分，系统消除了这三项瓶颈。
 
 \subsection{代理辅助与混合良率分析}
 \label{sec:related_surrogate}
 
-代理辅助方法通过学习电路响应 $f_{\text{SPICE}}(x)$ 或失效边界的低成本近似来压缩物理仿真预算。代表性工作涵盖低秩张量近似（LRTA）、高维贝叶斯优化（HDBO）、等概率局部响应面（ELRSM）、收缩深度核主动学习（ASDK）、基于学习的 SRAM 读访问时序分解与失效边界模型，以及面向高维模拟良率优化的子空间分解高斯过程。尽管这类方法显著加速了探索，但扁平或全局回归器在有限标签下难以刻画跨器件协同失配，且在 $P_f \approx 10^{-5}$ 时直接统计代理预测失效会把阈值 $\tau$ 附近的微小回归误差放大为显著概率偏差。
+代理辅助方法通过学习电路响应 $f_{\text{SPICE}}(x)$ 或失效边界的低成本近似来压缩物理仿真预算。代表性工作涵盖统计阻断（Statistical Blockade）、低秩张量近似（LRTA）、高维贝叶斯优化（HDBO）、等概率局部响应面（ELRSM）、收缩深度核主动学习（ASDK）、基于学习的 SRAM 读访问时序分解与失效边界模型，以及面向高维模拟良率优化的子空间分解高斯过程。尽管这类方法显著加速了探索，但扁平或全局回归器在有限标签下难以刻画跨器件协同失配，且在 $P_f \lesssim 10^{-4}$ 时直接统计代理预测失效会把阈值 $\tau$ 附近的微小回归误差放大为显著概率偏差。
 
 混合框架则将学习模型与物理采样结合以维护统计有效性。基于流模型或代理驱动的 IS 方法（如 OptiMIS 与 FUSIS）利用学习模型构造全维提议分布并保留似然比重加权，但仍面临高维提议支集失配与高昂的提议拟合开销。另一条互补路线采用代理引导的分层验证（\hoist{}），通过器件结构化局部—全局交互代理捕捉跨器件失配，并以 \spice{} 验证的 Top-$K$ 集合与有限总体分层审计锚定概率估计。然而，此类静态有限总体筛选在强非线性边界上仍对尾部外推偏斜较为敏感，且在多模态电路中容易对断开或隐匿的失效模式覆盖不足。
 
 \subsection{良率估计目标}
 \label{sec:objective}
 
-给定高斯先验 $p(x)$、晶体管级仿真黑盒 $f_{\text{SPICE}}(x)$、规格阈值 $\tau$ 与失效方向 $s$，本文的目标是构造严格无偏的失效概率估计量 $\hat{P}_f$，在高维存储器电路及多模态强非线性跨领域电路上均满足指定精度目标 $\mathrm{FOM}(\hat{P}_f) \le \rho^\star$（$\rho^\star = 0.1$），同时最小化总 \spice{} 仿真次数（显式计入前期代理训练、边界探测、主轴校准及全部验证样本）。第~\ref{sec:method} 节将给出实现该目标的 \method{} 完整框架。
+给定高斯先验 $p(x)$、晶体管级仿真黑盒 $f_{\text{SPICE}}(x)$、规格阈值 $\tau$ 与失效方向 $s$，本文的目标是构造对任意固定样本量均保持无偏的失效概率估计量 $\hat{P}_f$，在高维存储器电路及多模态强非线性跨领域电路上均满足指定精度目标 $\mathrm{FOM}(\hat{P}_f) \le \rho^\star$（$\rho^\star = 0.1$），同时最小化总 \spice{} 仿真次数（显式计入前期代理训练、边界探测、主轴校准及全部验证样本）。第~\ref{sec:method} 节将给出实现该目标的 \method{} 完整框架。
 
 % ===========================================================================
 \section{\method{} 方法论}
 \label{sec:method}
 
 \begin{figure}[htbp]
-\centering
-\resizebox{\linewidth}{!}{
-\begin{tikzpicture}[
-    font=\footnotesize,
-    block/.style={draw=#1!75!black, fill=#1!7, rounded corners=2pt,
-        line width=0.6pt, align=center, minimum height=9.5mm,
-        minimum width=29mm, inner sep=3.5pt},
-    core/.style={draw=#1!85!black, fill=#1!12, rounded corners=2pt,
-        line width=0.75pt, align=center, minimum height=9.5mm,
-        minimum width=31mm, inner sep=3.5pt},
-    arrow/.style={-{Latex[length=2mm,width=1.2mm]}, line width=0.65pt,
-        draw=black!60},
-    group/.style={font=\scriptsize\bfseries, text=#1!70!black},
-    brace/.style={draw=#1!55, line width=0.5pt},
-    node distance=9mm and 10mm
-]
-    \definecolor{hoistblue}{RGB}{55,101,164}
-    \definecolor{hoistgreen}{RGB}{50,137,111}
-    \definecolor{hoistorange}{RGB}{204,120,48}
-    \definecolor{hoistred}{RGB}{165,45,58}
-
-    \node[block=hoistblue] (spice0) {\shortstack{初始 \spice{}\\先验标签 $\mathcal{D}_0$}};
-    \node[core=hoistblue, right=of spice0] (sur) {\shortstack{器件结构化\\代理模型 $\hat{y}(x)$}};
-    \node[block=hoistgreen, right=12mm of sur] (topk) {\shortstack{Top-$K$ 尾部\\梯度聚类定向}};
-    \node[core=hoistgreen, right=of topk] (cal) {\shortstack{平行线偏斜诊断\\与 iHL-RF 校准}};
-
-    \node[block=hoistorange, below=14mm of cal] (comp) {\shortstack{补空间闭环\\模式发现}};
-    \node[core=hoistorange, left=of comp] (vor) {\shortstack{闭式 Voronoi\\截断界 $t_{\mathrm{low}}(u)$}};
-    \node[core=hoistred, left=12mm of vor] (bcdis) {\shortstack{正交一维轴向积分\\$\Phi(-c)+$ 物理残差}};
-    \node[block=hoistred, left=of bcdis] (est) {\shortstack{严格无偏 $\widehat{P}_f$\\且 $\mathrm{FOM} \le \rho^\star$}};
-
-    \draw[arrow] (spice0) -- (sur);
-    \draw[arrow] (sur) -- (topk);
-    \draw[arrow] (topk) -- (cal);
-    \draw[arrow] (cal) -- (comp);
-    \draw[arrow] (comp) -- (vor);
-    \draw[arrow] (vor) -- (bcdis);
-    \draw[arrow] (bcdis) -- (est);
-
-    \draw[-{Latex[length=1.8mm,width=1.1mm]}, dashed, line width=0.6pt,
-        draw=hoistorange!80!black] (comp.north west) to[out=135,in=-45,looseness=0.7]
-        node[above, sloped, font=\scriptsize, text=hoistorange!80!black] {新发现模式主轴}
-        (topk.south east);
-
-    \draw[brace=hoistblue] ($(spice0.north west)+(0,2.5mm)$)
-        -- node[group=hoistblue, above=1.2mm] {阶段 1：代理骨干（一次性冻结）}
-        ($(sur.north east)+(0,2.5mm)$);
-    \draw[brace=hoistgreen] ($(topk.north west)+(0,2.5mm)$)
-        -- node[group=hoistgreen, above=1.2mm] {阶段 2：Top-$K$ 定向与物理校准}
-        ($(cal.north east)+(0,2.5mm)$);
-    \draw[brace=hoistorange] ($(vor.south west)+(0,-2.5mm)$)
-        -- node[group=hoistorange, below=1.2mm] {阶段 3：补空间发现与 Voronoi 划分}
-        ($(comp.south east)+(0,-2.5mm)$);
-    \draw[brace=hoistred] ($(est.south west)+(0,-2.5mm)$)
-        -- node[group=hoistred, below=1.2mm] {阶段 4：无偏一维轴向积分}
-        ($(bcdis.south east)+(0,-2.5mm)$);
-\end{tikzpicture}
-}
-\caption{\method{} 端到端流水线。阶段 1 仅在先验 \spice{} 标签上训练一次并冻结器件结构化交互代理；阶段 2 以零 \spice{} 代价提取 Top-$K$ 梯度主轴并经平行锚点线与阻尼 iHL-RF 物理校准偏斜方向；阶段 3 运行补空间闭环模式发现并按闭式 Voronoi 界划分 $\R^d$；阶段 4 执行正交一维轴向边界校准积分，输出正交似然比恒为 1（$w_\perp\equiv 1$）的严格无偏估计量 $\widehat{P}_f$。}
-\label{fig:overview}
+    \centering
+    \includegraphics[width=0.78\linewidth]{fig_m0_overview.pdf}
+    \caption{\method{} 良率估计框架总览。}
+    \label{fig:overview}
 \end{figure}
 
 \subsection{算法总览}
 \label{sec:algo_overview}
 
-图~\ref{fig:overview} 与算法~\ref{alg:dorax} 展示了 \method{} 的端到端工作流。\method{} 既不直接统计代理预测的失效数，也不拟合全维 $d$ 元重要性采样提议分布，而是通过依次衔接的四个阶段将\emph{几何导航}与\emph{统计积分}彻底解耦：
+图~\ref{fig:overview} 与算法~\ref{alg:dorax} 展示了 \method{} 的端到端工作流。\method{} 既不直接统计代理预测的失效数，也不拟合全维 $d$ 元重要性采样提议分布，而是立足正交一维线采样范式，通过依次衔接的四个阶段将\emph{几何导航}与\emph{统计积分}清晰解耦：
 \begin{enumerate}
-    \item \textbf{阶段 1——器件结构化交互代理（第~\ref{sec:method_surrogate} 节）：}利用 $N_{\mathrm{train}}$ 个标准先验 \spice{} 标签 $\mathcal{D}_0$（通常不含罕见失效）一次性训练局部—全局交互代理 $\hat{y}(x)$ 并永久冻结。
-    \item \textbf{阶段 2——Top-$K$ 尾部定向与物理校准（第~\ref{sec:method_c2} 节）：}在 $\hat{y}(x)$ 上以零 \spice{} 代价执行可微推理，由 Top-$K$ 尾部梯度提取初始模式主轴；随后借助平行锚点线物理诊断外推偏斜，必要时触发紧凑方向草图阻尼 iHL-RF 校准。
-    \item \textbf{阶段 3——补空间发现与 Voronoi 划分（第~\ref{sec:method_c3} 节）：}迭代掩蔽已覆盖半空间，在未覆盖补空间内重新查询 Top-$K$ 梯度以发现隐匿与对立模式并剪除代理幻觉；已验证主轴沿每条一维直线导出精确闭式 Voronoi 划分。
-    \item \textbf{阶段 4——正交一维轴向积分（第~\ref{sec:method_c1} 节）：}在各 Voronoi 扇区内保持全部 $(d-1)$ 个正交坐标服从精确先验（$w_\perp \equiv 1$），仅沿一维模式主轴结合解析尾概率 $\Phi(-c(u))$ 与零期望物理残差修正完成积分。
+    \item \textbf{阶段 1——器件结构化交互代理（第~\ref{sec:method_surrogate} 节）：}利用 $N_{\mathrm{train}}$ 个标准先验 \spice{} 标签 $\mathcal{D}_0$（通常不含罕见失效）一次性训练局部—全局交互代理 $\hat{y}(x)$。
+    \item \textbf{阶段 2——Top-$K$ 尾部定向与物理校准（第~\ref{sec:method_c2} 节）：}在 $\hat{y}(x)$ 上执行可微推理，无需额外 \spice{} 调用即由 Top-$K$ 尾部梯度提取初始模式主轴；随后借助平行锚点线物理诊断外推偏斜，必要时触发随机正交方向导数阻尼 iHL-RF 校准。
+    \item \textbf{阶段 3——补空间发现与 Voronoi 划分（第~\ref{sec:method_c3} 节）：}迭代掩蔽已覆盖半空间，在未覆盖补空间内重新查询 Top-$K$ 梯度以发现隐匿与对立模式并剪除虚假候选；已验证主轴沿每条一维直线导出精确闭式 Voronoi 划分。
+    \item \textbf{阶段 4——正交一维轴向积分（第~\ref{sec:method_c1} 节）：}在各 Voronoi 扇区内保持全部 $(d-1)$ 个正交坐标服从精确先验（$w_\perp \equiv 1$），每条一维直线以两次自适应割线定界探针形成 $\tilde{c}_m(u)$，并叠加两次独立的 1D MIS 物理残差探针，对任意边界曲率与代理误差均保证固定样本量无偏性。
 \end{enumerate}
-尤为关键的是，冻结代理\emph{从不}直接输出失效概率；每一个失效示性值均严格来自物理 \spice{} 仿真，因而不论代理精度如何均保证严格统计无偏。
+尤为关键的是，代理模型从不直接输出失效概率；每一个失效示性值均完全来自物理 \spice{} 仿真。
 
 \begin{algorithm}[htbp]
 \caption{\method{} 良率估计完整流程}
 \label{alg:dorax}
 \begin{algorithmic}[1]
 \Require 先验标签 $\mathcal{D}_0$、规格阈值 $\tau$、失效方向 $s$、精度目标 $\rho^\star$、\spice{} 预算
-\Ensure 严格无偏失效概率估计 $\widehat{P}_f$ 及 $\mathrm{FOM}$
-\State 在 $\mathcal{D}_0$ 上训练器件结构化交互代理模型 $\hat{y}(x)$ 并永久冻结 $\hat{y}$ \Comment{阶段 1}
+\Ensure 失效概率估计 $\hat{P}_f$ 及 $\mathrm{FOM}$
+\State 在 $\mathcal{D}_0$ 上训练器件结构化交互代理模型 $\hat{y}(x)$ \Comment{阶段 1}
 \State 利用 $\hat{y}$ 筛选 $N_{\mathrm{pool}}$ 个标准高斯候选点；对 Top-$K$ 梯度 $\nabla_x \hat{y}(x)$ 做球面余弦聚类，获得初始主轴 $\{\hat{\bm{a}}_m\}$ \Comment{阶段 2}
 \State \textbf{重复}（闭环物理校准与补空间模式发现）
     \State \quad 对每个未验证主轴 $\hat{\bm{a}}_m$：做原点射线定界求 $c_0$，并由 \spice{} 探测 $n_a$ 条平行锚点线
-    \State \quad \textbf{若} $\mathrm{std}(c(u)) > \tau_\theta$ \textbf{则} 运行 $r$ 维草图阻尼 iHL-RF 物理校准，得到校准主轴 $\hat{\bm{a}}_{\mathrm{cal}}$
-    \State \quad 剔除零物理失效的幻觉模式，并合并指向同一物理边界的重复校准轴（$\cos > \rho_{\mathrm{merge}}$）
+    \State \quad \textbf{若} $\mathrm{std}(c(u)) > \tau_\theta$ 或定界成功率偏低 \textbf{则} 运行 $r$ 方向随机阻尼 iHL-RF 物理校准，得到校准主轴 $\hat{\bm{a}}_{\mathrm{cal}}$
+    \State \quad 剔除零物理失效的虚假模式，并合并指向同一物理边界的重复校准轴（$\cos > \rho_{\mathrm{merge}}$）
     \State \quad 掩蔽已覆盖区域 $\max_m \bm{a}_m^\top x \le \gamma$，在补空间内重新查询 Top-$K$ 梯度以发现角度相异的新模式 \Comment{阶段 3}
 \State \textbf{直至} 无新物理失效模式出现
-\State 由已验证主轴 $\{\bm{a}_1,\dots,\bm{a}_M\}$ 构建闭式 Voronoi 下界 $t_{\mathrm{low}}^{(m)}(u)$
+\State 由已验证主轴与偏置 $\{(\bm{a}_m, c_m)\}_{m=1}^M$ 构建闭式 Voronoi 下界 $t_{\mathrm{low}}^{(m)}(u)$
 \Repeat \Comment{阶段 4}
     \State 为活跃模式抽取对偶正交线对 $(u, -u)\sim p_\perp$
-    \State 通过割线/在线残差头预测 $c_m(u)$，并施加截断 $\tilde{c}_m(u)=\max(c_m(u), t_{\mathrm{low}}^{(m)}(u))$
-    \State 每条线评估 $N_r$ 个物理 1D MIS 探针，按式~\eqref{eq:bcd_identity} 计算无偏估计 $\hat{g}_m(u)$
-    \State 应用零 \spice{} 外层控制变量与精确鞅批次汇聚，更新 $\widehat{P}_f$ 与 $\mathrm{FOM}$
+    \State 评估两次自适应割线定界探针得到 $c_m(u)$，并施加截断 $\tilde{c}_m(u)=\max(c_m(u), t_{\mathrm{low}}^{(m)}(u))$
+    \State 每条线独立抽取 $N_r$ 个 1D MIS 物理探针，按式~\eqref{eq:bcd_identity} 计算无偏估计 $\hat{g}_m(u)$
+    \State 应用独立随机流外层控制变量与鞅批次汇聚，更新 $\hat{P}_f$ 与 $\mathrm{FOM}$
 \Until{连续两批满足 $\mathrm{FOM}\le \rho^\star$ 或耗尽预算}
 \end{algorithmic}
 \end{algorithm}
@@ -265,68 +216,54 @@
 \subsection{阶段 1：器件结构化交互代理}
 \label{sec:method_surrogate}
 
-在包含 $m = N_{\text{dev}}$ 个晶体管的高维电路（如 1203 维 SRAM 阵列中 $m=401$）中，将 $x \in \R^d$ 视为无结构扁平向量会掩盖同一器件内部参数的物理归属，在有限训练标签 $N_{\mathrm{train}}$ 下难以扩展。为此，\method{} 将 $x$ 按晶体管组织为器件级参数向量 $\{x^{(j)} \in \R^p\}_{j=1}^m$（表征每个晶体管的 $p$ 个局部工艺波动参数），拼接可学习的 MOS 器件类型嵌入 $\bm{e}_{t_j}\in\R^{d_h}$，并经共享两层局部编码器将每个晶体管映射为器件 Token $\bm{h}_j \in \R^{d_h}$。
+在包含 $N_{\text{dev}}$ 个晶体管的高维电路（图~\ref{fig:surrogate_arch} 中记作 $m$，如 1203 维 SRAM 阵列中 $N_{\text{dev}}=401$）中，将 $x \in \R^d$ 视为无结构扁平向量会掩盖同一器件内部参数的物理归属，在有限训练标签 $N_{\mathrm{train}}$ 下难以扩展。遵循 \hoist{} 的器件结构化局部—全局编码骨干架构（如图~\ref{fig:surrogate_arch} 所示），\method{} 将 $x$ 按晶体管组织为器件级参数向量 $\{x^{(j)} \in \R^p\}_{j=1}^{N_{\text{dev}}}$（表征每个晶体管的 $p$ 个局部工艺波动参数），拼接可学习的 MOS 器件类型嵌入 $\bm{e}_{t_j}\in\R^{d_h}$，并经共享两层局部编码器将每个晶体管映射为器件 Token $\bm{h}_j \in \R^{d_h}$。
 
-为在无需 $O(m^2)$ 两两注意力开销的前提下解析跨器件协同失配，每个器件 Token 先经线性压缩并按确定性网表顺序拼接——保留存储单元、外围电路与模拟晶体管各自独特的电学角色——随后通过轻量级两层全局 MLP 生成样本专属的电路全局上下文 $\bm{g}\in\R^{d_h}$。该全局上下文再广播回每个器件，经共享融合网络执行乘法式局部—全局调制 $[\bm{h}_j,\, \bm{g},\, \bm{h}_j \odot \bm{g}]$，输出上下文感知 Token $\{\bm{u}_j\}_{j=1}^m$；最后由跨器件均值与最大池化拼接送入紧凑 MLP 读出头预测连续标量响应 $\hat{y}(x)$。
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\linewidth]{fig_m0_surrogate_arch.pdf}
+    \caption{阶段 1 器件结构化局部—全局交互代理网络架构。}
+    \label{fig:surrogate_arch}
+\end{figure}
 
-该代理模型仅在先验采样的 $\mathcal{D}_0 = \{(x_i, f_{\text{SPICE}}(x_i))\}_{i=1}^{N_{\mathrm{train}}}$ 上采用阈值感知加权回归训练一次并立即冻结。由于 $\hat{y}(x)$ 关于 $x$ 光滑且完全可微，对上万候选点计算 $\hat{y}(x)$ 及其输入梯度 $\nabla_x \hat{y}(x)$ 仅需毫秒级时间且零额外 \spice{} 开销。在 \method{} 中，冻结代理严格作为几何导航器，用于提供 Top-$K$ 模式主轴、初始一维边界预测与零 \spice{} 外层控制变量。
+为在无需 $O(N_{\text{dev}}^2)$ 两两注意力开销的前提下解析跨器件协同失配，每个器件 Token 先经线性压缩并按确定性网表顺序拼接——保留存储单元、外围电路与模拟晶体管各自独特的电学角色——随后通过轻量级两层全局 MLP 生成样本专属的电路全局上下文 $\bm{g}\in\R^{d_h}$。该全局上下文再广播回每个器件，经共享融合网络执行乘法式局部—全局调制 $[\bm{h}_j,\, \bm{h}_j \odot \bm{g},\, \bm{g}]$，输出上下文感知 Token $\{\bm{u}_j\}_{j=1}^{N_{\text{dev}}}$；最后由跨器件均值与最大池化拼接送入紧凑 MLP 读出头预测连续标量响应 $\hat{y}(x)$。
+
+该代理模型仅在先验采样的 $\mathcal{D}_0 = \{(x_i, f_{\text{SPICE}}(x_i))\}_{i=1}^{N_{\mathrm{train}}}$ 上采用阈值感知加权回归训练一次，此后永久冻结（阶段 2--4 不再更新任何神经网络权重）。由于 $\hat{y}(x)$ 关于 $x$ 光滑且完全可微，对上万候选点计算 $\hat{y}(x)$ 及其输入梯度 $\nabla_x \hat{y}(x)$ 仅需毫秒级时间且无需额外 \spice{} 调用。在 \method{} 中，代理仅作为几何导航器，用于提供 Top-$K$ 模式主轴、初始单线定界中心与外层控制变量。
 
 \subsection{阶段 2：Top-$K$ 尾部定向与物理主轴校准}
 \label{sec:method_c2}
 
-为消除正交似然比退化，\method{} 将在阶段 4（第~\ref{sec:method_c1} 节）沿单位失效主轴 $\bm{a} \in \R^d$ 积分，同时将全部 $(d-1)$ 个正交坐标保持在精确先验分布上。尽管该轴向估计量对任意单位主轴 $\bm{a}$ 均严格无偏，但其外层线间方差 $\mathrm{Var}_{u\sim p_\perp}(P_f(u))$ 强烈依赖于 $\bm{a}$ 与 MPP 处真实失效面法向 $\bm{a}^*$ 的对准程度：严重偏斜的主轴会导致条件单线概率在不同平行线 $u$ 上剧烈起伏数个数量级，大幅推高满足 $\mathrm{FOM}\le 0.1$ 所需的仿真次数。
+尽管阶段 4 的轴向估计量（第~\ref{sec:method_c1} 节）对任意固定单位主轴 $\bm{a} \in \R^d$ 均无偏，但 $\bm{a}$ 偏离真实 MPP 法向 $\bm{a}^*$ 会使外层方差 $\mathrm{Var}_{u\sim p_\perp}(P_f(u))$ 急剧放大。由于原点 $x=0$ 附近的输入梯度往往反映标称区漂移而非罕见尾部失效斜率，\method{} 借助代理零 \spice{} 筛选 $N_{\mathrm{pool}}$ 个高斯候选点构成 Top-$K$ 尾部集合（$K_f$ 个最大裕度与 $K_b$ 个最近边界样本），对其归一化梯度 $\nabla_x \hat{y}(x)$ 做球面余弦聚类得到初始主轴 $\{\hat{\bm{a}}_0\}$。
 
-\subsubsection{零 \spice{} Top-$K$ 尾部定向}
-当代理模型仅在标称至中等先验样本上训练时，标称原点 $x=0$ 附近的输入梯度往往被与失效无关的标称区漂移方向主导，与罕见尾部失效法向相去甚远。借助冻结的器件结构化代理，\method{} 以零 \spice{} 代价筛选 $N_{\mathrm{pool}}$ 个标准高斯候选样本，提取由 $K_f$ 个最大裕度样本与 $K_b$ 个最近边界样本构成的 Top-$K$ 尾部集合。在该集合上计算输入梯度 $\nabla_x \hat{y}(x)$ 能有效穿透标称区漂移并锁定真实失效斜率；对归一化梯度进行球面余弦聚类即可获得紧凑的初始模式主轴 $\{\hat{\bm{a}}_0\}$。
-
-\subsubsection{平行线穿越离散度几何诊断}
-在强非线性电路（如正反馈再生动态锁存器）中，代理模型向罕见尾部外推仍可能遗留不可忽略的偏斜角 $\theta = \angle(\hat{\bm{a}}_0, \bm{a}^*)$。为在不付出 $O(d)$ 有限差分 \spice{} 代价的前提下物理检测该偏斜，\method{} 先沿原点射线 $t\hat{\bm{a}}_0$ 经简短一维搜索定界穿越深度 $c_0$，再探测 $n_a$ 条正交锚点线 $u_1,\dots,u_{n_a}\sim p_\perp$（每条线通过两次物理割线探针估计穿越深度 $c(u_j)$）。
-
-考虑局部平面失效边界 $\bm{a}^{*\top} x = \beta$ 被偏斜角为 $\theta$ 的平行线 $x(t)=u+t\hat{\bm{a}}_0$ 所截。记 $u_\parallel \sim \mathcal{N}(0,1)$ 为 $u$ 在 $\mathrm{span}(\hat{\bm{a}}_0, \bm{a}^*)$ 上的投影分量，边界交点满足 $t\cos\theta + u_\parallel \sin\theta = \beta$，从而导出几何离散度规律：
+为避免 $O(d)$ 有限差分代价，\method{} 沿 $t\hat{\bm{a}}_0$ 定界原点射线穿越深度 $c_0$，并探测 $n_a$ 条正交锚点线 $u_j\sim p_\perp$（每线两次割线探针）求得 $c(u_j)$。对偏斜角 $\theta = \angle(\hat{\bm{a}}_0, \bm{a}^*)$ 的局部平面边界 $\bm{a}^{*\top} x = \beta$，将 $u$ 投影至 $\mathrm{span}(\hat{\bm{a}}_0, \bm{a}^*)$（$u_\parallel \sim \mathcal{N}(0,1)$）导出与维度无关的偏斜规律：
 \begin{equation}
     c(u) = \frac{\beta}{\cos\theta} - u_\parallel \tan\theta \implies \mathrm{std}\big(c(u)\big) \approx \tan\theta.
     \label{eq:tilt_law}
 \end{equation}
-式~\eqref{eq:tilt_law} 充当与维度 $d$ 无关的物理偏斜温度计：主轴对准良好（$\theta \approx 0$）时各锚点线穿越深度高度一致（$\mathrm{std}(c)\approx 0$），而主轴偏斜时会产生与 $\tan\theta$ 成正比的穿越离散度。
-
-\subsubsection{紧凑草图阻尼 iHL-RF 物理校准}
-当物理锚点离散度超过预设偏斜阈值 $\mathrm{std}(c(u)) > \tau_\theta$（外层线间方差开始快速放大的临界区间）时，\method{} 自动触发物理改进 Hasofer--Lind--Rackwitz--Fiessler（iHL-RF）更新。为保证校准开销关于维度 $d$ 严格为 $O(1)$，我们从不计算全 $d$ 维有限差分，而是由当前主轴 $\hat{\bm{a}}_0$、代理 Top-$K$ 梯度的前几主成分以及锚点穿越线性回归方向 $\sum_j (c(u_j)-\bar{c})\,u_j$ 张成一个紧凑的 $r$ 维方向草图子空间（$r \ll d$）。在该 $r$ 维草图内评估物理方向导数以驱动阻尼 iHL-RF 迭代（并在强弯曲曲面上引入半步长阻尼回退以确保稳定逼近最小范数边界），从而将 $\hat{\bm{a}}_0$ 旋转至物理校准的 MPP 法向 $\hat{\bm{a}}_{\mathrm{cal}}$。完成各候选聚类校准后，若多个校准轴收敛至同一物理边界（$\hat{\bm{a}}_i^\top \hat{\bm{a}}_j > \rho_{\mathrm{merge}}$），系统自动合并冗余模式以消除重复采样。图~\ref{fig:m2_c2} 展示了从标称漂移、Top-$K$ 定向与平行线诊断到 MPP 对准的三阶段几何演化过程。
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.82\linewidth]{fig_m2_c2_topk_calibration.pdf}
-    \caption{阶段 2 主轴定向与物理校准的几何作用机理。标称区梯度受标称漂移牵引而严重偏轴；器件结构化 Top-$K$ 锚点穿透漂移提供强初始方向 $\hat{\bm{a}}_0$；不均匀的平行线穿越深度 $c_j$（$\mathrm{std}(c)\approx\tan\theta$）物理诊断出残余偏斜，并触发阻尼 iHL-RF 将主轴旋转至正交 MPP 法向 $\hat{\bm{a}}_{\mathrm{cal}}$。}
-    \label{fig:m2_c2}
-\end{figure}
+当 $\mathrm{std}(c(u)) > \tau_\theta$ 或锚点定界成功率低于 $60\%$ 时，\method{} 在 $x_0 = c_0\hat{\bm{a}}$ 处执行物理阻尼 iHL-RF 校准，沿 $\hat{\bm{a}}$ 与 $r$ 个正交随机高斯方向 $U_{\mathrm{cal}} \in \R^{r\times d}$ 计算中心差分（每次迭代 $2(r+1)$ 次 \spice{} 调用，不随 $d$ 增长）。求解 $g_\perp = U_{\mathrm{cal}}^\top (U_{\mathrm{cal}} U_{\mathrm{cal}}^\top + \lambda I_r)^{-1} d_\perp$（中心差分向量 $d_\perp \in \R^r$、岭正则化 $\lambda > 0$）并与轴向导数 $g_\parallel$ 合成，经半步长阻尼更新（保证 $c_0$ 单调下降）将 $\hat{\bm{a}}_0$ 旋转至 $\hat{\bm{a}}_{\mathrm{cal}}$；指向同一边界的重复校准轴（$\hat{\bm{a}}_i^\top \hat{\bm{a}}_j > \rho_{\mathrm{merge}}$）自动合并。
 
 \subsection{阶段 3：补空间模式发现与闭式 Voronoi 划分}
 \label{sec:method_c3}
 
-\subsubsection{补空间闭环模式发现}
-模拟、混合信号与电压基准电路普遍存在多个互不连通的失效区域——例如 OTA 中相互竞争的增益与静态功耗规格，或电压基准源中对称的上下容差限。在单次静态 Top-$K$ 筛选中，标称区斜率更陡或可靠性指标略小（$\beta_1 < \beta_2$）的失效模式会垄断候选池，使下游积分仅在可见模式上收敛而静默漏掉其余模式（\emph{伪收敛}）。
-
-为消除该多模态盲区，\method{} 将阶段 2 嵌入补空间闭环发现循环中（对应图~\ref{fig:overview} 中的虚线反馈箭头）。完成当前主轴集 $\{\bm{a}_1,\dots,\bm{a}_M\}$ 的验证与校准后，掩蔽已覆盖半空间，并严格在未覆盖补空间内重新执行 Top-$K$ 代理筛选：
+多模态模拟与电压基准电路常存在多个互不连通的失效域，单次 Top-$K$ 筛选易被标称斜率更陡或 $\beta$ 更小的主导模式垄断而引发伪收敛。为此，\method{} 将阶段 2 嵌入补空间闭环发现循环（图~\ref{fig:overview} 中的虚线反馈箭头）：给定已验证主轴 $\{\bm{a}_1,\dots,\bm{a}_M\}$，掩蔽已覆盖半空间并在未覆盖补空间内重新查询 Top-$K$ 梯度：
 \begin{equation}
     \mathcal{C}_M = \Big\{x \in \R^d : \max_{1\le m \le M} \bm{a}_m^\top x \le \gamma\Big\},
     \label{eq:complement}
 \end{equation}
-其中 $\gamma \ge 0$ 为小半空间裕度。将筛选限制在 $\mathcal{C}_M$ 内，迫使冻结代理暴露出与已有模式相反（$\bm{a}_{\text{new}}\approx -\bm{a}_m$）或近似正交（$\bm{a}_{\text{new}}^\top \bm{a}_m \approx 0$）的新失效方向。每个新浮现的候选主轴均反馈回阶段 2 接受相同的物理射线定界、锚点线验证与按需校准；对在 $n_{\mathrm{verify}}$ 个物理验证探针中零失效的代理幻觉方向立即剪枝，直至不再发现新的物理失效模式时闭环自动终止。
+其中 $\gamma \ge 0$ 为小裕度。将筛选限定在 $\mathcal{C}_M$ 内可迫使对立（$\bm{a}_{\text{new}}\approx -\bm{a}_m$）或近似正交模式浮现；每个新候选先经 $4$ 点物理射线筛选剔除零物理失效的虚假模式，通过验证的方向再返回阶段 2 校准，直至不再出现新的物理失效模式。
 
-\subsubsection{闭式 Voronoi 划分}
-给定 $M \ge 2$ 条已验证单位主轴 $\{\bm{a}_1,\dots,\bm{a}_M\}$，若直接将各模式一维轴向积分相加，会在多锥体交叠区造成重复计数。为此，我们将 $\R^d$ 划分为 $M$ 个互不相交且完备覆盖的 Voronoi 锥体：
-$V_m = \{x \in \R^d : \bm{a}_m^\top x \ge \bm{a}_j^\top x,\; \forall j \ne m\}$（在零测度边界采用确定性打破平局规则），从而几乎处处满足 $\sum_{m=1}^M \Ind_{V_m}(x) = 1$。
-
-沿模式 $m$ 的任意平行线 $x(t) = u + t\bm{a}_m$（其中 $u \perp \bm{a}_m$），Voronoi 归属条件 $\bm{a}_m^\top(u + t\bm{a}_m) \ge \bm{a}_j^\top(u + t\bm{a}_m)$ 可直接代数化简为对所有 $j \ne m$ 成立的线性不等式 $t(1 - \bm{a}_j^\top \bm{a}_m) \ge \bm{a}_j^\top u$。由于任意两条不同单位主轴均满足 $1 - \bm{a}_j^\top \bm{a}_m > 0$，由此沿每条一维直线得到\emph{精确闭式截断下界}：
+为避免跨 $M \ge 2$ 组已验证主轴与偏置 $\{(\bm{a}_m, c_m)\}_{m=1}^M$ 求和时产生重叠重复计数，我们将 $\R^d$ 划分为互不相交且完备覆盖的线性 Voronoi 胞腔 $V_m = \{x \in \R^d : \bm{a}_m^\top x - c_m \ge \bm{a}_j^\top x - c_j,\; \forall j \ne m\}$（零测度边界采用确定性平局规则，从而几乎处处 $\sum_{m=1}^M \Ind_{V_m}(x)=1$）。沿模式 $m$ 的平行线 $x(t)=u+t\bm{a}_m$（$u\perp\bm{a}_m$），归属条件化简为 $t(1-\bm{a}_j^\top\bm{a}_m) \ge \bm{a}_j^\top u + (c_m - c_j)$，直接导出精确闭式截断下界：
 \begin{equation}
-    t_{\mathrm{low}}^{(m)}(u) = \max_{j \ne m:\; \bm{a}_j^\top \bm{a}_m < 1} \frac{\bm{a}_j^\top u}{1 - \bm{a}_j^\top \bm{a}_m}.
+    t_{\mathrm{low}}^{(m)}(u) = \max_{j \ne m:\; \bm{a}_j^\top \bm{a}_m < 1} \frac{\bm{a}_j^\top u + (c_m - c_j)}{1 - \bm{a}_j^\top \bm{a}_m}.
     \label{eq:t_low}
 \end{equation}
-对于对称双侧对立模式（$\bm{a}_2 = -\bm{a}_1$），式~\eqref{eq:t_low} 恒等简化为 $t_{\mathrm{low}}(u) = 0$，恰好沿原点超平面将 $\R^d$ 一分为二。在阶段 4 积分中施加 $t \ge t_{\mathrm{low}}^{(m)}(u)$ 截断约束，即可严格保证精确可加分解 $P_f = \sum_{m=1}^M P_{f,m}$，做到零重叠重复计数与零遗漏概率质量。图~\ref{fig:m3_c3} 在包含 1 个可见模式、1 个对立双侧模式及 2 个正交隐匿模式的 90 维四模态解析探针上直观展示了该多模态恢复机制。
+对对称对立模式（$\bm{a}_2 = -\bm{a}_1, c_1 = c_2$），式~\eqref{eq:t_low} 退化为 $t_{\mathrm{low}}(u)=0$；阶段 4 施加 $t \ge t_{\mathrm{low}}^{(m)}(u)$ 即可保证精确可加分解 $P_f = \sum_{m=1}^M P_{f,m}$。
+
+为直观说明该机制，我们在一个 90 维合成四模态玩具算例（\textbf{Case~M2}）上检验 \method{}：其失效域定义为联合最大值 $F = \{x \in \R^{90} : \max_{m=1..4} g_m(x) > \tau\}$，其中 $g_1$ 沿 $+\bm{a}_1^*$ 呈线性主导（标称区可见主模式 M1），而 $g_2, g_3, g_4$ 分别沿对立轴 $-\bm{a}_1^*$（M2）与两相互正交轴 $\bm{a}_3^*, \bm{a}_4^*$（M3、M4）具有弱标称斜率与陡峭尾部激活，因而在单次 Top-$K$ 筛选中被掩蔽。图~\ref{fig:m3_c3} 在两个二维切片——图~\ref{fig:m3_c3}(a) 的 $(t_1, t_3)$ 平面与图~\ref{fig:m3_c3}(b) 的 $(t_3, t_4)$ 平面——上绘制了对数失效概率（LFP，$\log(p(x)\Ind_F(x))$）：上行为真实 LFP，下行为基于 $1{,}600$ 个经 Voronoi 门控的 \method{} 轴向采样样本、采用加权核密度估计（KDE，带宽 $0.42$）得到的估计 LFP。可见补空间掩蔽完整找回了全部 $4/4$ 个模式，且式~\eqref{eq:t_low} 在无重叠重复计数的前提下清晰切分了相邻失效区域。
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.82\linewidth]{fig_m3_c3_multimodal_voronoi.pdf}
-    \caption{阶段 3 补空间模式发现与闭式 Voronoi 划分在 90 维四模态解析探针（Case M2）上的机理示意，投影至两个正交二维模式子空间：（a）可见模式 M1、对立模式 M2 与隐匿模式 M3；（b）正交隐匿模式 M3 与 M4。上图为真实 $\log(p(x)\Ind_F(x))$；下图显示 \method{} 无重叠恢复了全部四个模式。}
+    \caption{阶段 3 在 90 维四模态玩具算例（Case~M2）上的结果：真实 LFP（上）与 \method{} KDE 估计 LFP（下）在（a）$(t_1,t_3)$ 与（b）$(t_3,t_4)$ 切片上的对比。}
     \label{fig:m3_c3}
 \end{figure}
 
@@ -346,42 +283,32 @@ $P_f = \E_{u \sim p_\perp}[P_f(u)]$，其中 $P_f(u) = \int_{-\infty}^{+\infty} 
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.82\linewidth]{fig_m1_c1_axial_unbiased.pdf}
-    \caption{阶段 4 正交一维轴向切片在弯曲失效面上的概念示意。（a）以典型真实失效样本 $x_c$ 为中心的高维各向同性 IS 落在先验低密度山脚（$\lVert u_c\rVert\sim\sqrt{d-1}$），引发指数级权重退化；（b）\method{} 的正交一维轴向切片直接从先验抽取 $u_\perp \sim p_\perp$（$w_\perp \equiv 1$），精准切过高概率主脊并逐线追踪弯曲边界。}
+    \includegraphics[width=0.94\linewidth]{fig_m1_c1_axial_unbiased.pdf}
+    \caption{阶段 4 弯曲失效面上的正交一维轴向切片：（a）离轴各向同性 IS 权重退化与（b）\method{} 正交一维切片（$w_\perp \equiv 1$）对比。}
     \label{fig:m1_c1}
 \end{figure}
 
-\subsubsection{解析尾概率与零期望一维物理残差恒等式}
-对模式 $m$ 抽取的每条正交线 $u \sim p_\perp$，记 $c_m(u) \in \R$ 为代理引导的局部边界穿越点预测，并施加阶段 3 的 Voronoi 截断 $\tilde{c}_m(u) = \max(c_m(u),\, t_{\mathrm{low}}^{(m)}(u))$（当 $M=1$ 时退化为 $\tilde{c}(u) = c(u)$）。记 Voronoi 门控失效示性函数为 $\Ind_{F_m}(x) = \Ind_F(x)\,\Ind_{V_m}(x)$（沿该直线等价于 $\Ind_F(u+t\bm{a}_m)\,\Ind_{\{t \ge t_{\mathrm{low}}^{(m)}(u)\}}$），我们通过如下精确控制变量恒等式估计条件单线失效概率 $P_{f,m}(u)$：
+\subsubsection{自适应定界与一维 MIS 残差恒等式}
+对模式 $m$ 的每条正交线 $u \sim p_\perp$，基于代理特征闭式拟合的岭回归边界预测头（仅用已完成历史批次）预测 $(t_{\mathrm{pred}}(u), \sigma_t(u))$。在 $t_{p1}=t_{\mathrm{pred}}(u)$ 与 $t_{p2}=t_{p1}\pm\delta(u)$（$\delta(u)=\mathrm{clip}(2.2\sigma_t(u), 0.10, 0.50)$）处评估两次自适应物理割线探针得 $c_m(u)$，并施加 Voronoi 截断 $\tilde{c}_m(u)=\max(c_m(u),\, t_{\mathrm{low}}^{(m)}(u))$（$M=1$ 时 $\tilde{c}(u)=c(u)$）。记 $\Ind_{F_m}(x)=\Ind_F(x)\Ind_{V_m}(x)$，我们在单线积分 $P_{f,m}(u)=\int_{\R}\Ind_{F_m}(u+t\bm{a}_m)\varphi(t)\,dt$ 中加上并减去近似半直线示性函数 $\Ind_{\{t>\tilde{c}_m(u)\}}$：解析尾项 $\int_{\tilde{c}_m(u)}^\infty\varphi(t)\,dt=\Phi(-\tilde{c}_m(u))$ 以零轴向采样方差积掉主体概率，仅余局部差异残差 $\Delta_m(t)=\Ind_{F_m}(u+t\bm{a}_m)-\Ind_{\{t>\tilde{c}_m(u)\}}$（在两者一致的安全主体与深尾失效区恒为零）交由独立探针无偏估计：
 \begin{align}
-    \hat{g}_m(u) &= \Phi\!\big(-\tilde{c}_m(u)\big) \nonumber \\
-    &\quad + \frac{1}{N_r}\sum_{r=1}^{N_r} \frac{\varphi(t_r)}{q_t(t_r\mid u)}\Big[\Ind_{F_m}(u + t_r\bm{a}_m) - \Ind_{\{t_r > \tilde{c}_m(u)\}}\Big],
+    \hat{g}_m(u) &= \Phi\!\big(-\tilde{c}_m(u)\big) + \frac{1}{N_r}\sum_{r=1}^{N_r} \frac{\varphi(t_r)}{q_t(t_r\mid u)}\Delta_m(t_r),
     \label{eq:bcd_identity}
 \end{align}
-其中 $\Phi(\cdot)$ 为标准正态累积分布函数，$\{t_r\}_{r=1}^{N_r}$ 为在由全局宽轴向提议 $q_{\mathrm{broad}}$ 与中心位于 $\tilde{c}_m(u)$ 的局部高斯提议 $q_{\mathrm{local}}$ 构成的\textbf{平衡启发式一维多重重要性采样（1D MIS）}混合分布 $q_t(t\mid u) = \frac{1}{2}q_{\mathrm{broad}}(t) + \frac{1}{2}q_{\mathrm{local}}(t\mid u)$ 下评估的 $N_r$ 个物理 \spice{} 探针。该混合提议在预测穿越点附近集中分辨残差的同时，即便面对远端或非单调穿越亦从构造上保证严格全支集与有界一维似然比（$\varphi(t)/q_t(t\mid u) \le w_{\max}$）。当 $\tilde{c}_m(u)$ 与真实一维穿越点吻合时，括号内的 1D MIS 残差几乎处处为零，使内层条件方差趋近于零；而当 $\tilde{c}_m(u)$ 因代理误差或非单调截面产生偏离时，物理探针会立刻捕获该差异并无偏修正解析基准项 $\Phi(-\tilde{c}_m(u))$。
+其中 $\Phi(\cdot)$ 为标准正态 CDF，$\{t_r\}_{r=1}^{N_r}$（$N_r=2$）是从独立随机流另行抽取的物理分离 \spice{} 探针，服从平衡启发式 1D MIS 混合分布 $q_t(t\mid u)=\frac{1}{2}q_{\mathrm{broad}}(t)+\frac{1}{2}q_{\mathrm{local}}(t\mid u)$（$q_{\mathrm{local}}$ 瞄准 $\tilde{c}_m(u)$ 附近的差异窄带，$q_{\mathrm{broad}}$ 兜底远处非单调失效区，似然比有界 $\le w_{\max}$）。每线固定消耗 $2+N_r=4$ 次 \spice{} 调用：$\tilde{c}_m(u)$ 准确时 $\Delta_m(t_r)$ 几乎处处为零，而在弯曲或非单调截面上产生偏离时由独立探针无偏修正。
 
-\begin{proposition}[严格无偏性与多模态精确性]
-对任意已验证单位主轴集 $\{\bm{a}_m\}_{m=1}^M$、任意全支集一维提议分布 $q_t(\cdot\mid u)$，以及\emph{任意}在给定 $u$ 下与物理探针 $\{t_r\}_{r=1}^{N_r}$ 条件独立确定的有限边界预测 $\tilde{c}_m(u)$（无论代理精度或边界曲率如何），均有 $\E[\hat{g}_m(u) \mid u] = P_{f,m}(u)$，从而 $\E\big[\sum_{m=1}^M \hat{g}_m(u_m)\big] = \sum_{m=1}^M P_{f,m} = P_f$ 恒成立。
+\begin{proposition}[固定样本量无偏性与多模态精确性]
+对任意固定已验证主轴 $\{\bm{a}_m\}_{m=1}^M$、全支集提议 $q_t(\cdot\mid u)$ 及关于 $u$ 与历史批次可测（给定 $u$ 下独立于 $\{t_r\}_{r=1}^{N_r}$）的有限 $\tilde{c}_m(u)$，均有 $\E[\hat{g}_m(u) \mid u] = P_{f,m}(u)$ 且对任意固定批次数 $\E\big[\sum_{m=1}^M \hat{g}_m(u_m)\big] = P_f$。
 \end{proposition}
 \begin{proof}
-由于 $q_t(\cdot\mid u)$ 在整个实轴 $\R$ 上严格为正且给定 $u$ 后 $\tilde{c}_m(u)$ 确定，残差项的条件期望满足：
+因 $q_t(\cdot\mid u)>0$ 且给定 $u$ 后 $\tilde{c}_m(u)$ 独立于 $\{t_r\}$，有
 \begin{align*}
     &\E_{t \sim q_t}\!\left[\frac{\varphi(t)}{q_t(t\mid u)}\big(\Ind_{F_m}(u+t\bm{a}_m) - \Ind_{\{t>\tilde{c}_m(u)\}}\big)\right] \\
     &\quad = \int_{\R} \varphi(t)\Ind_{F_m}(u+t\bm{a}_m)\,dt - \int_{\tilde{c}_m(u)}^{\infty} \varphi(t)\,dt = P_{f,m}(u) - \Phi\!\big(-\tilde{c}_m(u)\big).
 \end{align*}
-加上确定性解析项 $\Phi(-\tilde{c}_m(u))$ 后控制项精确抵消，仅余 $\E[\hat{g}_m(u) \mid u] = P_{f,m}(u)$。对 $u \sim p_\perp$ 取外层期望得 $\E[\hat{g}_m(u)] = P_{f,m}$；又因 $\{V_m\}_{m=1}^M$ 几乎处处划分 $\R^d$（$\sum_{m=1}^M \Ind_{V_m}(x)=1$），跨全部 $M$ 个模式求和即严格恢复 $\sum_{m=1}^M P_{f,m} = P_f$。
+加上 $\Phi(-\tilde{c}_m(u))$ 即抵消控制项得 $\E[\hat{g}_m(u)\mid u]=P_{f,m}(u)$；对 $u\sim p_\perp$ 取期望并对几乎处处划分 $\{V_m\}_{m=1}^M$（$\sum_m \Ind_{V_m}(x)=1$）求和即得 $\sum_{m=1}^M P_{f,m}=P_f$。
 \end{proof}
 
-值得注意的是，式~\eqref{eq:bcd_identity} 统一并推广了 FORM 与经典线采样。令 $M=1$、$\tilde{c}(u) \equiv \beta$ 且省去残差项即退化为经典一阶可靠性方法（FORM）近似 $\Phi(-\beta)$，但它在强非线性弯曲边界上会产生严重、甚至数量级级别的曲率偏差。经典线采样（Line Sampling）通过在每条平行线上迭代数值求根消除线性化偏差，但每条线需耗费多次迭代 \spice{} 仿真，且一旦遇到非单调或多穿越截面求根失败便会产生偏差。通过将零 \spice{} 边界预测 $\tilde{c}_m(u)$ 与式~\eqref{eq:bcd_identity} 中的零期望残差结合，\method{} 仅需每条线少量固定探针 $N_r$ 即可在非单调截面上同样保持严格无偏——代理精度\emph{仅}影响残差项方差，绝不影响期望无偏性。
-
-\subsection{方差缩减、停止准则与复杂度分析}
-\label{sec:method_impl}
-
-\subsubsection{外层方差缩减与序贯停止准则}
-为在保持鞅无偏性的前提下进一步压低阶段 4 的外层线间方差，\method{} 以对偶正交线对 $(u, -u) \sim p_\perp$ 抽取方向以抵消一阶边界偏移，并将基于 $N_{\mathrm{cv}}$ 对代理线的零 \spice{} 外层控制变量与仅在已完成批次上拟合、用于修正后续批次边界估计 $c_m(u)$ 的轻量级在线残差预测头相结合，在不增加任何 \spice{} 调用的情况下吸收外层涨落。跨序贯批次的模式估计量与方差通过精确鞅批次汇聚进行聚合，并在连续两个批次均满足 $\mathrm{FOM}\le\rho^\star$ 时终止，避免单批偶然波动引发过早停机。
-
-\subsubsection{\spice{} 与计算复杂度分析}
-\method{} 的一大核心优势在于其各阶段物理探测开销\emph{不随环境波动维度 $d$ 增长}。对每个发现的模式 $m\in\{1,\dots,M\}$，阶段 2 射线定界、平行线诊断（$2 n_a$ 次仿真）以及可选的 $r$ 维草图 iHL-RF 校准在维度 $d$ 上均仅需 $O(1)$ 次 \spice{} 评估（彻底避免 $O(d)$ 有限差分），每个阶段 4 轴向积分批次每条线评估 $N_r$ 个物理探针。因此，训练后总 \spice{} 开销按 $O(M\cdot N_{\text{lines}})$ 扩展，其中所需线数 $N_{\text{lines}}$ 仅取决于主轴对准度与边界曲率，而不再受正交似然比退化支配——在 $d=18\to 1203$ 上呈现出平缓的次线性增长（第~\ref{sec:exp_main} 节）。计算开销方面，代理对 $N_{\mathrm{pool}}$ 候选点及 $N_{\mathrm{cv}}$ 外层控制变量线对的前向推理随器件数呈线性 $O(N_{\text{dev}})$，在实际高维网表上总算法耗时占比极小（第~\ref{sec:exp_runtime} 节）。
+式~\eqref{eq:bcd_identity} 统一并推广了 FORM（$M=1$、$\tilde{c}\equiv\beta$ 且无残差）与经典线采样（逐线迭代求根，非单调截面求根失败即生偏）。在固定每线 $4$ 次 \spice{} 调用下，$\tilde{c}_m(u)$ 的预测误差\emph{仅}影响残差方差，绝不影响条件期望。为在保持批间鞅可预测性的同时进一步降低外层方差，阶段 4 抽取对偶线对 $(u, -u)\sim p_\perp$，将独立随机流上的外层控制变量（$N_{\mathrm{cv}}$ 对代理线，其有限样本均值方差显式传播至汇合方差）与已完成批次上闭式重拟合的岭边界预测头相结合，并通过鞅批次汇聚聚合估计量。总体而言，训练后 \spice{} 开销按 $O(M\cdot N_{\text{lines}})$ 扩展且不受正交权重退化影响，代理前向推理随器件数呈线性 $O(N_{\text{dev}})$。
 
 % ===========================================================================
 \section{实验结果}
@@ -390,49 +317,59 @@ $P_f = \E_{u \sim p_\perp}[P_f(u)]$，其中 $P_f(u) = \int_{-\infty}^{+\infty} 
 \subsection{实验设置}
 \label{sec:exp_setup}
 
-\noindent\textbf{基准电路。}我们在涵盖四个电路领域（存储器、模拟、混合信号、精密电压基准）且维度跨越近两个数量级（$d=15$ 至 $1203$）的\textbf{六个开源 FreePDK45 \spice{} 基准电路}上评测 \method{}。所有电路均基于 FreePDK45 BSIM4 器件模型构建，在独立高斯晶体管级工艺波动下采用 PyTorch 框架并于 Linux 工作站上通过 $8$ 个并行单线程 \texttt{ngspice-42} 进程（\texttt{OMP\_NUM\_THREADS=1}）执行仿真：
+\noindent\textbf{基准电路。}我们在涵盖四个电路领域（存储器、模拟、混合信号、精密电压基准）且维度跨越 $d=15$ 至 $1203$ 的\textbf{六个开源 FreePDK45 \spice{} 基准电路}上评测 \method{}。SRAM 套件考察高达 $d=1203$ 的维数扩展能力，而跨领域电路则在百万级直接 \mc{} 参考可承受的规模下单独考察强非线性与多模态特性。所有电路均基于 FreePDK45 BSIM4 器件模型构建，在独立高斯晶体管级工艺波动下采用 PyTorch 框架并于 Linux 工作站上通过 $8$ 个并行单线程 \texttt{ngspice-42} 进程（\texttt{OMP\_NUM\_THREADS=1}）执行仿真：
 \begin{itemize}
-    \item \textbf{存储器高维扩展（\texttt{sram18}、\texttt{sram243}、\texttt{sram1203}）：}外围复杂度递增的三个 6T SRAM 读干扰电路——独立 6T 存储单元（6 管，$d=18$）、带部分外围电路的存储单元（81 管，$d=243$）以及嵌入完整外围阵列的存储单元（401 管，$d=1203$）。
-    \item \textbf{多指标模拟电路（\texttt{ota5\_joint3m}，$d=15$）：}五管运算跨导放大器，采用联合交流增益与静态功耗失效规格，包含三个独立失效模式。
-    \item \textbf{强非线性混合信号电路（\texttt{strongarm30}，$d=30$）：}十管 StrongARM 动态锁存比较器，其再生正反馈导致强弯曲的非线性失效边界。
-    \item \textbf{双侧电压基准电路（\texttt{bgr24\_band}，$d=24$）：}八管 Widlar 电流镜 CMOS 电压基准源，采用对称双侧输出容差带（$|V_{\text{ref}}-V_0| > 350\,\mathrm{mV}$）。
+    \item \textbf{存储器高维扩展（\texttt{sram18}、\texttt{sram243}、\texttt{sram1203}）：}外围复杂度递增的三个 6T SRAM 读干扰电路——独立 6T 存储单元（6 管，$d=18$，$1.8\,$ns 处内部节点 $v(q)$）、带部分外围电路的存储单元（81 管，$d=243$，$5.2\,$ns 处读后 $v(q)$）以及嵌入完整外围阵列的存储单元（401 管，$d=1203$，$11\,$ns 处灵敏放大器输出 $v(\text{SA\_Q0})$）。
+    \item \textbf{多指标模拟电路（\texttt{ota5\_joint3m}，$d=15$）：}五管运算跨导放大器，采用归一化联合交流增益与静态电流失效指标，包含三个独立失效模式。
+    \item \textbf{强非线性混合信号电路（\texttt{strongarm30}，$d=30$）：}十管 StrongARM 动态锁存比较器（$1\,$ns 处 $v(\text{outn})-v(\text{outp})$），其再生正反馈导致强弯曲的非线性失效边界。
+    \item \textbf{双侧电压基准电路（\texttt{bgr24\_band}，$d=24$）：}八管 Widlar 电流镜 CMOS 电压基准源（标称 $V_0=0.444\,$V），采用校准至 $P_f\approx 3\times 10^{-4}$ 的对称双侧输出容差带（$|V_{\text{ref}}-V_0| > 350\,\mathrm{mV}$）。
 \end{itemize}
-表~\ref{tab:benchmarks} 汇总了全部六个电路及其直接 \mc{} 黄金基准。为消除参考值噪声干扰，所有黄金 \mc{} 均仿真至一致统计精度（$\mathrm{FOM}_{\mathrm{MC}}\in [0.055, 0.062]$，每个电路观测到 $261$--$328$ 次真实物理失效）：三个 SRAM 均为 $5\times 10^6$ 次，\texttt{ota5\_joint3m} 为 $2\times 10^6$ 次，\texttt{strongarm30} 为 $4\times 10^5$ 次，\texttt{bgr24\_band} 为 $10^6$ 次。
+图~\ref{fig:circuits} 与表~\ref{tab:benchmarks} 汇总了全部六个电路的拓扑结构、物理观测量及其直接 \mc{} 参考，每个电路均仿真至一致统计精度（$\mathrm{FOM}_{\mathrm{MC}}\in [0.055, 0.062]$，观测到 $261$--$328$ 次物理失效）。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\linewidth]{fig_exp_circuits.pdf}
+\caption{基准电路拓扑：（a）6T SRAM 阵列；（b）5T 差分运放；（c）10T StrongARM 比较器；（d）8T CMOS 电压基准源。}
+\label{fig:circuits}
+\end{figure}
 
 \begin{table}[htbp]
 \centering
-\caption{六个 FreePDK45 \spice{} 基准电路汇总}
+\caption{六个 FreePDK45 \spice{} 基准电路}
 \label{tab:benchmarks}
 \footnotesize
+\setlength{\tabcolsep}{2.6pt}
 \renewcommand{\arraystretch}{1.04}
-\begin{tabular}{|l|cccccc|}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{|l|lccccc|}
 \hline
-电路 & 领域 & $d$ & 方向 & 阈值 $\tau$ & 黄金 MC 样本数 & 黄金 $P_f$（$\pm$标准误） \\
+电路 & 观测量（单位） & $d$ & 方向 & 阈值 $\tau$ & 参考 MC & 黄金 $P_f$（$\pm$标准误） \\
 \hline\hline
-\texttt{sram18}       & 存储器 & 18   & $>$ & $1.731e{-}1$  & $5.00e6$ & $(5.22{\pm}0.32)e{-}5$ \\
-\texttt{sram243}      & 存储器 & 243  & $>$ & $1.085e{-}5$  & $5.00e6$ & $(5.95{\pm}0.35)e{-}5$ \\
-\texttt{sram1203}     & 存储器 & 1203 & $>$ & $1.171e{-}4$  & $5.00e6$ & $(5.27{\pm}0.32)e{-}5$ \\
+\texttt{sram18}       & $v(q)\,@\,1.8\,$ns (V)              & 18   & $>$ & $1.731e{-}1$  & $5.0e6$ & $(5.22{\pm}0.32)e{-}5$ \\
+\texttt{sram243}      & $v(q)\,@\,5.2\,$ns (V)              & 243  & $>$ & $1.085e{-}5$  & $5.0e6$ & $(5.95{\pm}0.35)e{-}5$ \\
+\texttt{sram1203}     & $v(\text{SA\_Q0})\,@\,11\,$ns (V)   & 1203 & $>$ & $1.171e{-}4$  & $5.0e6$ & $(5.27{\pm}0.32)e{-}5$ \\
 \hline
-\texttt{ota5\_joint3m} & 模拟 & 15   & $>$ & $1.0$         & $2.00e6$ & $(1.64{\pm}0.09)e{-}4$ \\
-\texttt{strongarm30}  & 混合信号 & 30 & $<$ & $-9.304e{-}1$ & $4.00e5$ & $(7.83{\pm}0.44)e{-}4$ \\
-\texttt{bgr24\_band}  & 基准源 & 24  & $>$ & $350.0\,$mV   & $1.00e6$ & $(2.95{\pm}0.17)e{-}4$ \\
+\texttt{ota5\_joint3m}& 归一化 $\max(\text{gain}, I_{\text{DD}})$ & 15 & $>$ & $1.0$    & $2.0e6$ & $(1.64{\pm}0.09)e{-}4$ \\
+\texttt{strongarm30}  & $v(\text{outn}){-}v(\text{outp})$ (V) & 30 & $<$ & $-9.304e{-}1$ & $4.0e5$ & $(7.83{\pm}0.44)e{-}4$ \\
+\texttt{bgr24\_band}  & $|V_{\text{ref}}{-}0.444\,\text{V}|$ (mV) & 24 & $>$ & $350.0$  & $1.0e6$ & $(2.95{\pm}0.17)e{-}4$ \\
 \hline
 \end{tabular}
-\par\vspace{2pt}\raggedright{\scriptsize 直接 \mc{} 黄金基准用于定义全部相对误差与加速比（$\mathrm{FOM}_{\mathrm{MC}}\in[0.055,0.062]$）。}
+}
+\par\vspace{2pt}\raggedright{\scriptsize 注：参考 MC 在全部六个电路上均达到 $\mathrm{FOM}_{\mathrm{MC}}\in[0.055,0.062]$。}
 \end{table}
 
-\noindent\textbf{基线方法与评测协议。}我们将 \method{} 与六种代表性罕见事件基线——MNIS、HSCS、AIS、ACS、LRTA、OptiMIS——以及先前的代理引导筛选框架 \hoist{} 进行对比。并行化基线仿真接口与串行 \texttt{SpiceOracle} 逐点完全一致（$\max|\Delta y|=0.00$）。为在复杂跨领域电路上提供强劲且收敛的对照同时不破坏估计无偏性，我们在必要时启用了仅作用于提议更新的稳定化变体（HSCS 保留全部已验证聚类边界；ACS 去除余弦相似度大于 $0.95$ 的冗余中心并施加 $0.7$ 次幂密度平滑；OptiMIS 采用先验加权流重拟合与轻度中心收缩），且始终严格依据真实提议分布计算精确似然比 $p(x)/q_t(x)$。每次晶体管级 \spice{} 调用（含代理训练标签、边界搜索、锚点线诊断、iHL-RF 校准与验证探针）均全额计入总仿真次数。
+\noindent\textbf{基线方法与评测协议。}我们将 \method{} 与七种代表性罕见事件良率估计基线——MNIS、HSCS、AIS、ACS、LRTA、OptiMIS 与 \hoist{}——进行对比。每次晶体管级 \spice{} 调用（含代理训练标签、边界搜索、锚点线诊断、iHL-RF 校准与验证探针）均全额计入总仿真次数。我们报告估计失效概率 $\hat{P}_f$、相对黄金直接 \mc{} 参考的误差、总 \spice{} 调用次数以及相对 $\mathrm{FOM}=0.1$ 直接 \mc{} 的加速比（并在第~\ref{sec:exp_dim_scaling} 与第~\ref{sec:exp_ablation} 节报告匹配预算与消融 FOM）。
 
-\noindent\textbf{\method{} 超参数配置。}全部默认超参数在所有基准电路上保持统一，不针对单个电路单独调参。阶段 1 使用 $N_{\mathrm{train}}=1{,}024$ 个先验 \spice{} 标签一次性训练并冻结器件结构化交互代理（\texttt{sram1203} 使用 $2{,}048$ 个标签）。阶段 2 筛选 $N_{\mathrm{pool}}=16{,}384$ 个标准高斯候选点，提取 $K_f=64$ 个最大裕度样本与 $K_b=64$ 个最近边界样本，每模式在 $4$--$8$ 次射线定界后探测 $n_a=10$ 条平行锚点线，当 $\mathrm{std}(c(u)) > \tau_\theta = \tan(19^\circ)\approx 0.344$ 时触发 $r=12$ 维草图阻尼 iHL-RF 校准，并对余弦相似度大于 $\rho_{\mathrm{merge}}=0.85$ 的重复校准轴执行合并。阶段 3 采用补空间半空间裕度 $\gamma=0.25$ 与 $n_{\mathrm{verify}}=24$ 个物理验证探针的幻觉剪枝判据。阶段 4 每线评估 $N_r=2$ 个平衡启发式 1D MIS 物理探针（似然比上界 $w_{\max}=20$），配合对偶线对、$N_{\mathrm{cv}}=2{,}048$ 对零 \spice{} 外层控制变量、精确鞅批次汇聚以及连续两批 $\mathrm{FOM}\le\rho^\star=0.1$ 停止准则。
+\noindent\textbf{\method{} 超参数配置。}全部默认超参数在所有基准上保持统一、无逐电路调参。阶段 1 用 $N_{\mathrm{train}}=1{,}024$ 个先验 \spice{} 标签一次性训练器件结构化代理（\texttt{sram1203} 用 $2{,}048$ 个）。阶段 2 筛选 $N_{\mathrm{pool}}=16{,}384$ 个高斯候选提取 Top-$K$ 尾部样本（$K_f=K_b=64$），每模式经 $4$--$8$ 次射线定界后探测 $n_a=10$ 条锚点线，在 $\mathrm{std}(c(u)) > \tau_\theta = 0.35$（$\approx\tan 19.3^\circ$）或定界率低于 $60\%$ 时触发 $r=12$ 方向随机 iHL-RF，并合并余弦相似度高于 $\rho_{\mathrm{merge}}=0.85$ 的重复轴。阶段 3 取补空间裕度 $\gamma=0.25$ 并以 $4$ 点物理射线筛选剪除虚假模式。阶段 4 每线评估 $2$ 次自适应割线探针加 $N_r=2$ 次独立 1D MIS 探针（每线 $4$ 次调用，$w_{\max}=20$），配合对偶线对、独立流 $N_{\mathrm{cv}}=2{,}048$ 对外层控制变量、鞅批次汇聚与连续两批 $\mathrm{FOM}\le\rho^\star=0.1$ 停止准则。
 
 \subsection{主表对比}
 \label{sec:exp_main}
 
-表~\ref{tab:main_sram} 与表~\ref{tab:main_ams} 分别给出 \method{} 与全部七个对比基线（六个罕见事件基线及先前的代理引导方法 \hoist{}）在高维 SRAM 与跨领域模拟/混合信号/电压基准电路上的对比结果，图~\ref{fig:exp_pareto_6cases} 进一步以效率—精度帕累托前沿形式汇总了全部六个电路上的总体格局。
+表~\ref{tab:main_sram} 与表~\ref{tab:main_ams} 分别给出 \method{} 与全部七个基线在高维 SRAM 与跨领域模拟/混合信号/电压基准电路上的对比结果。
 
 \begin{table}[htbp]
 \centering
-\caption{高维 SRAM 读干扰基准主表对比（$5\times 10^6$ 直接 \mc{} 黄金基准；总 \spice{} 次数计入全部训练与校准开销）}
+\caption{高维 SRAM 基准主表对比}
 \label{tab:main_sram}
 \footnotesize
 \setlength{\tabcolsep}{2.8pt}
@@ -449,24 +386,24 @@ $P_f = \E_{u \sim p_\perp}[P_f(u)]$，其中 $P_f(u) = \int_{-\infty}^{+\infty} 
 & $\hat{P}_f$ & 相对误差 & \#\spice{} & 加速比
 & $\hat{P}_f$ & 相对误差 & \#\spice{} & 加速比 \\
 \hline\hline
-MNIS    & $5.15e{-}5$ & $\mathbf{-1.3\%}$ & 32,643 & $153\times$ & $6.03e{-}5$ & $\mathbf{+1.4\%}$ & 21,687 & $231\times$ & $5.32e{-}5$ & $+1.0\%$ & 48,790 & $102\times$ \\
-HSCS    & $5.42e{-}5$ & $+3.8\%$ & 17,118 & $292\times$ & $5.58e{-}5$ & $-6.3\%$ & 13,538 & $369\times$ & $5.88e{-}5$ & $+11.7\%$ & 35,840 & $140\times$ \\
-AIS     & $5.38e{-}5$ & $+3.1\%$ & 12,496 & $400\times$ & $5.16e{-}5$ & $-13.2\%$ & 36,550 & $137\times$ & $4.35e{-}5$ & $-17.4\%$ & 37,658 & $133\times$ \\
-ACS     & $4.92e{-}5$ & $-5.7\%$ & 8,457  & $591\times$ & $5.40e{-}5$ & $-9.2\%$ & 44,230 & $113\times$ & $6.25e{-}5$ & $+18.5\%$ & 59,392 & $84\times$ \\
-LRTA    & $5.07e{-}5$ & $-2.9\%$ & 8,338  & $600\times$ & $6.07e{-}5$ & $+2.0\%$ & 8,929  & $560\times$ & $5.45e{-}5$ & $+3.4\%$ & 22,300 & $224\times$ \\
-OptiMIS & $5.37e{-}5$ & $+2.9\%$ & 4,200  & $1190\times$ & $5.49e{-}5$ & $-7.8\%$ & 6,700 & $746\times$ & $5.31e{-}5$ & $+0.8\%$ & 7,200 & $694\times$ \\
-\hoist{}& $5.29e{-}5$ & $\mathbf{+1.3\%}$ & 2,462  & $2031\times$ & $5.41e{-}5$ & $-9.2\%$ & 2,932 & $1705\times$ & $4.99e{-}5$ & $-5.3\%$ & 4,516 & $1107\times$ \\
+MNIS    & $5.15e{-}5$ & $\mathbf{1.3\%}$ & 32,643 & $58.7\times$ & $6.03e{-}5$ & $\mathbf{1.4\%}$ & 21,687 & $77.5\times$ & $5.32e{-}5$ & $1.0\%$ & 48,790 & $38.9\times$ \\
+HSCS    & $5.42e{-}5$ & $3.8\%$ & 17,118 & $112\times$ & $5.58e{-}5$ & $6.3\%$ & 13,538 & $124\times$ & $5.88e{-}5$ & $11.7\%$ & 35,840 & $52.9\times$ \\
+AIS     & $5.38e{-}5$ & $3.1\%$ & 12,496 & $153\times$ & $5.16e{-}5$ & $13.2\%$ & 36,550 & $46.0\times$ & $4.35e{-}5$ & $17.4\%$ & 37,658 & $50.4\times$ \\
+ACS     & $4.92e{-}5$ & $5.7\%$ & 8,457  & $227\times$ & $5.40e{-}5$ & $9.2\%$ & 44,230 & $38.0\times$ & $6.25e{-}5$ & $18.5\%$ & 59,392 & $31.9\times$ \\
+LRTA    & $5.07e{-}5$ & $2.9\%$ & 8,338  & $230\times$ & $6.07e{-}5$ & $2.0\%$ & 8,929  & $188\times$ & $5.45e{-}5$ & $3.4\%$ & 22,300 & $85.1\times$ \\
+OptiMIS & $5.37e{-}5$ & $2.9\%$ & 4,200  & $456\times$ & $5.49e{-}5$ & $7.8\%$ & 6,700 & $251\times$ & $5.31e{-}5$ & $0.8\%$ & 7,200 & $264\times$ \\
+\hoist{}& $5.29e{-}5$ & $\mathbf{1.3\%}$ & 2,462  & $778\times$ & $5.41e{-}5$ & $9.2\%$ & 2,932 & $573\times$ & $4.99e{-}5$ & $5.3\%$ & 4,516 & $420\times$ \\
 \hline
-\textbf{\method{}} & $5.12e{-}5$ & $-2.0\%$ & \textbf{1,240} & $\mathbf{4032\times}$ & $5.80e{-}5$ & $-2.5\%$ & \textbf{1,240} & $\mathbf{4032\times}$ & $5.31e{-}5$ & $\mathbf{+0.7\%}$ & \textbf{2,655} & $\mathbf{1883\times}$ \\
+\textbf{\method{}} & $5.12e{-}5$ & $2.0\%$ & \textbf{1,240} & $\mathbf{1545\times}$ & $5.80e{-}5$ & $2.5\%$ & \textbf{1,240} & $\mathbf{1355\times}$ & $5.31e{-}5$ & $\mathbf{0.7\%}$ & \textbf{2,655} & $\mathbf{715\times}$ \\
 \hline
 \end{tabular}
 }
-\par\vspace{2pt}\raggedright{\scriptsize 注：每个电路中最小 $|\text{相对误差}|$ 与 $10\%$ 误差内最少 \#\spice{}（最高加速比）加粗显示。\method{} 报告 5 种子均值；加速比相对表~\ref{tab:benchmarks} 中的 $5\times 10^6$ 直接 \mc{} 预算计算。}
+\par\vspace{2pt}\raggedright{\scriptsize 注：最小相对误差与 $10\%$ 误差内最少 \#\spice{} 加粗。\method{} 为 5 种子均值；加速比按 $\mathrm{FOM}=0.1$ 直接 \mc{} 预算 $N_{\mathrm{MC}}^{0.1}=(1-P_f^*)/(0.01 P_f^*)$ 计算。}
 \end{table}
 
 \begin{table}[htbp]
 \centering
-\caption{跨领域模拟、混合信号与电压基准电路主表对比（多模态、强弯曲、双侧带；总 \spice{} 次数计入全部训练与校准开销）}
+\caption{跨领域电路主表对比}
 \label{tab:main_ams}
 \footnotesize
 \setlength{\tabcolsep}{2.8pt}
@@ -483,101 +420,149 @@ OptiMIS & $5.37e{-}5$ & $+2.9\%$ & 4,200  & $1190\times$ & $5.49e{-}5$ & $-7.8\%
 & $\hat{P}_f$ & 相对误差 & \#\spice{} & 加速比
 & $\hat{P}_f$ & 相对误差 & \#\spice{} & 加速比 \\
 \hline\hline
-MNIS    & $8.48e{-}5$ & $-48.3\%$ & 5,912  & $338\times$ & $7.35e{-}4$ & $-6.1\%$ & 4,924  & $81.2\times$ & $2.06e{-}4$ & $-30.2\%$ & 9,532  & $105\times$ \\
-HSCS    & $1.18e{-}4$ & $-28.0\%$ & 15,702 & $127\times$ & $7.35e{-}4$ & $-6.1\%$ & 4,520  & $88.5\times$ & $2.82e{-}4$ & $\mathbf{-4.5\%}$ & 6,428 & $156\times$ \\
-AIS     & $8.48e{-}5$ & $-48.3\%$ & 16,682 & $120\times$ & $7.27e{-}4$ & $-7.1\%$ & 4,472  & $89.4\times$ & $2.30e{-}4$ & $-21.9\%$ & 16,956 & $59.0\times$ \\
-ACS     & $9.36e{-}5$ & $-42.9\%$ & 25,702 & $77.8\times$ & $7.73e{-}4$ & $-1.2\%$ & 20,023 & $20.0\times$ & $2.67e{-}4$ & $-9.3\%$ & 13,328 & $75.0\times$ \\
-LRTA    & $1.41e{-}4$ & $-14.0\%$ & 2,305  & $868\times$ & $6.50e{-}4$ & $-16.9\%$ & 1,281 & $312\times$ & $2.46e{-}4$ & $-16.6\%$ & 1,921  & $521\times$ \\
-OptiMIS & $1.31e{-}4$ & $-20.1\%$ & 69,060 & $29.0\times$ & $7.88e{-}4$ & $\mathbf{+0.8\%}$ & 24,464 & $16.4\times$ & $2.46e{-}4$ & $-16.5\%$ & 60,392 & $16.6\times$ \\
-\hoist{}& $1.61e{-}4$ & $\mathbf{-1.8\%}$ & 2,434 & $822\times$ & $1.22e{-}4$ & $-84.4\%$ & 5,786 & $69.1\times$ & $2.66e{-}4$ & $-9.8\%$ & 2,688 & $372\times$ \\
+MNIS    & $8.48e{-}5$ & $48.3\%$ & 5,912  & $103\times$ & $7.35e{-}4$ & $6.1\%$ & 4,924  & $25.9\times$ & $2.06e{-}4$ & $30.2\%$ & 9,532  & $35.6\times$ \\
+HSCS    & $1.18e{-}4$ & $28.0\%$ & 15,702 & $38.8\times$ & $7.35e{-}4$ & $6.1\%$ & 4,520  & $28.3\times$ & $2.82e{-}4$ & $\mathbf{4.5\%}$ & 6,428 & $52.7\times$ \\
+AIS     & $8.48e{-}5$ & $48.3\%$ & 16,682 & $36.5\times$ & $7.27e{-}4$ & $7.1\%$ & 4,472  & $28.6\times$ & $2.30e{-}4$ & $21.9\%$ & 16,956 & $20.0\times$ \\
+ACS     & $9.36e{-}5$ & $42.9\%$ & 25,702 & $23.7\times$ & $7.73e{-}4$ & $1.2\%$ & 20,023 & $6.4\times$ & $2.67e{-}4$ & $9.3\%$ & 13,328 & $25.4\times$ \\
+LRTA    & $1.41e{-}4$ & $14.0\%$ & 2,305  & $264\times$ & $6.50e{-}4$ & $16.9\%$ & 1,281 & $99.7\times$ & $2.46e{-}4$ & $16.6\%$ & 1,921  & $176\times$ \\
+OptiMIS & $1.31e{-}4$ & $20.1\%$ & 69,060 & $8.8\times$ & $7.88e{-}4$ & $\mathbf{0.8\%}$ & 24,464 & $5.2\times$ & $2.46e{-}4$ & $16.5\%$ & 60,392 & $5.6\times$ \\
+\hoist{}& $1.61e{-}4$ & $\mathbf{1.8\%}$ & 2,434 & $250\times$ & $1.22e{-}4$ & $84.4\%$ & 5,786 & $22.1\times$ & $2.66e{-}4$ & $9.8\%$ & 2,688 & $126\times$ \\
 \hline
-\textbf{\method{}} & $1.54e{-}4$ & $-6.1\%$ & \textbf{1,672} & $\mathbf{1196\times}$ & $7.45e{-}4$ & $-4.8\%$ & \textbf{1,916} & $\mathbf{209\times}$ & $2.80e{-}4$ & $-5.1\%$ & \textbf{1,482} & $\mathbf{675\times}$ \\
+\textbf{\method{}} & $1.54e{-}4$ & $6.1\%$ & \textbf{1,672} & $\mathbf{365\times}$ & $7.45e{-}4$ & $4.8\%$ & \textbf{1,916} & $\mathbf{66.6\times}$ & $2.80e{-}4$ & $5.1\%$ & \textbf{1,482} & $\mathbf{229\times}$ \\
 \hline
 \end{tabular}
 }
-\par\vspace{2pt}\raggedright{\scriptsize 注：每个电路中最小 $|\text{相对误差}|$ 与 $10\%$ 误差内最少 \#\spice{}（最高加速比）加粗显示。\method{} 报告 5 种子均值；LRTA 为无物理 IS 验证的纯代理计数（\texttt{model\_mc}）结果；加速比相对表~\ref{tab:benchmarks} 计算。}
+\par\vspace{2pt}\raggedright{\scriptsize 注：加粗规则与 $\mathrm{FOM}=0.1$ 加速比口径同表~\ref{tab:main_sram}；LRTA 为无物理验证的纯代理计数（\texttt{model\_mc}）结果。}
 \end{table}
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.98\linewidth]{fig_exp_pareto_6cases.pdf}
-    \caption{六个 FreePDK45 基准电路上的效率—精度帕累托对比（对应表~\ref{tab:main_sram} 与表~\ref{tab:main_ams}）：（a）\texttt{sram18}、（b）\texttt{sram243}、（c）\texttt{sram1203}、（d）\texttt{ota5\_joint3m}、（e）\texttt{strongarm30} 与（f）\texttt{bgr24\_band} 的相对估计误差与总 \spice{} 调用数（对数轴）关系。绿色阴影带表示 $\pm 10\%$ 黄金直接 \mc{} 误差区间；（d）中红色虚线圈标出遗漏失效模式的伪收敛点（$\mathrm{FOM}\le 0.1$）。在全部六个电路上，\method{}（青色星标）均唯一占据 $\pm 10\%$ 误差带最左侧的快速高精度帕累托最优区。}
-    \label{fig:exp_pareto_6cases}
-\end{figure}
-
-总体而言，\method{} 是唯一在全部六个电路上均稳定落入 $\pm 10\%$ 黄金参考误差带（相对误差 $-6.1\%$ 至 $+0.7\%$）的方法，同时相对直接 \mc{} 实现 $209\times$--$4032\times$ 加速。对比表~\ref{tab:main_sram}、表~\ref{tab:main_ams} 与图~\ref{fig:exp_pareto_6cases} 中代表性弱、强基线的表现，可提炼出四项清晰机理：
+总体而言，\method{} 是唯一在全部六个电路上均稳定落入 $\pm 10\%$ 黄金参考误差带（相对误差 $-6.1\%$ 至 $+0.7\%$）的方法，同时相对 $\mathrm{FOM}=0.1$ 直接 \mc{} 实现 $66.6\times$--$1545\times$ 加速。对比表~\ref{tab:main_sram} 与表~\ref{tab:main_ams} 中代表性弱、强基线的表现，可提炼出四项清晰机理：
 \begin{itemize}
-    \item \textbf{高维维数扩展（表~\ref{tab:main_sram}，图~\ref{fig:exp_pareto_6cases}(a--c)）：}经典与自适应全维 IS 基线（如 AIS、ACS）在 $d=1203$ 时急剧恶化（$37.7\text{k}$--$59.4\text{k}$ 次调用，误差达 $\pm 17\%$--$19\%$），根源在于离轴提议累积了高维正交权重方差。基线中表现最佳的 OptiMIS（$4.2\text{k}$--$7.2\text{k}$ 次）虽借归一化流重塑了提议形状，但仍承受高昂的全维流拟合开销。相比之下，\method{} 依托器件结构化导航并将 $(d-1)$ 个正交坐标严格保持于精确先验（$w_\perp\equiv 1$），维度放大 $67\times$ 后训练后物理开销仅由 $216$ 次缓增至 $607$ 次（较 OptiMIS 总调用再减 $2.7\times$--$5.4\times$），误差控制在 $-2.0\%$ 至 $+0.7\%$。
-    \item \textbf{多模态与双侧失效恢复（\texttt{ota5\_joint3m}、\texttt{bgr24\_band}；图~\ref{fig:exp_pareto_6cases}(d,f)）：}单区域与各向同性提议（MNIS、AIS）易锁定主导失效支，在 \texttt{ota5\_joint3m} 上陷入 $-48.3\%$ 伪收敛（图~\ref{fig:exp_pareto_6cases}(d)），在 \texttt{bgr24\_band} 上产生严重单侧偏斜（$-21.9\%$ 至 $-30.2\%$）。多聚类 HSCS 在 \texttt{bgr24\_band} 上表现明显更好（$-4.5\%$，$6{,}428$ 次），但在 \texttt{ota5\_joint3m} 上仍遗漏隐匿功耗支（$-28.0\%$，$15{,}702$ 次），而 OptiMIS 覆盖不连通失效域耗费达 $60\text{k}$--$69\text{k}$ 次。\method{} 经补空间发现自动补全全部缺失模式（$M: 2\to 3$ 与 $1\to 2$），并借闭式 Voronoi 积分提前一个数量级收敛（总仿真 $1{,}672$ 与 $1{,}482$ 次，误差 $-6.1\%$ 与 $-5.1\%$）。
-    \item \textbf{强弯曲非线性边界（\texttt{strongarm30}，图~\ref{fig:exp_pareto_6cases}(e)）：}重型自适应聚类/流更新（ACS、OptiMIS）在再生锁存器的强弯曲边界上收敛艰难（$20.0\text{k}$--$24.5\text{k}$ 次）；结构更轻的局部 IS（MNIS、HSCS、AIS）因避开复杂自适应拟合而收敛更快（$4.5\text{k}$--$4.9\text{k}$ 次，$-6.1\%$ 至 $-7.1\%$），但仍受限于全维采样方差。\method{} 通过平行线诊断自动触发阻尼 iHL-RF 物理校准并合并重复主轴（$M: 3\to 1$），将总调用压至 $1{,}916$ 次（较收敛 IS/流基线减少 $2.3\times$--$12.8\times$），误差 $-4.8\%$。
-    \item \textbf{与纯代理计数方法（LRTA）的权衡：}LRTA 凭未经物理验证的 \texttt{model\_mc} 计数在 $d\le 30$ 上取得最低基线调用数（$1.3\text{k}$--$2.3\text{k}$ 次），但在三个跨领域电路上均跌出 $\pm 10\%$ 黄金带，产生 $-14.0\%$ 至 $-16.9\%$ 的系统低估（且在第~\ref{sec:exp_robustness} 节多种子测试中频繁出现 $>50\%$ 失败），同时在 \texttt{sram1203} 上恶化至 $22.3\text{k}$ 次。\method{} 将冻结代理严格限定于几何导航、全部概率经物理一维残差无偏估计，从而同时规避了这两类缺陷。
+    \item \textbf{高维维数扩展（表~\ref{tab:main_sram}）：}经典与自适应全维 IS 基线（如 AIS、ACS）在 $d=1203$ 时急剧恶化（$37.7\text{k}$--$59.4\text{k}$ 次调用，误差达 $\pm 17\%$--$19\%$），根源在于离轴提议累积了高维正交权重方差。基线中表现最佳的 OptiMIS（$4.2\text{k}$--$7.2\text{k}$ 次）虽借归一化流重塑了提议形状，但仍承受高昂的全维流拟合开销。相比之下，\method{} 依托器件结构化导航并将 $(d-1)$ 个正交坐标严格保持于精确先验（$w_\perp\equiv 1$），维度放大 $67\times$ 后训练后物理开销仅由 $216$ 次缓增至 $607$ 次（较 OptiMIS 总调用再减 $2.7\times$--$5.4\times$），误差控制在 $-2.0\%$ 至 $+0.7\%$。
+    \item \textbf{多模态与双侧失效恢复（\texttt{ota5\_joint3m}、\texttt{bgr24\_band}；表~\ref{tab:main_ams}）：}单区域与各向同性提议（MNIS、AIS）易锁定主导失效支，在 \texttt{ota5\_joint3m} 上陷入 $-48.3\%$ 伪收敛，在 \texttt{bgr24\_band} 上产生严重单侧偏斜（$-21.9\%$ 至 $-30.2\%$）。多聚类 HSCS 在 \texttt{bgr24\_band} 上表现明显更好（$-4.5\%$，$6{,}428$ 次），但在 \texttt{ota5\_joint3m} 上仍遗漏隐匿功耗支（$-28.0\%$，$15{,}702$ 次），而 OptiMIS 覆盖不连通失效域耗费达 $60\text{k}$--$69\text{k}$ 次。\method{} 经补空间发现自动补全全部缺失模式（$M: 2\to 3$ 与 $1\to 2$），并借闭式 Voronoi 积分提前一个数量级收敛（总仿真 $1{,}672$ 与 $1{,}482$ 次，误差 $-6.1\%$ 与 $-5.1\%$）。
+    \item \textbf{强弯曲非线性边界（\texttt{strongarm30}，表~\ref{tab:main_ams}）：}重型自适应聚类/流更新（ACS、OptiMIS）在再生锁存器的强弯曲边界上收敛艰难（$20.0\text{k}$--$24.5\text{k}$ 次）；结构更轻的局部 IS（MNIS、HSCS、AIS）因避开复杂自适应拟合而收敛更快（$4.5\text{k}$--$4.9\text{k}$ 次，$-6.1\%$ 至 $-7.1\%$），但仍受限于全维采样方差。\method{} 通过平行线诊断自动触发阻尼 iHL-RF 物理校准并合并重复主轴（$M: 3\to 1$），将总调用压至 $1{,}916$ 次（较收敛 IS/流基线减少 $2.3\times$--$12.8\times$），误差 $-4.8\%$。
+    \item \textbf{与代理计数及筛选方法（LRTA 与 \hoist{}）的权衡：}LRTA 凭未经物理验证的 \texttt{model\_mc} 计数在 $d\le 30$ 上取得最低基线调用数（$1.3\text{k}$--$2.3\text{k}$ 次），但在三个跨领域电路上均跌出 $\pm 10\%$ 黄金带，产生 $-14.0\%$ 至 $-16.9\%$ 的系统低估（且在第~\ref{sec:exp_robustness} 节多种子测试中频繁出现 $>50\%$ 失败），同时在 \texttt{sram1203} 上恶化至 $22.3\text{k}$ 次。类似地，\hoist{} 在单调 SRAM 与近平面 \texttt{ota5\_joint3m}/\texttt{bgr24\_band} 上优于经典 IS（$2.4\text{k}$--$4.5\text{k}$ 次），但因额外的残差校准与有限总体分层审计标签仍比 \method{} 多耗 $1.5\times$--$3.0\times$ 仿真次数，且在强凹面 \texttt{strongarm30} 上出现 $-84.4\%$ 的伪收敛。\method{} 将代理严格限定于几何导航、全部概率经物理一维残差无偏估计，从而同时规避了这两类缺陷。
 \end{itemize}
 
 \subsection{受控维度扩展机理分析}
 \label{sec:exp_dim_scaling}
 
-为将第~\ref{sec:background} 节的估计器级机理与代理训练或模式搜索差异彻底剥离，我们在真实 \spice{} 电路 \texttt{sram18}（$d=18$）、\texttt{sram243}（$d=243$）与 \texttt{sram1203}（$d=1203$）上进行了受控三方对比。三者在每个电路上共享\emph{完全相同}的校准单位主轴 $\bm{a}$ 与穿越距离 $c_0$，并在匹配的纯估计阶段物理预算（$N\le 256$ 次 \spice{}；全维 IS 跑 3 种子，\method{} 跑 10 种子）下对比：（1）\textbf{样本中心全维 IS}（$q=\mathcal{N}(\bm{x}_c, \bm{I}_d)$），以携带典型先验正交偏移（$\|\bm{u}_c\|\approx\sqrt{d-1}$，实测 $4.37$、$15.10$ 与 $34.15$）的物理失效样本 $\bm{x}_c=t_c\bm{a}+\bm{u}_c$ 为中心；（2）\textbf{神谕 MPP 全维 IS}（$q=\mathcal{N}(c_0\bm{a}, \bm{I}_d)$），将正交偏移归零（$\bm{u}_c=\bm{0}$），代表理想 MNIS 上界；以及（3）\textbf{\method{} 正交一维轴向 IS}，保持 $\bm{u}\sim p_\perp$ 不偏移（$w_\perp\equiv 1$），结合解析一维尾积分、对偶线对与两点 1D MIS 残差验证（训练后 $\le 222$ 次调用）。
+为将估计器效率与代理训练及模式搜索剥离（第~\ref{sec:is_bottleneck} 节），我们在全部六个基准（$d=15\text{--}1203$）上开展受控探针：三组配置共享\emph{完全相同}的校准主轴 $\{\bm{a}_m\}_{m=1}^M$、穿越距离 $\{c_{0,m}\}_{m=1}^M$ 与纯积分预算（$N\le 256$ 次 \spice{}；全维 IS 3 种子，\method{} 10 种子），每步仅改变单一因素：
+\begin{enumerate}
+    \item \textbf{样本中心全维 IS：}混合提议 $q=\frac{1}{M}\sum_{m=1}^M \mathcal{N}(\bm{x}_{c,m}, \bm{I}_d)$，以携带自然正交偏移（$\|\bm{u}_{c,m}\|\approx\sqrt{d-1}$）的离轴失效样本 $\bm{x}_{c,m}=t_{c,m}\bm{a}_m+\bm{u}_{c,m}$ 为中心，刻画 HSCS、ACS 等经验中心提议。
+    \item \textbf{神谕 MPP 全维 IS：}保持相同全维混合，仅将正交偏移清零（$\bm{u}_{c,m}=\bm{0}$，中心置于 $c_{0,m}\bm{a}_m$）；对比（1）与（2）隔离离轴权重塌缩。
+    \item \textbf{\method{} 正交一维轴向 IS：}仅将全维采样换为不偏移正交先验 $\bm{u}\sim p_\perp$（$w_\perp\equiv 1$）与四探针一维轴向积分（$192$--$256$ 次）；对比（2）与（3）隔离一维轴向积分的纯粹增益。
+\end{enumerate}
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.96\linewidth]{fig_exp_dim_scaling.pdf}
-    \caption{在相同校准主轴 $\bm{a}$、穿越距离 $c_0$ 与匹配物理预算（$N\le 256$ 次 \spice{}）下的受控三方机理探针：（a）归一化 Kish 估计器有效样本量（$\mathrm{ESS}/K$，$K$ 为估计子单元数：全维 IS 为样本数，\method{} 为对偶线对数）；（b）匹配预算下的实测 $\mathrm{FOM}$。左侧为实测的三个 SRAM 基准（$d=18, 243, 1203$），右侧斜线虚框 \emph{TBD} 为三个跨领域电路预留占位。}
+    \caption{受控三方维度扩展探针（$N\le 256$）：（a）归一化 ESS 与（b）匹配预算 FOM。}
     \label{fig:exp_dim_scaling}
 \end{figure}
 
-图~\ref{fig:exp_dim_scaling} 在晶体管级 \spice{} 上直接验证了本文理论分析的两半核心论断：
+图~\ref{fig:exp_dim_scaling} 在全部六个晶体管级 \spice{} 电路上直接验证了本文理论分析的两半核心论断：
 \begin{itemize}
-    \item \textbf{正交塌缩 vs.\ 零冗余 MPP：}在样本中心全维 IS 下，归一化 ESS 随维度升高暴跌至 $0.44\%$（触底 $1/N=0.39\%$ 单样本塌缩线），$\mathrm{FOM}$ 饱和于 $0.95$ 且 $\hat{P}_f$ 塌缩至 $10^{-36}$（243D）与 $10^{-220}$（1203D）。将正交偏移清零（神谕 MPP）彻底阻止了权重塌缩（ESS 维持 $8.9\%$--$19.1\%$ 且 $\hat{P}_f\approx 5e{-}5$ 无偏），直接实证正交退化源自离轴提议中心而非理想 MPP 平移。
-    \item \textbf{解析一维轴向优势与残余外层方差：}即便对比理想神谕 MPP 上界，\method{} 仍维持 $70.1\%$--$98.3\%$ 归一化 ESS（单线 $44.2\%$--$95.2\%$），并在 $18$D、$243$D 与 $1203$D 上将匹配预算 FOM 再压低 $4.6\times$、$5.1\times$ 与 $1.5\times$。神谕 MPP 与 \method{} 在 1203D 上共同呈现的温和非塌缩式 FOM 上升，经验上印证了消除正交似然比退化后，剩余方差由高维边界曲率与残余偏斜引起的外层线间方差 $\mathrm{Var}_{\bm{u}}(P_f(\bm{u}))$ 决定。
+    \item \textbf{正交塌缩 vs.\ 零冗余 MPP：}在样本中心全维 IS 下，归一化 ESS 在 $15$D--$30$D 上即跌至 $0.83\%$--$1.26\%$，并在 $d=1203$ 时暴跌至 $0.44\%$（触底 $1/N=0.39\%$ 单样本塌缩线），$\mathrm{FOM}$ 饱和于 $0.59$--$0.95$，$\hat{P}_f$ 在 243D 与 1203D 上分别塌缩至 $10^{-36}$ 与 $10^{-220}$。将正交偏移清零（神谕 MPP）在全部六个电路上彻底阻止了权重塌缩（ESS 维持 $8.9\%$--$19.1\%$，$\mathrm{FOM}\in[0.129, 0.206]$），直接实证正交退化源自离轴提议中心而非理想 MPP 平移。
+    \item \textbf{解析一维轴向优势与边界弯曲的影响：}即便对比理想神谕 MPP——其沿轴向 $t$ 仍受 $0/1$ 采样方差与指数权重衰减制约，ESS 上限被压在 $10\%$--$20\%$ 左右——\method{} 通过 $\Phi(-\tilde{c}_m(u))$ 将轴向尾部解析积分掉，在全部六个电路上都将归一化 ESS 提升 $3.7\times$--$7.9\times$（SRAM 达 $70.1\%$--$98.3\%$，\texttt{ota5\_joint3m} 达 $96.0\%$，\texttt{bgr24\_band} 达 $94.9\%$，\texttt{strongarm30} 达 $55.5\%$），并在五项电路上将匹配预算 FOM 压低 $1.5\times$--$5.1\times$（在 \texttt{sram18}、\texttt{sram243}、\texttt{ota5\_joint3m} 与 \texttt{bgr24\_band} 上 $N\le 256$ 即达 $\mathrm{FOM}\le 0.075$）。在强弯曲的 \texttt{strongarm30} 上，\method{} 仍比样本中心 IS 的 ESS 高 $53.6\times$、FOM 低 $3.4\times$（$0.203$ 对比 $0.690$）；其在 $N\le 256$ 处均值 FOM 略高于神谕 MPP（$0.151$），是因为边界强烈弯曲导致不同平行线 $u$ 的穿越深度 $c(u)$（进而单线概率 $P_f(u)$）起伏更大，因此需要更多细化批次（平均 $1{,}107$ 次训练后调用）以达 $10/10$ 收敛。
 \end{itemize}
+
+\subsection{与经典线采样的递进对比}
+\label{sec:exp_ls}
+
+将第~\ref{sec:exp_dim_scaling} 节的全维 MPP 采样替换为解析一维线积分，即直接进入经典线采样范式。表~\ref{tab:ls_comp} 在 5 个 CRN 配对种子（seeds 42--46）下构造了从结构可靠性经典线采样（\textbf{L0}）单步递进至完整 \method{}（\textbf{L3}）的替换阶梯，逐一隔离 \method{} 的各项核心机制：\textbf{L0} 将原点初始化的坐标前向有限差分阻尼 iHL-RF（每步 $d+1$ 次 \spice{}）与经典逐线混合割线—二分求根（$\text{tol}=10^{-2}$，单模式）配对；\textbf{L1} 仅将积分器替换为 \method{} 固定四探针 1D MIS 恒等式（无外层代理控制变量）；\textbf{L2} 仅将轴来源替换为代理 Top-$K$ + 随机正交 iHL-RF（全额计入训练标签 $N_{\mathrm{train}}$，关闭阶段 3 补空间发现）；\textbf{L3} 进一步开启阶段 3 补空间发现与 Voronoi 划分（完整 \method{}；在单模态 \texttt{sram1203} 上 \textbf{L3} 恒等于 \textbf{L2}）。三个跨领域电路的夹角 $\theta$ 统一相对黄金 \mc{} 实测失效样本聚类方向（每电路 $295$--$328$ 个真实失效点）计算，避免循环论证。
+
+\begin{table}[htbp]
+\centering
+\caption{五种子与经典线采样的递进对比}
+\label{tab:ls_comp}
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{1.02}
+\begin{tabular}{|l|l|ccccc|}
+\hline
+电路 & 递进阶段 & 收敛率 & \#\spice{} & $\theta$ & 相对误差（\%） & FOM \\
+\hline\hline
+\multirow{4}{*}{\texttt{ota5\_joint3m}}
+& L0：经典 LS           & 5/5 & 595   & $3.2^\circ$  & $68.3{\pm}0.4$ & 0.023 \\
+& L1：+ 四探针残差       & 5/5 & 328   & $3.2^\circ$  & $68.8{\pm}0.4$ & 0.023 \\
+& L2：+ 代理寻轴         & 5/5 & 1,456 & $5.8^\circ$  & $18.4{\pm}2.4$ & 0.025 \\
+& \textbf{L3：完整 \method{}} & \textbf{5/5} & 1,672 & $6.6^\circ$ & $\mathbf{6.1{\pm}2.4}$ & 0.026 \\
+\hline
+\multirow{4}{*}{\texttt{strongarm30}}
+& L0：经典 LS           & 5/5 & 628   & $10.1^\circ$ & $10.5{\pm}5.3$ & 0.076 \\
+& L1：+ 四探针残差       & 5/5 & 586   & $10.1^\circ$ & $7.8{\pm}3.2$  & 0.087 \\
+& L2：+ 代理寻轴         & 5/5 & 1,911 & $8.9^\circ$  & $4.8{\pm}3.8$  & 0.085 \\
+& \textbf{L3：完整 \method{}} & \textbf{5/5} & 1,916 & $\mathbf{8.9^\circ}$ & $\mathbf{4.8{\pm}3.8}$ & 0.085 \\
+\hline
+\multirow{4}{*}{\texttt{bgr24\_band}}
+& L0：经典 LS           & 5/5 & 654   & $12.8^\circ$ & $76.5{\pm}1.7$ & 0.066 \\
+& L1：+ 四探针残差       & 5/5 & 370   & $12.8^\circ$ & $76.9{\pm}1.5$ & 0.061 \\
+& L2：+ 代理寻轴         & 5/5 & 1,438 & $8.4^\circ$  & $11.0{\pm}12.0$& 0.043 \\
+& \textbf{L3：完整 \method{}} & \textbf{5/5} & 1,482 & $8.7^\circ$ & $\mathbf{6.1{\pm}4.3}$ & 0.043 \\
+\hline
+\multirow{3}{*}{\texttt{sram1203}}
+& L0：经典 LS           & 4/5 & $5{,}172^*$ & -- & $458^*$ & 0.205 \\
+& L1：+ 四探针残差       & 5/5 & 3,840 & -- & $1.1{\pm}1.1$  & 0.021 \\
+& \textbf{L2=L3：\method{}} & \textbf{5/5} & \textbf{2,655} & -- & $\mathbf{2.5{\pm}2.1}$ & 0.092 \\
+\hline
+\end{tabular}
+\par\vspace{2pt}\raggedright{\scriptsize 注：Seeds 42--46；\#\spice{} 含训练、寻轴与积分调用。L0 均需 $9.23$--$10.96$ 次/线（\texttt{strongarm30} 求根失败 $18.8\%$）；L1--L3 为 $4.00$ 次/线（$0\%$ 失败）。$^*$1 个 L0 种子发散；其余 4 个收敛种子均值 $4{,}154$ 次，绝对误差 $1.2{\pm}0.6\%$。}
+\end{table}
+
+表~\ref{tab:ls_comp} 逐项量化了每一步递进改进：
+\begin{enumerate}
+    \item \textbf{L0 $\to$ L1（无求根一维积分）：}在完全相同的 FD-HL-RF 主轴且无外层代理 CV 条件下，经典逐线求根（L0）平均每线需 $9.99$、$9.23$、$10.88$ 与 $10.96$ 次 \spice{}。换为 \method{} 固定四探针恒等式（L1）后，阶段 4 积分开销在 \texttt{ota5\_joint3m}（$479\to 212$）、\texttt{bgr24\_band}（$522\to 238$）与 \texttt{sram1203} 收敛种子（$526\to 212$，恢复 $5/5$ 收敛）上分别降低 $2.26\times$、$2.20\times$ 与 $2.48\times$。在弯曲 \texttt{strongarm30} 上，L0 出现 $18.8\%$ 求根失败率与显著负偏（绝对误差 $10.5\%, t$ 检验 $p=0.012$），L1 彻底消除失败（$0\%$）与系统偏差（绝对误差 $7.8\%, p=0.084$）且总成本更低（$586$ 对比 $628$）。
+    \item \textbf{L1 $\to$ L2（代理寻轴对比 $O(d)$ FD-HL-RF）：}在 \texttt{sram1203}（$d=1203$）上，三步 FD-HL-RF 寻轴即耗费 $3{,}628$ 次（L1 共 $3{,}840$ 次，收敛 L0 共 $4{,}154$ 次），而 L2（=L3）即便计入全部 $2{,}048$ 个训练标签，总开销仍降至 $2{,}655$ 次（较 L1 省 $1.45\times$、较 L0 省 $1.56\times$--$1.95\times$），主轴与 FD-HL-RF 夹角仅 $14.2^\circ$（$\mathrm{std}(c)=0.223$，绝对误差 $2.5\%$）。虽然 $O(d)$ 有限差分在中低维单模态边界（如 $d=30$ 的 \texttt{strongarm30}）上开销仍较轻，但在高维场景（$d=1203$）下被明显反超，且在任何维度下均会漏掉次级模式（\texttt{ota5\_joint3m} 低估 $68.8\%$、\texttt{bgr24\_band} 低估 $76.9\%$），而 L2 凭借 Top-$K$ 聚类立即将误差压至 $18.4\%$ 与 $11.0\%$。
+    \item \textbf{L2 $\to$ L3（多模态完备性）：}开启阶段 3 补空间发现与 Voronoi 划分补齐隐匿与对立模式，将 \texttt{ota5\_joint3m} 绝对误差由 $18.4\%$ 收紧至 $6.1\%$（$3/3$ 模式），将 \texttt{bgr24\_band} 由 $11.0{\pm}12.0\%$ 收紧至 $6.1{\pm}4.3\%$（$2/2$ 模式）。
+\end{enumerate}
+综上，表~\ref{tab:ls_comp} 表明无求根一维积分（\textbf{L0}$\to$\textbf{L1}）、代理引导寻轴（\textbf{L1}$\to$\textbf{L2}）与多模态 Voronoi 划分（\textbf{L2}$\to$\textbf{L3}）三者缺一不可，共同支撑高维与多模态电路上的无偏高效估计。
 
 \subsection{消融实验}
 \label{sec:exp_ablation}
 
-在固定阶段 1 器件结构化交互代理（其局部—全局融合消融已在前期 \hoist{} 工作中系统验证）的基础上，表~\ref{tab:ablation} 在 \texttt{ota5\_joint3m}、\texttt{strongarm30} 与 \texttt{bgr24\_band} 上开展 5 种子（seeds 42--46）公共随机数（CRN）配对全矩阵消融，逐一关闭阶段 2--4 的四大核心定向、校准、多模态发现与 1D MIS 残差模块。
+作为递进对比的补充，表~\ref{tab:ablation} 在相同阶段 1 代理（其局部—全局融合消融已在 \hoist{} 中验证）下，通过 5 种子（seeds 42--46）CRN 逐项留一消融隔离 \method{} 阶段 2--4 的四大核心模块。
 
 \begin{table}[htbp]
 \centering
-\caption{真实 \spice{} 电路上的五种子 CRN 配对全矩阵组件消融实验（Seeds 42--46）}
+\caption{五种子组件消融实验}
 \label{tab:ablation}
 \footnotesize
-\renewcommand{\arraystretch}{1.04}
-\begin{tabular}{|l|l|ccccc|}
+\renewcommand{\arraystretch}{1.02}
+\begin{tabular}{|l|l|cccc|}
 \hline
-电路 & 消融变体 & 收敛率 & \#\spice{} & 均值误差 & 绝对误差 & FOM \\
+电路 & 消融变体 & 收敛率 & \#\spice{} & 相对误差 & FOM \\
 \hline\hline
 \multirow{5}{*}{\texttt{ota5\_joint3m}}
-& \textbf{完整 \method{}}     & \textbf{5/5} & 1,672 & $-6.1\%$ & $\mathbf{6.1\%}$ & 0.026 \\
-& 去除 1D MIS 残差            & 5/5 & 1,384 & $-6.3\%$ & $6.3\%$ & 0.026 \\
-& 去除 Top-$K$ 定向           & 5/5 & 1,779 & $-5.2\%$ & $\mathbf{6.1\%}$ & 0.039 \\
-& 去除 iHL-RF 校准            & 5/5 & 1,672 & $-6.2\%$ & $6.2\%$ & 0.029 \\
-& 去除补空间发现              & 5/5 & 1,456 & $-18.4\%$ & $18.4\%$ & 0.025 \\
+& \textbf{完整 \method{}}     & \textbf{5/5} & 1,672 & $\mathbf{6.1\%}$ & 0.026 \\
+& 去除 1D MIS 残差            & 5/5 & 1,384 & $6.3\%$ & 0.026 \\
+& 去除 Top-$K$ 定向           & 5/5 & 1,779 & $\mathbf{6.1\%}$ & 0.039 \\
+& 去除 iHL-RF 校准            & 5/5 & 1,672 & $6.2\%$ & 0.029 \\
+& 去除补空间发现              & 5/5 & 1,456 & $18.4\%$ & 0.025 \\
 \hline
 \multirow{5}{*}{\texttt{strongarm30}}
-& \textbf{完整 \method{}}     & \textbf{5/5} & 1,916 & $\mathbf{-4.8\%}$ & $\mathbf{4.8\%}$ & 0.085 \\
-& 去除 1D MIS 残差            & 5/5 & 1,577 & $+26.4\%$ & $26.4\%$ & 0.045 \\
-& 去除 Top-$K$ 定向           & 3/5 & 2,216 & $-2.1\%$ & $13.7\%$ & 0.096 \\
-& 去除 iHL-RF 校准            & 1/5 & 2,821 & $-13.0\%$ & $28.1\%$ & 0.336 \\
-& 去除补空间发现              & 5/5 & 1,911 & $\mathbf{-4.8\%}$ & $\mathbf{4.8\%}$ & 0.085 \\
+& \textbf{完整 \method{}}     & \textbf{5/5} & 1,916 & $\mathbf{4.8\%}$ & 0.085 \\
+& 去除 1D MIS 残差            & 5/5 & 1,577 & $26.4\%$ & 0.045 \\
+& 去除 Top-$K$ 定向           & 3/5 & 2,216 & $13.7\%$ & 0.096 \\
+& 去除 iHL-RF 校准            & 1/5 & 2,821 & $28.1\%$ & 0.336 \\
+& 去除补空间发现              & 5/5 & 1,911 & $\mathbf{4.8\%}$ & 0.085 \\
 \hline
 \multirow{5}{*}{\texttt{bgr24\_band}}
-& \textbf{完整 \method{}}     & \textbf{5/5} & 1,482 & $\mathbf{-5.1\%}$ & $\mathbf{6.1\%}$ & 0.043 \\
-& 去除 1D MIS 残差            & 5/5 & 1,264 & $-6.6\%$ & $6.6\%$ & 0.032 \\
-& 去除 Top-$K$ 定向           & 5/5 & 1,456 & $-5.3\%$ & $7.0\%$ & 0.034 \\
-& 去除 iHL-RF 校准            & 5/5 & 1,482 & $-5.8\%$ & $6.3\%$ & 0.045 \\
-& 去除补空间发现              & 5/5 & 1,438 & $-10.0\%$ & $11.0\%$ & 0.043 \\
+& \textbf{完整 \method{}}     & \textbf{5/5} & 1,482 & $\mathbf{6.1\%}$ & 0.043 \\
+& 去除 1D MIS 残差            & 5/5 & 1,264 & $6.6\%$ & 0.032 \\
+& 去除 Top-$K$ 定向           & 5/5 & 1,456 & $7.0\%$ & 0.034 \\
+& 去除 iHL-RF 校准            & 5/5 & 1,482 & $6.3\%$ & 0.045 \\
+& 去除补空间发现              & 5/5 & 1,438 & $11.0\%$ & 0.043 \\
 \hline
 \end{tabular}
-\par\vspace{2pt}\raggedright{\scriptsize 注：所有指标均为采用与表~\ref{tab:main_ams} 相同冻结代理模型的五种子均值。}
+\par\vspace{2pt}\raggedright{\scriptsize 注：Seeds 42--46 均值，使用与表~\ref{tab:main_ams} 相同的代理与 CRN 随机流。}
 \end{table}
 
-表~\ref{tab:ablation} 清晰分离了阶段 2--4 各核心模块的互补作用：
+表~\ref{tab:ablation} 证实了阶段 2--4 每个模块的独立保障作用：
 \begin{enumerate}
-    \item \textbf{一维 MIS 残差（阶段 4）：}在近平面 \texttt{ota5\_joint3m} 和 \texttt{bgr24\_band} 上两点割线定界准确率已达 $95\%$--$97\%$，去掉残差看似影响不大；但在强弯曲的 \texttt{strongarm30} 上，去掉该项会在全部 5 个种子上引发 $+26.4\%$ 的系统高估（$+18.2\%$ 至 $+33.4\%$），且被极低的虚假 $\mathrm{FOM}=0.045$ 所掩盖。保留零期望残差修正项立即恢复严格无偏（$-4.8\%$）。
-    \item \textbf{Top-$K$ 定向与阻尼 iHL-RF 校准（阶段 2）：}在 \texttt{strongarm30} 上，用标称随机初始化替代 Top-$K$ 尾部梯度会使收敛率由 $5/5$ 降至 $3/5$、平均绝对误差暴增近 3 倍（$4.8\%\to 13.7\%$）、多耗 300 次 \spice{} 且迫使 HL-RF 旋转 $171.1^\circ$（对比 $91.9^\circ$）；在 \texttt{ota5\_joint3m} 上也会使 FOM 劣化 $1.5\times$。若关闭阻尼 iHL-RF 校准，\texttt{strongarm30} 收敛率直接跌至 $1/5$（$\mathrm{FOM}=0.336$，平均绝对误差 $28.1\%$，最差种子 $-97.7\%$）。
-    \item \textbf{补空间模式发现（阶段 3）：}关闭补空间掩蔽会使 \texttt{ota5\_joint3m} 在全部 5 种子上锁死于 $M=2\to 2$，在 $\mathrm{FOM}=0.025$ 下产生 $-18.4\%$ 伪收敛；在 \texttt{bgr24\_band} 上，每当初始聚类只抓到单侧失效时（如种子 46，$M=1\to 1$）会引发 $-31.0\%$ 伪收敛（5 种子绝对误差由 $6.1\%$ 升至 $11.0\%$）。
+    \item \textbf{一维 MIS 残差（阶段 4）：}去掉两个独立残差探针后仅余两次割线定界探针（\texttt{ota5\_joint3m} 由 $1{,}672$ 降至 $1{,}384$），在近平面电路上看似无害（定界率 $95\%$--$97\%$），但在弯曲 \texttt{strongarm30} 上诱发 $+26.4\%$ 伪收敛高估（$p=0.0009, \mathrm{FOM}=0.045$）。
+    \item \textbf{Top-$K$ 定向与 iHL-RF 校准（阶段 2）：}用随机初始化替代 Top-$K$ 尾部梯度使 \texttt{strongarm30} 收敛降至 $3/5$（绝对误差 $4.8\%\to 13.7\%$、多耗 300 次、旋转 $171.1^\circ$ 对比 $91.9^\circ$），并使 \texttt{ota5\_joint3m} FOM 劣化 $1.5\times$；关闭 iHL-RF 校准使 \texttt{strongarm30} 偏角达 $55.2^\circ$、收敛塌缩至 $1/5$（$\mathrm{FOM}=0.336$，绝对误差 $28.1\%$）。
+    \item \textbf{补空间发现（阶段 3）与辅助开关：}关闭补空间掩蔽使 \texttt{ota5\_joint3m} 锁死于 $M=2$（$-18.4\%$ 伪收敛），并在单侧初始化的 \texttt{bgr24\_band} 种子上产生 $-31.0\%$ 误差（绝对误差 $6.1\%\to 11.0\%$）。关闭在线边界预测头与外层控制变量仍保持 $5/5$ 收敛（\texttt{strongarm30} 定界率 $70\%\to 63\%$）；关闭 Voronoi 截断在这些近正交/对立电路上不改估计，但在斜交多模态几何中仍是杜绝重叠偏差的必要保障（图~\ref{fig:m3_c3}）。
 \end{enumerate}
-我们还在全部 15 次运行中核验了辅助开关：独立关闭在线残差头与外层控制变量在这些 $d\le 30$ 电路上仍保持 $5/5$ 收敛，但会降低 \texttt{strongarm30} 的单线定界准确率（$70\%\to 63\%$）；关闭 Voronoi 截断在这三个电路上有限样本估计值不变（因其校准模式为单模态或对立/近正交，在 $4\sigma$ 处交叠可忽略），但其精确互不相交保证能在斜交多模态几何中彻底杜绝重叠偏差（图~\ref{fig:m3_c3}）。
 
 \subsection{十种子多方法鲁棒性研究}
 \label{sec:exp_robustness}
@@ -587,52 +572,57 @@ OptiMIS & $1.31e{-}4$ & $-20.1\%$ & 69,060 & $29.0\times$ & $7.88e{-}4$ & $\math
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.98\linewidth]{fig_exp_robustness_10seed.pdf}
-    \caption{十种子多方法鲁棒性柱状图对比（Seeds 42--51，与表~\ref{tab:main_ams} 配置对齐）：上排（a--c）为平均绝对相对误差（\%）；下排（d--f）为平均总 \spice{} 调用数（对数轴）。\texttt{strongarm30} 中虚框 \emph{TBD} 为 OptiMIS 十种子瞬态实验预留占位。\method{} 在三个电路上均唯一实现 $0/10$ 精度失败与 $<7\%$ 平均误差（平均仅 $1.5\text{k}$--$2.1\text{k}$ 次调用）。}
+    \caption{跨领域电路十种子鲁棒性对比（Seeds 42--51）：（a--c）平均相对误差与（d--f）平均 \#\spice{}。}
     \label{fig:robustness}
 \end{figure}
 
 图~\ref{fig:robustness} 揭示了单种子测试容易掩盖的基线脆弱性：
 \begin{enumerate}
-    \item \textbf{完美 $60/60$ 收敛与 $0/60$ 失败：}\method{} 在全部六个电路上均实现 $10/10$ FOM 收敛与 $0/10$ 精度失败，最差种子误差分别仅为 $9.6\%$（\texttt{ota5\_joint3m}）、$12.5\%$（\texttt{strongarm30}）、$12.9\%$（\texttt{bgr24\_band}）与 $19.4\%$（\texttt{sram1203}，均值误差 $-1.3\%$，加速 $1921\times$），种子间变异系数仅为 $3.5\%$--$8.5\%$。其余两个 SRAM 同样为 $10/10$ 收敛、$0/10$ 失败：\texttt{sram18}（$5.20\pm0.15\times 10^{-5}$，均值误差 $-0.4\%$，CV $3.0\%$，$1{,}240$ 次）与 \texttt{sram243}（$5.71\pm0.16\times 10^{-5}$，CV $2.9\%$，$1{,}240$ 次）。
+    \item \textbf{$60/60$ 收敛与 $0/60$ 失败：}\method{} 在全部六个电路上均实现 $10/10$ FOM 收敛与 $0/10$ 精度失败，最差种子误差分别仅为 $9.6\%$（\texttt{ota5\_joint3m}）、$12.5\%$（\texttt{strongarm30}）、$12.9\%$（\texttt{bgr24\_band}）与 $19.4\%$（\texttt{sram1203}，均值误差 $-1.3\%$，$\mathrm{FOM}=0.1$ 口径加速 $729\times$），种子间变异系数仅为 $3.5\%$--$8.5\%$。其余两个 SRAM 同样为 $10/10$ 收敛、$0/10$ 失败：\texttt{sram18}（$5.20\pm0.15\times 10^{-5}$，均值误差 $-0.4\%$，CV $3.0\%$，$1{,}240$ 次）与 \texttt{sram243}（$5.71\pm0.16\times 10^{-5}$，均值误差 $-4.0\%$，CV $2.9\%$，$1{,}240$ 次）。
     \item \textbf{代理计数不稳定性（LRTA）：}LRTA 虽在较低仿真次数下名义上 $10/10$ 收敛，但其无物理验证的 \texttt{model\_mc} 估计器在 \texttt{ota5\_joint3m}（$5/10$）、\texttt{strongarm30}（$4/10$）与 \texttt{bgr24\_band}（$5/10$）上累计失败 $14/30$ 次，种子间 CV 高达 $36\%$--$63\%$。
-    \item \textbf{多模态与流方法脆弱性：}在 \texttt{ota5\_joint3m} 上，MNIS、AIS、ACS 因漏模失败率高达 $6/10$--$8/10$，即便多聚类 HSCS 也需 $24.0\times$ 仿真次数且误差大 $4.1\times$；在 \texttt{strongarm30} 上 ACS 仅 $1/10$ 收敛，MNIS/HSCS/AIS 需 $2.6\times$ 调用；在 \texttt{bgr24\_band} 上 HSCS 仍需 $6.2\times$ 调用且出现 1 次灾难性失败（$-94.4\%$）；OptiMIS 在两个电路上均 $10/10$ 耗尽 $100{,}000$ 预算未收敛。
+    \item \textbf{多模态与流方法脆弱性：}在 \texttt{ota5\_joint3m} 上，MNIS、AIS、ACS 因漏模失败率达 $6/10$--$8/10$，多聚类 HSCS 也需 $24.0\times$ 仿真次数（$41{,}239$ 对比 $1{,}715$）且误差大 $4.1\times$（$19.7\%$ 对比 $4.8\%$）。在 \texttt{strongarm30} 上，ACS 仅 $1/10$ 达到 $\mathrm{FOM}\le 0.1$（$2/10$ 精度失败），MNIS/HSCS/AIS 需 $2.6\times$ 调用（$5{,}457$--$5{,}592$ 对比 $2{,}131$）；在 \texttt{bgr24\_band} 上 HSCS 需 $6.2\times$ 调用（$9{,}145$ 对比 $1{,}469$）且出现 1 次灾难性失败（$-94.4\%$）。OptiMIS 在全部三个跨领域电路的 $10/10$ 种子上均耗尽预算而未达 $\mathrm{FOM}\le 0.1$（上限 $100\text{k}$/$40\text{k}$），平均绝对误差达 $20.0\%$、$46.5\%$ 与 $39.6\%$（精度失败 $1/10$、$4/10$、$1/10$），开销是 \method{} 的 $18.8\times$--$68.1\times$。
 \end{enumerate}
 
 \subsection{CPU 开销与运行时间分解}
 \label{sec:exp_runtime}
 
-表~\ref{tab:runtime} 将 5 种子平均训练后挂钟运行时间拆分为算法 CPU/GPU 开销（模型加载、Top-$K$ 筛选、校准、外层控制变量与 MIS 汇聚）与物理 \spice{} 执行时间（8 进程并行 \texttt{ngspice}）。
+表~\ref{tab:runtime} 给出了全程 CPU 运行（双线程 PyTorch 与 8 进程单线程 \texttt{ngspice-42}）下六个电路的端到端挂钟时间分解。
 
 \begin{table}[htbp]
 \centering
-\caption{五种子平均挂钟时间分解（秒）：算法额外开销 vs.\ 物理 \spice{} 仿真耗时}
+\caption{纯 CPU 端到端运行时间分解（秒）}
 \label{tab:runtime}
 \footnotesize
 \renewcommand{\arraystretch}{1.04}
-\begin{tabular}{|l|ccccc|}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{|l|c|c|ccc|c|}
 \hline
-电路 & $d$ & 算法开销 (s) & \spice{} 耗时 (s) & 总挂钟时间 (s) & 算法占比 \\
+电路 & $d$ & 阶段 1 训练 (s) & 阶段 2--4 算法 (s) & 阶段 2--4 \spice{} (s) & 训练后占比 & 端到端总耗时 (s) \\
 \hline\hline
-\texttt{sram18}       & 18   & 0.44  & 2.34   & 2.84   & $15.6\%$ \\
-\texttt{sram243}      & 243  & 0.37  & 28.40  & 28.82  & $1.3\%$  \\
-\texttt{sram1203}     & 1203 & 10.41 & 559.26 & 563.76 & $1.8\%$  \\
+\texttt{sram18}       & 18   & 21.2   & 0.93  & 3.53   & $20.9\%$ & 42.3   \\
+\texttt{sram243}      & 243  & 295.9  & 3.16  & 39.55  & $7.4\%$  & 526.0  \\
+\texttt{sram1203}     & 1203 & 2188.1 & 38.65 & 345.68 & $10.1\%$ & 4630.4 \\
 \hline
-\texttt{ota5\_joint3m}& 15   & 0.61  & 8.20   & 8.95   & $6.8\%$  \\
-\texttt{strongarm30}  & 30   & 1.15  & 26.68  & 27.83  & $4.1\%$  \\
-\texttt{bgr24\_band}  & 24   & 0.48  & 1.57   & 2.14   & $22.4\%$ \\
+\texttt{ota5\_joint3m}& 15   & 13.0   & 1.21  & 2.78   & $30.4\%$ & 21.4   \\
+\texttt{strongarm30}  & 30   & 14.7   & 0.97  & 26.91  & $3.5\%$  & 79.2   \\
+\texttt{bgr24\_band}  & 24   & 14.7   & 0.75  & 1.89   & $28.3\%$ & 21.8   \\
 \hline
 \end{tabular}
-\par\vspace{2pt}\raggedright{\scriptsize 注：总挂钟时间含少量进程调度与 I/O 同步开销（多数电路 $<0.1\,$s，\texttt{sram1203} 约 $4.1\,$s）。}
+}
+\par\vspace{2pt}\raggedright{\scriptsize 注：全程 CPU 运行；训练后占比 $= \text{算法}/(\text{算法}+\text{\spice{}})$（阶段 2--4）；总耗时含阶段 1 训练 \spice{} 耗时。}
 \end{table}
 
-表~\ref{tab:runtime} 证实 \method{} 在实际电路网表上的算法开销几乎可以忽略：即使在 $d=1203$（\texttt{sram1203}）上，全部代理推理、梯度聚类、外层控制变量与 1D MIS 计算仅耗时 $10.41\,$s，而并行 \spice{} 仿真耗时 $559.26\,$s（算法占比仅 $1.8\%$）。在 \texttt{sram243} 与瞬态 \texttt{strongarm30} 上算法占比分别仅 $1.3\%$ 与 $4.1\%$，快速直流基准 \texttt{bgr24\_band} 端到端仅需 $2.14\,$s 即可完成。
+表~\ref{tab:runtime} 证实 \method{} 在纯 CPU 工作站上仍具高实用性。$d\le 30$ 电路的阶段 1 训练仅需 $13.0$--$21.2\,$s、阶段 2--4 算法仅需 $0.75$--$1.21\,$s，端到端耗时 $21.4$--$79.2\,$s（\texttt{strongarm30} 训练后算法占比 $3.5\%$）。在 \texttt{sram243} 与 \texttt{sram1203} 上，阶段 2--4 纯 CPU 开销仅占 $7.4\%$（$3.16\,$s）与 $10.1\%$（$38.65\,$s 对比 $345.68\,$s \spice{}），阶段 1 训练（$295.9\,$s 与 $2188.1\,$s）亦与训练 \spice{} 耗时（$187.5\,$s 与 $2058.0\,$s）相当。全程使用 CPU 时，\method{} 完成 1203 维 \texttt{sram1203} 仅需 $77.2\,$min，比同机 $\mathrm{FOM}=0.1$ 直接 \mc{}（约 $22\,$天）快 $400\times$ 以上、比 $5\times 10^6$ 次黄金 \mc{}（约 $58\,$天）快逾三个数量级。
+
+\subsection{局限性讨论}
+\label{sec:exp_limitations}
+
+本文存在四项值得指出的实际边界。首先，由于要求直接 \mc{} 作为黄金参考，本文的电路级验证集中在 $P_f \in [5.2\times 10^{-5}, 7.8\times 10^{-4}]$；对更深罕见事件尾部（$P_f \le 10^{-7}$）的验证需借助解析基准或多估计器交叉验证。其次，阶段 1 的器件结构化代理与具体电路网表绑定，无法跨不同电路拓扑通用；每个新电路都需独立承担前期训练预算 $N_{\mathrm{train}}$（在单阈值 \texttt{sram18}/\texttt{sram243} 上占总调用的大头，但可在同一电路的多个阈值间复用摊薄）。第三，本文真实 \spice{} 基准将高维扩展（高达 $d=1203$ 的 SRAM 阵列）与强非线性/多模态特性（$d\le 30$ 的紧凑型模拟/混合信号模块）分开评测，高维多模态组合情形主要通过 90 维合成玩具算例（图~\ref{fig:m3_c3}）加以验证；在更大规模的多模态模拟/混合信号子系统上开展验证仍是后续重要工作。第四，强弯曲边界（如 \texttt{strongarm30}）会增大外层线间方差（基于 FOM 门控的序贯停机亦会引入轻微的停时效应），且本文基准均假定 FreePDK45 独立高斯晶体管失配，未评估依赖非线性等概率变换的相关或非高斯工艺模型。
 
 % ===========================================================================
 \section{结论}
 \label{sec:conclusion}
 
-本文提出了 \method{}，一种统一、严格无偏且正交分解的多模态高西格玛电路良率估计框架，广泛适用于存储器、模拟、混合信号与电压基准电路。通过将器件结构化高阶交互代理严格限定于零 \spice{} 几何导航，并将物理重要性采样约束在单一正交化轴向坐标上（$w_\perp \equiv 1$），\method{} 同时消除了高维样本中心全维 IS 的正交似然比退化与代理计数方法的外推偏差，使基于直线的一维积分无需迭代求根即可落地高维电路。将解析条件尾积分 $\Phi(-c(u))$ 与零期望一维物理残差修正结合，保证了对任意边界曲率与代理误差的严格无偏性；基于 Top-$K$ 尾部定向的平行线离散度诊断（$\mathrm{std}(c)\approx\tan\theta$）在检测到偏斜时自动触发紧凑草图阻尼 iHL-RF 物理校准，而补空间闭环模式发现与闭式 Voronoi 截断下界则无重叠地恢复对立与隐匿失效模式。
-
-在跨越 $15$ 至 $1203$ 维的六个 FreePDK45 \spice{} 基准电路上，\method{} 相比 $5\times 10^6$ 次直接蒙特卡洛实现最高 $4032\times$ 加速，相比前期会议版 \hoist{} 减少 $1.5\times$--$3.0\times$ 总 \spice{} 调用（根除其在 \texttt{strongarm30} 上 $-84.4\%$ 伪收敛），在跨领域电路上比所有收敛 IS 与流基线少用 $2.3\times$--$41.3\times$ 仿真次数，实现 10 种子下 $60/60$ 全部收敛与 $0/60$ 失败，且 $1203$ 维下算法额外时间开销仅占 $1.8\%$。未来工作将把 \method{} 拓展至多指标联合良率优化、相关非高斯工艺模型及更大规模芯片的层次化统计签核。
+本文提出了面向晶体管级罕见事件电路验证的多模态正交线采样良率估计框架 \method{}。依托器件结构化交互代理，\method{} 无需额外 \spice{} 调用即可由 Top-$K$ 尾部梯度提取初始主轴，借助平行线离散度规律（$\mathrm{std}(c)\approx\tan\theta$）诊断偏斜，并通过每次迭代 \spice{} 开销不随 $d$ 增长的 $r$ 方向随机正交 iHL-RF 校准主轴。沿每条一维轴向直线（$w_\perp \equiv 1$），两次自适应割线定界探针加两次独立 1D MIS 残差探针取代了逐线迭代求根，在任意曲率下保持固定样本量无偏性；闭环补空间掩蔽与闭式 Voronoi 下界无重复计数地覆盖互不连通的多模态失效域。在六个 FreePDK45 \spice{} 基准（$d=15$--$1203$）上，\method{} 仅需 $1{,}240$--$2{,}655$ 次调用即达 $0.7\%$--$6.1\%$ 相对误差（相对 $\mathrm{FOM}=0.1$ 直接 \mc{} 加速 $66.6\times$--$1545\times$，较 $\pm 10\%$ 误差内基线省 $1.5\times$--$35.7\times$），取得十种子 $60/60$ 收敛（$0/60$ 失败），且 $d=1203$ 时训练后纯 CPU 算法开销仅占 $10.1\%$。未来工作将拓展至更深罕见事件尾部（$P_f \le 10^{-7}$）、高维多模态模拟电路、多指标联合良率优化以及相关非高斯工艺模型。
 
 \end{document}

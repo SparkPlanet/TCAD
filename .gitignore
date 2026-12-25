@@ -19,5 +19,15 @@ paper/*.fdb_latexmk
 paper/*.fls
 paper/*.log
 paper/*.out
+TCAD_DORAX/*.aux
+TCAD_DORAX/*.bbl
+TCAD_DORAX/*.blg
+TCAD_DORAX/*.fdb_latexmk
+TCAD_DORAX/*.fls
+TCAD_DORAX/*.log
+TCAD_DORAX/*.out
+paper_zh/*.aux
+paper_zh/*.log
+paper_zh/*.out
 paper_local_backup/
 results/main/manifest.json

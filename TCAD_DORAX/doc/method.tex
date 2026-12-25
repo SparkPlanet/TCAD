@@ -1,0 +1,147 @@
+\section{\method{} Methodology}
+\label{sec:method}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig_m0_overview.pdf}
+    \caption{Overview of the \method{} yield-estimation framework.}
+    \label{fig:overview}
+\end{figure}
+
+\subsection{Algorithmic Overview}
+\label{sec:algo_overview}
+
+\Cref{fig:overview} and \Cref{alg:bcdis} present the end-to-end \method{} workflow. Rather than counting surrogate-predicted failures directly or fitting a full-dimensional $d$-variate importance-sampling proposal, \method{} builds on the orthogonal 1D line-sampling paradigm and cleanly decouples \emph{geometric navigation} from \emph{statistical integration} across four sequential stages:
+\begin{enumerate}
+    \item \textbf{Stage~1---Device-Structured Interaction Surrogate (\Cref{sec:method_surrogate}):} A local--global interaction surrogate $\hat{y}(x)$ is trained once on $N_{\mathrm{train}}$ standard prior \spice{} labels $\mathcal{D}_0$ (typically containing zero rare failures).
+    \item \textbf{Stage~2---Top-$K$ Orientation and Physical Calibration (\Cref{sec:method_c2}):} Differentiable inference on $\hat{y}(x)$ extracts initial modal axes from Top-$K$ tail gradients without additional \spice{} calls. Parallel anchor lines then physically diagnose extrapolation tilt, triggering randomized orthogonal directional-derivative damped iHL-RF calibration whenever needed.
+    \item \textbf{Stage~3---Complement-Space Discovery and Voronoi Partitioning (\Cref{sec:method_c3}):} Covered half-spaces are iteratively masked so that Top-$K$ screening re-queries the uncovered complement region, uncovering stealth and opposing modes while pruning spurious candidates. Verified axes induce an exact closed-form Voronoi partition along every 1D line.
+    \item \textbf{Stage~4---Orthogonal 1D Axial Integration (\Cref{sec:method_c1}):} Within each Voronoi sector, \method{} keeps all $(d-1)$ orthogonal coordinates at the exact prior ($w_\perp \equiv 1$) and evaluates each 1D line using two adaptive secant bracketing probes to form $\tilde{c}_m(u)$ plus two independent 1D MIS physical residual probes, ensuring fixed-sample unbiasedness for any boundary curvature or surrogate error.
+\end{enumerate}
+Crucially, the surrogate never outputs failure probabilities directly; every failure indicator enters exclusively through physical \spice{} evaluation.
+
+\begin{algorithm}[t]
+\caption{\method{} Yield-Estimation Flow}
+\label{alg:bcdis}
+\begin{algorithmic}[1]
+\Require Prior labels $\mathcal{D}_0$, threshold $\tau$, direction $s$, target $\rho^\star$, \spice{} budget
+\Ensure Failure-probability estimate $\hat{P}_f$ and $\mathrm{FOM}$
+\State Train device-structured interaction surrogate $\hat{y}(x)$ on $\mathcal{D}_0$ \Comment{Stage~1}
+\State Screen $N_{\mathrm{pool}}$ Gaussian candidates via $\hat{y}$; cluster Top-$K$ gradients $\nabla_x \hat{y}(x)$ into initial axes $\{\hat{\bm{a}}_m\}$ \Comment{Stage~2}
+\State \textbf{repeat} (Closed-loop calibration and complement discovery)
+    \State \quad For each unverified axis $\hat{\bm{a}}_m$: bracket ray $c_0$ and probe $n_a$ parallel anchor lines by \spice{}
+    \State \quad \textbf{if} $\mathrm{std}(c(u)) > \tau_\theta$ or low bracketing rate \textbf{then} run $r$-dir.\ randomized damped iHL-RF calibration to obtain $\hat{\bm{a}}_{\mathrm{cal}}$
+    \State \quad Prune spurious modes with zero physical failures and merge duplicate axes ($\cos > \rho_{\mathrm{merge}}$)
+    \State \quad Mask covered region $\max_m \bm{a}_m^\top x \le \gamma$ and re-query Top-$K$ gradients for distinct modes \Comment{Stage~3}
+\State \textbf{until} no new physical failure mode is discovered
+\State Construct closed-form Voronoi lower bounds $t_{\mathrm{low}}^{(m)}(u)$ from verified axes and offsets $\{(\bm{a}_m, c_m)\}_{m=1}^M$
+\Repeat \Comment{Stage~4}
+    \State Draw antithetic orthogonal pairs $(u, -u)\sim p_\perp$ for active modes
+    \State Evaluate two adaptive secant bracketing probes to obtain $c_m(u)$; set $\tilde{c}_m(u)=\max(c_m(u), t_{\mathrm{low}}^{(m)}(u))$
+    \State Draw $N_r$ independent 1D MIS probes per line; compute unbiased $\hat{g}_m(u)$ via \eqref{eq:bcd_identity}
+    \State Apply outer CV (independent RNG) and martingale batch pooling to update $\hat{P}_f$ and $\mathrm{FOM}$
+\Until{$\mathrm{FOM}\le \rho^\star$ for two consecutive batches or budget exhausted}
+\end{algorithmic}
+\end{algorithm}
+
+% ---------------------------------------------------------------------------
+\subsection{Stage~1: Device-Structured Interaction Surrogate}
+\label{sec:method_surrogate}
+
+In high-dimensional circuits containing $N_{\text{dev}}$ transistors (denoted $m$ in \Cref{fig:surrogate_arch}, \eg $N_{\text{dev}}=401$ in a $1203$-dimensional SRAM array), treating $x \in \R^d$ as an unstructured flat vector obscures the physical grouping of parameters belonging to the same device and scales poorly under limited training labels $N_{\mathrm{train}}$. Following~\cite{hoist2027aspdac} (and inspired by permutation-structured set encoders~\cite{zaheer2017deepsets}), \method{} adopts a device-structured local--global interaction backbone as illustrated in \Cref{fig:surrogate_arch}: it organizes $x$ into per-device parameter vectors $\{x^{(j)} \in \R^{p}\}_{j=1}^{N_{\text{dev}}}$ (representing each transistor's $p$ local variation parameters), concatenates a learnable MOS device-type embedding $\bm{e}_{t_j} \in \R^{d_h}$, and encodes each transistor through a shared two-layer local encoder into a device token $\bm{h}_j \in \R^{d_h}$.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.88\textwidth]{fig_m0_surrogate_arch.pdf}
+    \caption{Architecture of the Stage~1 device-structured local--global interaction surrogate.}
+    \label{fig:surrogate_arch}
+\end{figure*}
+
+To resolve coordinated cross-device mismatch without $O(N_{\text{dev}}^2)$ pairwise attention overhead, each device token is linearly compressed and concatenated in deterministic netlist order---preserving the distinct electrical roles of bit-cell, peripheral, and analog transistors---before passing through a lightweight two-layer global MLP to produce a sample-specific circuit context $\bm{g} \in \R^{d_h}$. This global context is broadcast back to every device and fused via multiplicative local--global modulation $[\bm{h}_j,\, \bm{h}_j \odot \bm{g},\, \bm{g}]$ through a shared fusion network, yielding contextualized tokens $\{\bm{u}_j\}_{j=1}^{N_{\text{dev}}}$. Concatenated mean and max pooling across devices then feeds a compact MLP readout head to predict the continuous scalar response $\hat{y}(x)$.
+
+The surrogate is trained once on $\mathcal{D}_0 = \{(x_i, f_{\text{SPICE}}(x_i))\}_{i=1}^{N_{\mathrm{train}}}$ drawn from the prior using threshold-aware weighted regression and is permanently frozen thereafter (no neural weights are updated in Stages~2--4). Because $\hat{y}(x)$ is smooth and fully differentiable with respect to $x$, evaluating $\hat{y}(x)$ and its input gradient $\nabla_x \hat{y}(x)$ over tens of thousands of candidates takes milliseconds without additional \spice{} calls. In \method{}, the surrogate serves solely as a geometric navigator to supply Top-$K$ modal axes, initial per-line bracketing centers, and an outer control variate.
+
+% ---------------------------------------------------------------------------
+\subsection{Stage~2: Top-$K$ Orientation and Physical Axis Calibration}
+\label{sec:method_c2}
+
+Although Stage~4's axial estimator (\Cref{sec:method_c1}) is unbiased for any fixed unit axis $\bm{a} \in \R^d$, outer variance $\mathrm{Var}_{u\sim p_\perp}(P_f(u))$ grows rapidly if $\bm{a}$ tilts away from the true MPP normal $\bm{a}^*$. Because input gradients near $x=0$ often reflect nominal drift rather than rare-tail failure slopes, \method{} screens $N_{\mathrm{pool}}$ Gaussian candidates with the surrogate (zero \spice{} calls) to form a Top-$K$ tail set ($K_f$ highest-margin and $K_b$ closest-to-boundary samples), and clusters their normalized gradients $\nabla_x \hat{y}(x)$ by spherical cosine similarity into initial axes $\{\hat{\bm{a}}_0\}$.
+
+To verify alignment without $O(d)$ finite-difference calls, \method{} brackets the origin-ray crossing $c_0$ along $t\hat{\bm{a}}_0$ and probes $n_a$ orthogonal anchor lines $u_j \sim p_\perp$ (two secant probes each) for crossings $c(u_j)$. On a locally planar boundary $\bm{a}^{*\top} x = \beta$ at tilt $\theta = \angle(\hat{\bm{a}}_0, \bm{a}^*)$, projecting $u$ onto $\mathrm{span}(\hat{\bm{a}}_0, \bm{a}^*)$ ($u_\parallel \sim \mathcal{N}(0,1)$) yields the dimension-independent tilt law:
+\begin{equation}
+    c(u) = \frac{\beta}{\cos\theta} - u_\parallel \tan\theta \implies \mathrm{std}\big(c(u)\big) \approx \tan\theta.
+    \label{eq:tilt_law}
+\end{equation}
+Whenever $\mathrm{std}(c(u)) > \tau_\theta$ or anchor bracketing drops below $60\%$, \method{} runs damped physical iHL-RF calibration~\cite{hasofer1974exact,rackwitz1978structural,zhang1995ihlrf} at $x_0 = c_0\hat{\bm{a}}$ using central differences along $\hat{\bm{a}}$ and $r$ randomized orthogonal Gaussian directions $U_{\mathrm{cal}} \in \R^{r\times d}$ ($2(r+1)$ \spice{} calls/iteration, independent of $d$). Solving $g_\perp = U_{\mathrm{cal}}^\top (U_{\mathrm{cal}} U_{\mathrm{cal}}^\top + \lambda I_r)^{-1} d_\perp$ (central differences $d_\perp \in \R^r$, ridge $\lambda > 0$) and combining $g_\perp$ with axial derivative $g_\parallel$ rotates $\hat{\bm{a}}_0$ via half-step damped updates (monotonically reducing $c_0$) to $\hat{\bm{a}}_{\mathrm{cal}}$; duplicate axes ($\hat{\bm{a}}_i^\top \hat{\bm{a}}_j > \rho_{\mathrm{merge}}$) are merged.
+
+% ---------------------------------------------------------------------------
+\subsection{Stage~3: Complement-Space Discovery and Voronoi Partitioning}
+\label{sec:method_c3}
+
+Multimodal analog and voltage-reference circuits often contain disconnected failure regions where a single dominant mode (with steeper nominal slope or smaller $\beta$) monopolizes single-pass Top-$K$ screening and induces false convergence. To eliminate this blind spot, \method{} embeds Stage~2 in a closed-loop complement-space cycle (dashed feedback arrow in \Cref{fig:overview}). Given verified axes $\{\bm{a}_1,\dots,\bm{a}_M\}$, we mask covered half-spaces and re-query Top-$K$ surrogate gradients in the uncovered complement:
+\begin{equation}
+    \mathcal{C}_M = \Big\{x \in \R^d : \max_{1\le m \le M} \bm{a}_m^\top x \le \gamma\Big\},
+    \label{eq:complement}
+\end{equation}
+where $\gamma \ge 0$ is a small margin. Screening within $\mathcal{C}_M$ forces opposing ($\bm{a}_{\text{new}} \approx -\bm{a}_m$) or nearly orthogonal modes to surface. Each new candidate undergoes a $4$-point physical ray screen to prune spurious surrogate modes with zero physical failures, and verified directions re-enter Stage~2 for calibration until no new physical mode emerges.
+
+To avoid overlap double-counting across $M \ge 2$ verified axes and calibrated offsets $\{(\bm{a}_m, c_m)\}_{m=1}^M$, we partition $\R^d$ into disjoint, exhaustive linear Voronoi cells $V_m = \{x \in \R^d : \bm{a}_m^\top x - c_m \ge \bm{a}_j^\top x - c_j,\; \forall j \ne m\}$ (deterministic tie-breaking on measure-zero boundaries, so $\sum_{m=1}^M \Ind_{V_m}(x) = 1$ almost everywhere). Along mode $m$'s line $x(t) = u + t\bm{a}_m$ ($u \perp \bm{a}_m$), membership reduces to $t(1 - \bm{a}_j^\top \bm{a}_m) \ge \bm{a}_j^\top u + (c_m - c_j)$, yielding the exact closed-form lower truncation bound:
+\begin{equation}
+    t_{\mathrm{low}}^{(m)}(u) = \max_{j \ne m:\; \bm{a}_j^\top \bm{a}_m < 1} \frac{\bm{a}_j^\top u + (c_m - c_j)}{1 - \bm{a}_j^\top \bm{a}_m}.
+    \label{eq:t_low}
+\end{equation}
+For symmetric opposing modes ($\bm{a}_2 = -\bm{a}_1$, $c_1 = c_2$), \eqref{eq:t_low} reduces to $t_{\mathrm{low}}(u) = 0$; enforcing $t \ge t_{\mathrm{low}}^{(m)}(u)$ in Stage~4 yields exact additive decomposition $P_f = \sum_{m=1}^M P_{f,m}$.
+
+To illustrate this mechanism, we examine \method{} on a 90D synthetic four-mode toy example (\textbf{Case~M2}) defined by $F = \{x \in \R^{90} : \max_{m=1..4} g_m(x) > \tau\}$, where $g_1$ is linearly dominant along $+\bm{a}_1^*$ (visible primary mode M1) while $g_2, g_3, g_4$ lie along the opposing axis $-\bm{a}_1^*$ (M2) and two mutually orthogonal axes $\bm{a}_3^*, \bm{a}_4^*$ (M3, M4) with weak nominal slopes and steep tail activation that hide them from single-pass Top-$K$ screening. \Cref{fig:m3_c3} plots the ground-truth log failure probability (LFP, $\log(p(x)\Ind_F(x))$) in the top row across two 2D slices---$(t_1, t_3)$ in \Cref{fig:m3_c3}(a) and $(t_3, t_4)$ in \Cref{fig:m3_c3}(b)---and the LFP estimated using a weighted kernel density estimator (KDE, bandwidth $0.42$) from $1{,}600$ Voronoi-gated \method{} axial samples in the bottom row. Complement-space masking recovers all $4/4$ modes, while \eqref{eq:t_low} cleanly separates adjacent failure regions without overlap double-counting.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.94\columnwidth]{fig_m3_c3_multimodal_voronoi.pdf}
+    \caption{Stage~3 on the 90D four-mode toy example (Case~M2): ground-truth (top) vs.\ \method{} KDE LFP (bottom) on (a)~$(t_1,t_3)$ and (b)~$(t_3,t_4)$ slices.}
+    \label{fig:m3_c3}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\subsection{Stage~4: Orthogonal 1D Axial Boundary-Calibrated Integration}
+\label{sec:method_c1}
+
+\subsubsection{Orthogonal Decomposition and Unit Orthogonal Likelihood Ratio}
+Given a calibrated unit axis $\bm{a} \in \R^d$ ($\lVert\bm{a}\rVert_2=1$), any standard Gaussian vector $x \sim \mathcal{N}(0, I_d)$ decomposes uniquely into two mutually independent components: a 1D axial scalar $t = \bm{a}^\top x \sim \mathcal{N}(0, 1)$ and a $(d-1)$-dimensional orthogonal vector $u = (I - \bm{a}\bm{a}^\top)x \sim p_\perp(u) = \mathcal{N}(0, I - \bm{a}\bm{a}^\top)$, such that $x = u + t\bm{a}$. By Fubini's theorem, \eqref{eq:pf_def} factors into an outer expectation over parallel lines and an inner 1D line integral:
+$P_f = \E_{u \sim p_\perp}[P_f(u)]$, where $P_f(u) = \int_{-\infty}^{+\infty} \Ind_F(u + t\bm{a})\,\varphi(t)\,dt$ and $\varphi(t)$ is the 1D standard normal density.
+
+Rather than shifting a full $d$-dimensional ball toward an off-axis failure sample $x_c$, \method{} leaves all $(d-1)$ orthogonal coordinates untouched at their exact prior $p_\perp(u)$ and applies importance sampling \emph{only} along the 1D axial coordinate $t$ via a conditional 1D proposal $q_t(t\mid u)$:
+\begin{equation}
+    q(x) = q_t(\bm{a}^\top x \mid u)\, p_\perp(u) \implies \frac{p(x)}{q(x)} = \frac{\varphi(t)}{q_t(t\mid u)} \cdot \mathbf{1}.
+    \label{eq:1d_weight}
+\end{equation}
+Because the $(d-1)$-dimensional orthogonal density $p_\perp(u)$ cancels identically, the orthogonal likelihood ratio is identically $w_\perp \equiv 1$ regardless of whether $d=15$ or $d=1203$, eliminating the $\exp(\lVert u_c\rVert_2^2)$ orthogonal weight degeneracy of sample-centered full-$d$ IS by construction. Note that this removes the orthogonal likelihood-ratio source of variance rather than claiming a universal dimension-free variance bound: outer line-to-line variance $\mathrm{Var}_{u\sim p_\perp}(P_f(u))$ still depends on axis alignment and intrinsic boundary curvature, which is precisely why Stage~2 calibrates $\bm{a}$ onto the MPP normal first. \Cref{fig:m1_c1} contrasts this orthogonal 1D slicing against high-dimensional off-axis isotropic IS on a curved failure surface.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.80\textwidth]{fig_m1_c1_axial_unbiased.pdf}
+    \caption{Stage~4 orthogonal 1D axial slicing on a curved failure boundary: (a)~off-axis isotropic IS weight collapse vs. (b)~\method{} 1D axial slices ($w_\perp \equiv 1$).}
+    \label{fig:m1_c1}
+\end{figure*}
+
+\subsubsection{Adaptive Bracketing and 1D MIS Residual Identity}
+For each orthogonal line $u \sim p_\perp$ of mode $m$, a closed-form ridge boundary predictor on the surrogate's features (fitted solely on completed batches) predicts $(t_{\mathrm{pred}}(u), \sigma_t(u))$. Evaluating two adaptive physical secant probes at $t_{p1}=t_{\mathrm{pred}}(u)$ and $t_{p2}=t_{p1}\pm\delta(u)$ with $\delta(u)=\mathrm{clip}(2.2\sigma_t(u), 0.10, 0.50)$ yields $c_m(u)$, which is Voronoi-truncated to $\tilde{c}_m(u)=\max(c_m(u),\, t_{\mathrm{low}}^{(m)}(u))$ ($\tilde{c}(u)=c(u)$ if $M=1$). Writing $\Ind_{F_m}(x)=\Ind_F(x)\Ind_{V_m}(x)$, we add and subtract the approximate half-line indicator $\Ind_{\{t>\tilde{c}_m(u)\}}$ inside $P_{f,m}(u)=\int_{\R}\Ind_{F_m}(u+t\bm{a}_m)\varphi(t)\,dt$: the analytic tail $\int_{\tilde{c}_m(u)}^\infty\varphi(t)\,dt=\Phi(-\tilde{c}_m(u))$ integrates out the bulk probability with zero axial sampling variance, leaving only the localized mismatch $\Delta_m(t)=\Ind_{F_m}(u+t\bm{a}_m)-\Ind_{\{t>\tilde{c}_m(u)\}}$ (identically zero wherever both agree in the safe bulk or deep failure tail) to be estimated unbiasedly:
+\begin{align}
+    \hat{g}_m(u) &= \Phi\!\big(-\tilde{c}_m(u)\big) + \frac{1}{N_r}\sum_{r=1}^{N_r} \frac{\varphi(t_r)}{q_t(t_r\mid u)}\Delta_m(t_r),
+    \label{eq:bcd_identity}
+\end{align}
+where $\Phi(\cdot)$ is the standard normal CDF and $\{t_r\}_{r=1}^{N_r}$ ($N_r=2$) are physically disjoint \spice{} probes drawn from an independent random stream under a balance-heuristic 1D MIS mixture~\cite{veach1995optimally,owen2000safe}, $q_t(t\mid u)=\frac{1}{2}q_{\mathrm{broad}}(t)+\frac{1}{2}q_{\mathrm{local}}(t\mid u)$ (with $q_{\mathrm{local}}$ targeting the mismatch strip around $\tilde{c}_m(u)$, spline proposal $q_{\mathrm{broad}}$~\cite{durkan2019nsf} safeguarding distant non-monotone regions, and bounded ratio $\le w_{\max}$). Total cost is fixed at $2+N_r=4$ \spice{} calls per line: accurate $\tilde{c}_m(u)$ makes $\Delta_m(t_r)=0$ almost everywhere, whereas deviations on curved or non-monotone cuts are corrected without bias.
+
+\begin{proposition}[Fixed-Sample Unbiasedness and Multimodal Exactness]
+For any fixed verified axes $\{\bm{a}_m\}_{m=1}^M$, full-support 1D proposal $q_t(\cdot\mid u)$, and finite $\tilde{c}_m(u)$ measurable with respect to $u$ and completed batches (independent of $\{t_r\}_{r=1}^{N_r}$ given $u$), $\E[\hat{g}_m(u) \mid u] = P_{f,m}(u)$ and $\E\big[\sum_{m=1}^M \hat{g}_m(u_m)\big] = P_f$ identically for any fixed number of batches.
+\end{proposition}
+\begin{proof}
+Since $q_t(\cdot\mid u)>0$ on $\R$ and $\tilde{c}_m(u)$ is independent of $\{t_r\}$ given $u$,
+\begin{align*}
+    &\E_{t \sim q_t}\!\left[\frac{\varphi(t)}{q_t(t\mid u)}\big(\Ind_{F_m}(u+t\bm{a}_m) - \Ind_{\{t>\tilde{c}_m(u)\}}\big)\right] \\
+    &\quad = \int_{\R} \varphi(t)\Ind_{F_m}(u+t\bm{a}_m)\,dt - \int_{\tilde{c}_m(u)}^{\infty} \varphi(t)\,dt \\
+    &\quad = P_{f,m}(u) - \Phi\!\big(-\tilde{c}_m(u)\big).
+\end{align*}
+Adding $\Phi(-\tilde{c}_m(u))$ cancels the control term, yielding $\E[\hat{g}_m(u) \mid u] = P_{f,m}(u)$. Taking expectations over $u \sim p_\perp$ and summing over the almost-everywhere partition $\{V_m\}_{m=1}^M$ ($\sum_m \Ind_{V_m}(x)=1$) gives $\sum_{m=1}^M P_{f,m} = P_f$.
+\end{proof}
+
+Thus \eqref{eq:bcd_identity} unifies and generalizes both FORM ($M=1$, $\tilde{c}\equiv\beta$, no residual) and classical line sampling~\cite{koutsourelakis2004linesampling,deangelis2015als,papaioannou2021cls} (iterative per-line root finding, which becomes biased when roots fail on non-monotone cuts). At $4$ fixed \spice{} calls per line, prediction error in $\tilde{c}_m(u)$ affects \emph{only} residual variance, never conditional expectation. To further lower outer variance while preserving batch-level martingale predictability, Stage~4 draws antithetic pairs $(u, -u)\sim p_\perp$, combines an independent-stream outer control variate ($N_{\mathrm{cv}}$ surrogate line pairs, propagating its finite-sample mean variance into the pooled variance) with closed-form refits of the ridge boundary predictor on completed batches, and aggregates estimates via martingale batch pooling. Overall, post-training \spice{} cost scales as $O(M\cdot N_{\text{lines}})$ independent of orthogonal weight degeneracy, while surrogate forward inference scales linearly as $O(N_{\text{dev}})$.

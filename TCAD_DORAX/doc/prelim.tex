@@ -1,0 +1,57 @@
+\section{Preliminaries and Related Work}
+\label{sec:background}
+
+\subsection{Rare-Event Yield Formulation}
+\label{sec:formulation}
+
+Let $x \in \R^d$ denote a normalized process-variation vector drawn from the independent standard Gaussian prior $p(x) = \mathcal{N}(0, I_d)$. Each coordinate corresponds to a physical variation source---such as transistor threshold voltage ($v_{\text{th0}}$), low-field mobility ($\mu_0$), or subthreshold offset ($v_{\text{off}}$)---mapped to standard normal variables; correlated or non-Gaussian process parameters can be transformed into this independent standard normal space via standard isoprobabilistic mappings (\eg Cholesky whitening or the Nataf/Rosenblatt transform~\cite{liu1986nataf}). Given a circuit netlist and a realization $x$, transistor-level \spice{} simulation returns a scalar performance metric $y = f_{\text{SPICE}}(x)$, such as read-disturb voltage, comparator decision margin, amplifier gain/power figure, or reference output deviation.
+
+Given a specification threshold $\tau$ and a failure direction $s \in \{+1, -1\}$ ($s=+1$ for larger-is-worse, $s=-1$ for smaller-is-worse), the binary failure indicator and target failure probability are defined as
+\begin{equation}
+    I_\tau(x) = \Ind\big[s(f_{\text{SPICE}}(x) - \tau) \ge 0\big], \qquad P_f = \E_{x \sim p}\big[I_\tau(x)\big],
+    \label{eq:pf_def}
+\end{equation}
+with parametric yield given by $Y = 1 - P_f$. For notational brevity in \Cref{sec:method}, we define the signed failure margin $g(x) = s(f_{\text{SPICE}}(x) - \tau)$ and write $\Ind_F(x) \equiv I_\tau(x)$ for the failure domain $F = \{x \in \R^d : g(x) \ge 0\}$.
+
+In practical integrated circuits, $x$ combines device-local mismatch parameters across $N_{\text{dev}}$ transistors with optional die-level global shifts. Although the coordinates of $x$ are independent under $p(x)=\mathcal{N}(0,I_d)$, the circuit transfer function $f_{\text{SPICE}}(x)$ couples transistors nonlinearly through shared nodes, differential pairs, current mirrors, and bit-line loading. Consequently, rare circuit failures seldom align with a single coordinate axis; instead, they occur along coordinated multi-device directions and, in analog, mixed-signal, or voltage-reference circuits, often form strongly curved, non-monotone, or disconnected multimodal failure domains $F = \bigcup_{m=1}^M F_m$ (such as opposing two-sided tolerance bands or competing multi-metric specifications).
+
+\subsection{Monte Carlo Accuracy and Convergence Criterion}
+\label{sec:mc_accuracy}
+
+Direct Monte Carlo (\mc{}) simulation draws $N$ independent samples $\{x_i\}_{i=1}^N \sim p(x)$ and evaluates each sample with \spice{}, yielding the sample-mean estimator
+\begin{equation}
+    \hat{P}_f^{\text{MC}} = \frac{1}{N}\sum_{i=1}^N I_\tau(x_i).
+    \label{eq:mc_estimator}
+\end{equation}
+For any unbiased estimator $\hat{P}_f$, statistical precision is quantified by its relative standard deviation, referred to as the Figure of Merit (FOM):
+\begin{equation}
+    \mathrm{FOM}(\hat{P}_f) = \frac{\sqrt{\mathrm{Var}(\hat{P}_f)}}{\E[\hat{P}_f]}.
+    \label{eq:fom_def}
+\end{equation}
+Under direct \mc{}, $N\hat{P}_f^{\text{MC}}$ follows a binomial distribution, giving
+\begin{equation}
+    \mathrm{FOM}_{\text{MC}} = \sqrt{\frac{1-P_f}{NP_f}} \approx (NP_f)^{-1/2}, \qquad P_f \ll 1.
+    \label{eq:fom_mc}
+\end{equation}
+Hence, direct \mc{} precision is governed solely by the expected number of observed failure events $NP_f$. Achieving the widely adopted signoff criterion $\mathrm{FOM} \le 0.1$~\cite{wu2016hscs,shi2019lrta,liu2023optimis} requires at least $NP_f \approx 100$ independent failures; at $P_f \approx 10^{-5}$, this demands $N \approx 10^7$ transistor-level \spice{} simulations, which is computationally intractable for routine verification. Note, however, that empirical $\widehat{\mathrm{FOM}} \le 0.1$ certifies low sampling variance only when the underlying estimator is unbiased and covers all contributing failure modes; a biased or mode-incomplete estimator can satisfy $\widehat{\mathrm{FOM}} \le 0.1$ while severely underestimating $P_f$---a phenomenon known as \emph{false convergence}.
+
+\subsection{Rare-Event Importance Sampling and Line Sampling}
+\label{sec:is_bottleneck}
+
+Importance sampling (IS) accelerates rare-event estimation by drawing samples from a proposal distribution $q(x)$ that concentrates probability mass near $F$ and reweighting each observation by the likelihood ratio $w(x) = p(x)/q(x)$. While unbiased whenever $\mathrm{supp}(q) \supseteq F$, estimator variance is governed by the second moment $\E_q[I_\tau(x)\,w(x)^2]$. In circuit yield analysis, early geometric and mixture approaches combine shifted Gaussian mixtures (MIS~\cite{kanj2006mis}), locate a minimum-norm failure point (MNIS~\cite{dolecek2008mnis}), exploit spherical sampling~\cite{qazi2010loop}, sample near multiple failure boundaries (IBS~\cite{yao2014ibs}), or inflate sampling variance across scales (SSS~\cite{sun2015sss}). Subsequent clustering, variational, and adaptive mixture methods---including hyperspherical clustering (HSCS~\cite{wu2016hscs}), adaptive importance sampling (AIS~\cite{shi2018ais,shi2020ais_tcad}), adaptive clustering and sampling (ACS~\cite{shi2019acs}), variational IS (VIS~\cite{liu2024vis}), and subset simulation~\cite{au2001estimation}---extend coverage to multiple failure regions, while OptiMIS~\cite{liu2023optimis} fits a neural spline flow~\cite{durkan2019nsf} to capture complex failure manifolds.
+
+In high-dimensional variation spaces ($d \gg 1$), full-dimensional shifted proposals such as $q(x) = \mathcal{N}(x_c, I_d)$ exhibit sharply different behavior depending on whether $x_c$ carries orthogonal nuisance error. If $x_c$ lands at the \emph{exact} minimum-norm MPP $x^* = \beta \bm{a}^*$ of a planar boundary, its orthogonal component vanishes ($u^* = 0$) and the orthogonal likelihood ratio stays unity. In practice, however, sample-centered, cluster-based, and adaptive proposals---as well as finite-budget norm searches in $d \gg 1$---center $q(x)$ at empirically discovered failure points $x_c \in F$ whose $(d-1)$-dimensional component $u_c$ orthogonal to $\bm{a}^*$ concentrates near $\lVert u_c\rVert_2^2 \approx d - 1$. Shifting all $d$ coordinates onto such off-axis centers places $q(x)$ on a low-density flank of the prior, causing the likelihood-ratio second moment to grow exponentially with $\lVert u_c\rVert_2^2$. Consequently, a single sample can dominate the weighted sum, effective sample size (ESS) collapses toward $1$, and full-dimensional baselines either fail to converge or miss high-probability failure ridges.
+
+A distinct reliability lineage avoids shifting orthogonal coordinates altogether. First-order reliability methods (FORM) locate the MPP via Hasofer--Lind--Rackwitz--Fiessler (HL-RF/iHL-RF) iteration~\cite{hasofer1974exact,rackwitz1978structural,zhang1995ihlrf} and approximate $P_f \approx \Phi(-\beta)$, which requires $O(d)$ black-box gradients and incurs curvature bias on nonlinear boundaries. Structural-reliability line sampling (LS)~\cite{koutsourelakis2004linesampling,schueller2004appraisal,pradlwarter2007ls} preserves the $(d-1)$-dimensional orthogonal prior $p_\perp(u)$ and integrates along parallel 1D lines $u + t\bm{a}$, eliminating orthogonal weight degeneracy by construction, with extensions to sensitivity and imprecise reliability analysis~\cite{lu2008ls,song2020ls}. Adaptive line sampling (ALS)~\cite{deangelis2015als} updates the important direction using boundary roots evaluated along sampled lines, while metamodel LS~\cite{depina2016mls}, combination-LS~\cite{papaioannou2021cls,yuan2024acls}, and Bayesian active-learning LS~\cite{dang2023balls,dang2024balls} variants pair surrogates or approximate boundaries with line-wise refinement. However, classical LS and ALS still require iterative numerical root finding on every parallel line, become biased when root finding misses multiple or non-monotone crossings, and assume a single important direction. \method{} removes these three bottlenecks through surrogate-guided axis acquisition with randomized orthogonal calibration, root-free fixed-cost 1D residual integration, and complement-space Voronoi partitioning.
+
+\subsection{Surrogate-Assisted and Hybrid Yield Analysis}
+\label{sec:related_surrogate}
+
+Surrogate-assisted methods lower physical simulation budgets by learning inexpensive approximations of $f_{\text{SPICE}}(x)$ or its failure boundary. Representative approaches include statistical blockade~\cite{singhee2009blockade}, low-rank tensor approximations (LRTA~\cite{shi2019lrta}), high-dimensional Bayesian optimization (HDBO~\cite{hu2019hdbo}), equiprobability local response surfaces (ELRSM~\cite{liu2023elrsm}), shrinkage deep-kernel active learning (ASDK~\cite{yin2024asdk}), learning-based SRAM timing-space and boundary models~\cite{yoon2023ml_sram,ha2024sram_tcad}, and subspace-decomposed Gaussian processes for high-dimensional analog yield optimization~\cite{chen2026yieldopt}. Despite impressive speedups, flat or global regressors struggle to resolve coordinated cross-device interactions from limited labels, and directly counting surrogate-predicted failures turns minor regression errors near $\tau$ into substantial probability bias when $P_f \lesssim 10^{-4}$.
+
+Hybrid frameworks couple learned models with physical sampling to protect statistical validity. Flow- and surrogate-driven IS methods such as OptiMIS~\cite{liu2023optimis} and FUSIS~\cite{liu2025fusis} use learned models to shape full-dimensional IS proposals, retaining likelihood-ratio reweighting yet remaining exposed to high-dimensional support mismatch and costly proposal fitting. In a complementary direction, surrogate-guided stratified validation (\hoist{}~\cite{hoist2027aspdac}) models cross-device mismatch via a device-structured local--global interaction surrogate and anchors estimation in \spice{}-validated Top-$K$ sets and finite-population stratified audits. Nevertheless, finite-population static screening remains sensitive to tail-extrapolation tilt on strongly nonlinear boundaries and can under-cover disconnected or stealth failure modes in multimodal circuits.
+
+\subsection{Yield-Estimation Objective}
+\label{sec:objective}
+
+Given the Gaussian prior $p(x)$, transistor-level oracle $f_{\text{SPICE}}(x)$, specification threshold $\tau$, and failure direction $s$, our objective is to construct a failure-probability estimator $\hat{P}_f$ that is unbiased for any fixed sample size and satisfies the prescribed precision target $\mathrm{FOM}(\hat{P}_f) \le \rho^\star$ ($\rho^\star = 0.1$) across both high-dimensional memory circuits and multimodal, strongly nonlinear cross-domain circuits, while minimizing total \spice{} simulations (explicitly accounting for upfront surrogate training, boundary probing, axis calibration, and verification samples). \Cref{sec:method} presents the proposed \method{} framework designed to achieve this objective.

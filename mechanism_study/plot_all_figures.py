@@ -448,52 +448,74 @@ def make_fig_m3() -> None:
         smooth_weighted_kde_2d(X, Y, pts2, w2, bw=0.42, floor=vmin),
     ]
 
-    plt.rcParams.update(BASE_RC)
-    plt.rcParams["axes.spines.top"] = True
-    plt.rcParams["axes.spines.right"] = True
+    plt.rcParams.update({
+        "font.family": "serif",
+        "font.serif": ["STIXGeneral", "Times New Roman", "DejaVu Serif"],
+        "mathtext.fontset": "stix",
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,
+        "font.size": 8.6,
+        "axes.titlesize": 9.2,
+        "axes.labelsize": 8.6,
+        "xtick.labelsize": 7.8,
+        "ytick.labelsize": 7.8,
+        "axes.spines.top": True,
+        "axes.spines.right": True,
+    })
     fig, axs = plt.subplots(2, 2, figsize=(6.8, 5.9), constrained_layout=True)
     norm = Normalize(vmin=vmin, vmax=vmax)
-    extent = [-lim, lim, -lim, lim]
+    cmap_jet = plt.get_cmap("jet")
 
     col_titles = [
         "(a) Case M2 (90D)\nM1, Opposing M2 & Stealth M3",
         "(b) Case M2 (90D)\nOrthogonal Stealth M3 & M4",
     ]
     sub_titles = [
-        ["Ground-Truth $\\log(p\\mathbb{1}_F)$", "Ground-Truth $\\log(p\\mathbb{1}_F)$"],
+        [r"Ground-Truth $\log(p\,\mathbf{1}_F)$", r"Ground-Truth $\log(p\,\mathbf{1}_F)$"],
         ["DORAX (Voronoi Split)", "DORAX (4/4 Modes)"],
     ]
-    xlabels = [r"$t_1 = a_1^{*\top}x$", r"$t_3 = a_3^{*\top}x$"]
-    ylabels = [r"$t_3 = a_3^{*\top}x$", r"$t_4 = a_4^{*\top}x$"]
+    xlabels = [r"$t_1 = \mathbf{a}_1^{*\top}x$", r"$t_3 = \mathbf{a}_3^{*\top}x$"]
+    ylabels = [r"$t_3 = \mathbf{a}_3^{*\top}x$", r"$t_4 = \mathbf{a}_4^{*\top}x$"]
 
     rows = [gt_imgs, bcdis_imgs]
-    levels = np.linspace(vmin, vmax, 48)
+    levels = np.linspace(vmin, vmax, 56)
     for r in range(2):
         for c in range(2):
             ax = axs[r, c]
             z_plot = np.clip(rows[r][c], vmin, vmax)
-            im = ax.contourf(X, Y, z_plot, levels=levels, cmap=UNIFIED_CMAP, norm=norm, antialiased=True)
+            im = ax.contourf(X, Y, z_plot, levels=levels, cmap=cmap_jet, norm=norm, antialiased=True)
             im.set_edgecolor("face")
             ax.set_aspect("equal")
             ax.set_xlim(-lim, lim); ax.set_ylim(-lim, lim)
             ax.set_xticks([-5, 0, 5]); ax.set_yticks([-5, 0, 5])
             if r == 0:
-                ax.set_title(f"{col_titles[c]}\n{sub_titles[0][c]}", fontsize=8.4, fontweight="bold", pad=5)
+                ax.set_title(f"{col_titles[c]}\n{sub_titles[0][c]}", fontsize=8.5, fontweight="bold", pad=5)
             else:
-                ax.set_title(sub_titles[1][c], fontsize=8.4, pad=4)
+                ax.set_title(sub_titles[1][c], fontsize=8.5, pad=4)
                 ax.set_xlabel(xlabels[c])
             ax.set_ylabel(ylabels[c])
 
     cbar = fig.colorbar(im, ax=axs, fraction=0.032, pad=0.02, ticks=[-24, -22, -20, -18, -16, -14, -12, -10])
-    cbar.set_label(r"Log Failure Probability Density $\log(p(x)\,\mathbb{1}_F(x))$", fontsize=8.4)
+    cbar.set_label(r"Log Failure Probability Density $\log(p(x)\,\mathbf{1}_F(x))$", fontsize=8.5)
 
     fig.savefig(FIG_DIR / "fig_m3_c3_multimodal_voronoi.pdf", dpi=300)
     fig.savefig(FIG_DIR / "fig_m3_c3_multimodal_voronoi.png", dpi=220)
+    paper_fig_dir = BASE_DIR.parent / "TCAD_DORAX" / "figs"
+    preview_dir = BASE_DIR.parent / "paper_assets" / "previews"
+    if paper_fig_dir.exists():
+        fig.savefig(paper_fig_dir / "fig_m3_c3_multimodal_voronoi.pdf", dpi=300)
+    if preview_dir.exists():
+        fig.savefig(preview_dir / "fig_m3_c3_multimodal_voronoi.png", dpi=220)
     plt.close(fig)
 
 
 def main() -> None:
+    import sys
     FIG_DIR.mkdir(parents=True, exist_ok=True)
+    if "--only-m3" in sys.argv:
+        make_fig_m3()
+        print("[ok] regenerated fig_m3_c3_multimodal_voronoi with original jet heatmap")
+        return
     make_fig_m1()
     make_fig_m2()
     make_fig_m3()

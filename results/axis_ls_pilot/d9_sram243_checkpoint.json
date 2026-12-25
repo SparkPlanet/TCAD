@@ -1,0 +1,54 @@
+{
+  "case": "sram243",
+  "dim": 243,
+  "mc_pf": 5.95e-05,
+  "fd_hlrf": {
+    "c0": 3.7901676404733573,
+    "axis_spice": 744,
+    "history": [
+      {
+        "iter": 0,
+        "c0": 4.1065,
+        "rot_deg": null,
+        "calls_cum": 248
+      },
+      {
+        "iter": 1,
+        "c0": 3.8094,
+        "rot_deg": 21.012,
+        "accepted": true,
+        "calls_cum": 496
+      },
+      {
+        "iter": 2,
+        "c0": 3.7902,
+        "rot_deg": 0.098,
+        "accepted": true,
+        "calls_cum": 744
+      }
+    ]
+  },
+  "L0": {
+    "total_spice": 1272,
+    "integ_spice": 528,
+    "calls_per_line": 11.0,
+    "root_fail_rate": 0.0,
+    "pf": 5.639393270743482e-05,
+    "rel_err_pct": -5.22,
+    "fom": 0.0057
+  },
+  "L1": {
+    "total_spice": 956,
+    "integ_spice": 212,
+    "pf": 5.5232654296878067e-05,
+    "rel_err_pct": -7.17,
+    "fom": 0.0219
+  },
+  "L2_DORAX_ref": {
+    "total_spice": 1240,
+    "train_spice": 1024,
+    "post_spice": 216,
+    "rel_err_pct": -2.5
+  },
+  "wall_s": 198.3
+}
