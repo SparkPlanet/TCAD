@@ -201,6 +201,21 @@
       "spice_mean": 1715.2,
       "spice_std": 66.0,
       "speedup_mean": 1166.0
+    },
+    "hoist": {
+      "n_runs": 10,
+      "conv_n": 10,
+      "conv_str": "10/10",
+      "fail_gt50_n": 0,
+      "pf_mean": 0.0001396,
+      "pf_std": 1.261568688401688e-05,
+      "pf_cv_pct": 9.04,
+      "rel_err_mean_pct": -14.88,
+      "abs_err_mean_pct": 14.88,
+      "abs_err_max_pct": 30.49,
+      "fom_mean": 0.0976,
+      "spice_mean": 2547.4,
+      "spice_std": 133.1
     }
   },
   "strongarm30": {
@@ -304,6 +319,26 @@
       "spice_std": 117.3,
       "speedup_mean": 300.3
     },
+    "optimis": {
+      "n_runs": 10,
+      "conv_n": 0,
+      "conv_str": "0/10",
+      "fail_gt50_n": 4,
+      "severe_under_n": 5,
+      "pf_mean": 0.0007337819508558501,
+      "pf_std": 0.0004393149821482693,
+      "pf_min": 0.0002565569512199,
+      "pf_max": 0.001559167886059,
+      "pf_cv_pct": 59.87,
+      "rel_err_mean_pct": -6.23,
+      "abs_err_mean_pct": 46.5,
+      "abs_err_max_pct": 99.25,
+      "fom_mean": 0.3473,
+      "fom_max": 0.5828,
+      "spice_mean": 40000.0,
+      "spice_std": 0.0,
+      "speedup_mean": 10.0
+    },
     "hoist_bcdis": {
       "n_runs": 10,
       "conv_n": 10,
@@ -322,6 +357,21 @@
       "spice_mean": 2131.4,
       "spice_std": 491.2,
       "speedup_mean": 187.7
+    },
+    "hoist": {
+      "n_runs": 10,
+      "conv_n": 10,
+      "conv_str": "10/10",
+      "fail_gt50_n": 10,
+      "pf_mean": 0.00013189999999999998,
+      "pf_std": 4.90917508345343e-06,
+      "pf_cv_pct": 3.72,
+      "rel_err_mean_pct": -83.14,
+      "abs_err_mean_pct": 83.14,
+      "abs_err_max_pct": 84.15,
+      "fom_mean": 0.0984,
+      "spice_mean": 5542.4,
+      "spice_std": 267.2
     }
   },
   "bgr24_band": {
@@ -463,6 +513,21 @@
       "spice_mean": 1468.8,
       "spice_std": 38.4,
       "speedup_mean": 680.8
+    },
+    "hoist": {
+      "n_runs": 10,
+      "conv_n": 10,
+      "conv_str": "10/10",
+      "fail_gt50_n": 0,
+      "pf_mean": 0.0002587,
+      "pf_std": 1.3021776632497837e-05,
+      "pf_cv_pct": 5.03,
+      "rel_err_mean_pct": -12.31,
+      "abs_err_mean_pct": 12.31,
+      "abs_err_max_pct": 22.71,
+      "fom_mean": 0.0919,
+      "spice_mean": 2667.5,
+      "spice_std": 255.8
     }
   }
 }

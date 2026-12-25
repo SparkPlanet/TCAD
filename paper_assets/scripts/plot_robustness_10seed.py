@@ -39,6 +39,7 @@ def main() -> None:
         ("ACS",     "acs",         "#e2e8f0"),  # pastel cool slate
         ("LRTA",    "lrta",        "#f7d6e6"),  # pastel rose
         ("OptiMIS", "optimis",     "#cfe2f3"),  # pastel powder blue
+        ("HOIST",   "hoist",       "#fff2cc"),  # pastel warm butter
         ("DORAX",   "hoist_bcdis", "#d9ead3"),  # pastel sage green (ours)
     ]
 
@@ -66,7 +67,7 @@ def main() -> None:
     col_top = ["(a)", "(b)", "(c)"]
     col_bot = ["(d)", "(e)", "(f)"]
 
-    bw = 0.36
+    bw = 0.38
     for col, (cname, title) in enumerate(cases):
         ax_err = axes[0, col]
         ax_sp  = axes[1, col]
@@ -93,8 +94,8 @@ def main() -> None:
         ax_sp.set_xlim(-0.55, len(methods) - 0.45)
 
         # Row 1 axes — sparse clean major ticks only
-        ax_err.set_ylim(0, 76)
-        ax_err.yaxis.set_major_locator(FixedLocator([0, 20, 40, 60]))
+        ax_err.set_ylim(0, 96)
+        ax_err.yaxis.set_major_locator(FixedLocator([0, 20, 40, 60, 80]))
         ax_err.yaxis.set_minor_locator(NullLocator())
         ax_err.set_title(f"{col_top[col]} {title}", fontsize=8.2, fontweight="bold", pad=5)
         ax_err.tick_params(axis="both", which="major", direction="in", length=3.0)

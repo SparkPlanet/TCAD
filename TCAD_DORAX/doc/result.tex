@@ -78,7 +78,7 @@ All default hyperparameters are fixed uniformly across benchmarks without per-ci
 & $\hat{P}_f$ & Rel.\ Err. & \#\spice{} & Speedup \\
 \hline\hline
 MNIS~\cite{dolecek2008mnis}
-& $5.15e{-}5$ & $\mathbf{1.3\%}$ & 32,643 & $58.7\times$
+& $5.15e{-}5$ & $1.3\%$ & 32,643 & $58.7\times$
 & $6.03e{-}5$ & $\mathbf{1.4\%}$ & 21,687 & $77.5\times$
 & $5.32e{-}5$ & $1.0\%$ & 48,790 & $38.9\times$ \\
 HSCS~\cite{wu2016hscs}
@@ -100,20 +100,20 @@ LRTA~\cite{shi2019lrta}
 OptiMIS~\cite{liu2023optimis}
 & $5.37e{-}5$ & $2.9\%$ & 4,200  & $456\times$
 & $5.49e{-}5$ & $7.8\%$ & 6,700  & $251\times$
-& $5.31e{-}5$ & $0.8\%$ & 7,200  & $264\times$ \\
+& $5.31e{-}5$ & $\mathbf{0.8\%}$ & 7,200  & $264\times$ \\
 \hoist{}~\cite{hoist2027aspdac}
-& $5.29e{-}5$ & $\mathbf{1.3\%}$ & 2,462  & $778\times$
+& $5.29e{-}5$ & $1.3\%$ & 2,462  & $778\times$
 & $5.41e{-}5$ & $9.2\%$ & 2,932  & $573\times$
 & $4.99e{-}5$ & $5.3\%$ & 4,516  & $420\times$ \\
 \hline
 \textbf{\method{}}
-& $5.12e{-}5$ & $2.0\%$ & \textbf{1,240} & $\mathbf{1545\times}$
-& $5.80e{-}5$ & $2.5\%$ & \textbf{1,240} & $\mathbf{1355\times}$
-& $5.31e{-}5$ & $\mathbf{0.7\%}$ & \textbf{2,655} & $\mathbf{715\times}$ \\
+& $5.27e{-}5$ & $\mathbf{0.9\%}$ & \textbf{1,240} & $\mathbf{1545\times}$
+& $5.85e{-}5$ & $1.7\%$ & \textbf{1,240} & $\mathbf{1355\times}$
+& $5.04e{-}5$ & $4.4\%$ & \textbf{2,392} & $\mathbf{793\times}$ \\
 \hline
 \end{tabular}
 }
-\par\vspace{2pt}\raggedright{\scriptsize Lowest Rel.\ Err.\ and lowest \#\spice{} within $10\%$ error are bolded. \method{} reports 5-seed means; speedup uses $\mathrm{FOM}=0.1$ direct-\mc{} budget $N_{\mathrm{MC}}^{0.1}=(1-P_f^*)/(0.01 P_f^*)$.}
+\par\vspace{2pt}\raggedright{\scriptsize Lowest Rel.\ Err.\ and lowest \#\spice{} within $10\%$ error are bolded. All methods report matched single-seed runs (seed~46; multi-seed stability is evaluated in \Cref{sec:exp_ls,sec:exp_ablation,sec:exp_robustness}); speedup uses $\mathrm{FOM}=0.1$ direct-\mc{} budget $N_{\mathrm{MC}}^{0.1}=(1-P_f^*)/(0.01 P_f^*)$.}
 \end{table*}
 
 \begin{table*}[t]
@@ -165,21 +165,21 @@ OptiMIS~\cite{liu2023optimis}
 & $2.66e{-}4$ & $9.8\%$  & 2,688  & $126\times$ \\
 \hline
 \textbf{\method{}}
-& $1.54e{-}4$ & $6.1\%$ & \textbf{1,672} & $\mathbf{365\times}$
-& $7.45e{-}4$ & $4.8\%$ & \textbf{1,916} & $\mathbf{66.6\times}$
-& $2.80e{-}4$ & $5.1\%$ & \textbf{1,482} & $\mathbf{229\times}$ \\
+& $1.54e{-}4$ & $6.0\%$ & \textbf{1,672} & $\mathbf{365\times}$
+& $7.69e{-}4$ & $1.7\%$ & \textbf{1,776} & $\mathbf{71.9\times}$
+& $2.76e{-}4$ & $6.6\%$ & \textbf{1,456} & $\mathbf{233\times}$ \\
 \hline
 \end{tabular}
 }
 \par\vspace{2pt}\raggedright{\scriptsize Same bolding and $\mathrm{FOM}=0.1$ speedup convention as \Cref{tab:main_sram}; LRTA reports unverified \texttt{model\_mc} surrogate counts.}
 \end{table*}
 
-Overall, \method{} is the only estimator that stays within $\pm 10\%$ of the golden \mc{} reference across all six circuits ($-6.1\%$ to $+0.7\%$ relative error) while achieving $66.6\times$--$1545\times$ speedup over direct \mc{} at $\mathrm{FOM}=0.1$. Comparing representative weak and strong baselines in \Cref{tab:main_sram,tab:main_ams} highlights four clear mechanisms:
+Overall, \method{} is the only estimator that stays within $\pm 10\%$ of the golden \mc{} reference across all six circuits ($0.9\%$--$6.6\%$ relative error) while achieving $71.9\times$--$1545\times$ speedup over direct \mc{} at $\mathrm{FOM}=0.1$. Comparing representative weak and strong baselines in \Cref{tab:main_sram,tab:main_ams} highlights four clear mechanisms:
 \begin{itemize}
-    \item \textbf{High-dimensional scaling (\Cref{tab:main_sram}):} Classical and adaptive full-$d$ IS baselines (e.g., AIS and ACS) deteriorate sharply at $d=1203$ ($37.7\text{k}$--$59.4\text{k}$ calls, $\pm 17\%$--$19\%$ error) as off-axis proposals accumulate high-dimensional orthogonal weight variance. Among baselines, OptiMIS performs best ($4.2\text{k}$--$7.2\text{k}$ calls) by reshaping full-$d$ proposals with normalizing flows, yet still pays substantial flow-fitting cost. By keeping all $(d-1)$ orthogonal coordinates at the exact prior ($w_\perp\equiv 1$) under device-structured navigation, \method{} scales gently from $216$ to $607$ post-training calls across $67\times$ higher dimension ($2.7\times$--$5.4\times$ fewer total calls than OptiMIS) with $-2.0\%$ to $+0.7\%$ error.
-    \item \textbf{Multimodal and two-sided recovery (\texttt{ota5\_joint3m}, \texttt{bgr24\_band}; \Cref{tab:main_ams}):} Single-region and isotropic proposals (MNIS, AIS) lock onto the dominant failure mode, producing false convergence at $-48.3\%$ on \texttt{ota5\_joint3m} and severe one-sided skew ($-21.9\%$ to $-30.2\%$) on \texttt{bgr24\_band}. Multi-cluster HSCS performs noticeably better on \texttt{bgr24\_band} ($-4.5\%$, $6{,}428$ calls) by maintaining multiple clusters, yet still misses stealth power-mode mass on \texttt{ota5\_joint3m} ($-28.0\%$, $15{,}702$ calls), while OptiMIS requires $60\text{k}$--$69\text{k}$ calls to cover disconnected regions. \method{}'s complement-space discovery recovers all missing modes ($M: 2\to 3$ and $1\to 2$) and closed-form Voronoi integration converges an order of magnitude earlier ($1{,}672$ and $1{,}482$ total calls; $-6.1\%$ and $-5.1\%$ error).
-    \item \textbf{Strongly curved nonlinear boundary (\texttt{strongarm30}, \Cref{tab:main_ams}):} Heavy adaptive cluster/flow updates (ACS, OptiMIS) struggle on the regenerative latch curvature ($20.0\text{k}$--$24.5\text{k}$ calls), whereas simpler local IS methods (MNIS, HSCS, AIS) converge faster ($4.5\text{k}$--$4.9\text{k}$ calls, $-6.1\%$ to $-7.1\%$) but remain constrained by full-$d$ variance. \method{} diagnoses axis tilt via parallel anchor lines, invokes damped iHL-RF calibration with duplicate-axis merging ($M: 3\to 1$), and cuts total cost to $1{,}916$ calls ($2.3\times$--$12.8\times$ fewer than converged IS/flow baselines) at $-4.8\%$ error.
-    \item \textbf{Tradeoff against surrogate-based counting and screening (LRTA and \hoist{}):} LRTA achieves the lowest baseline counts on $d\le 30$ ($1.3\text{k}$--$2.3\text{k}$ calls) via unverified \texttt{model\_mc} counting, but falls outside the $\pm 10\%$ golden band with consistent $-14.0\%$ to $-16.9\%$ underestimation (and frequent $>50\%$ multi-seed failures in \Cref{sec:exp_robustness}) while degrading to $22.3\text{k}$ calls on \texttt{sram1203}. Likewise, \hoist{}~\cite{hoist2027aspdac} outperforms classical IS on monotone SRAMs and near-planar \texttt{ota5\_joint3m}/\texttt{bgr24\_band} ($2.4\text{k}$--$4.5\text{k}$ calls), yet still requires $1.5\times$--$3.0\times$ more \spice{} calls than \method{} due to extra residual-calibration and finite-population auditing labels, and suffers $-84.4\%$ false convergence on strongly concave \texttt{strongarm30}. \method{} avoids both pitfalls by restricting the surrogate to geometric navigation and evaluating probabilities through unbiased physical 1D residuals.
+    \item \textbf{High-dimensional scaling (\Cref{tab:main_sram}):} Classical and adaptive full-$d$ IS baselines (e.g., AIS and ACS) deteriorate sharply at $d=1203$ ($37.7\text{k}$--$59.4\text{k}$ calls, $17\%$--$19\%$ error) as off-axis proposals accumulate high-dimensional orthogonal weight variance. Among baselines, OptiMIS performs best ($4.2\text{k}$--$7.2\text{k}$ calls) by reshaping full-$d$ proposals with normalizing flows, yet still pays substantial flow-fitting cost. By keeping all $(d-1)$ orthogonal coordinates at the exact prior ($w_\perp\equiv 1$) under device-structured navigation, \method{} scales gently from $216$ to $344$ post-training calls across $67\times$ higher dimension ($3.0\times$--$5.4\times$ fewer total calls than OptiMIS) with $0.9\%$--$4.4\%$ error.
+    \item \textbf{Multimodal and two-sided recovery (\texttt{ota5\_joint3m}, \texttt{bgr24\_band}; \Cref{tab:main_ams}):} Single-region and isotropic proposals (MNIS, AIS) lock onto the dominant failure mode, producing false convergence at $48.3\%$ error on \texttt{ota5\_joint3m} and severe one-sided skew ($21.9\%$--$30.2\%$) on \texttt{bgr24\_band}. Multi-cluster HSCS performs noticeably better on \texttt{bgr24\_band} ($4.5\%$, $6{,}428$ calls) by maintaining multiple clusters, yet still misses stealth power-mode mass on \texttt{ota5\_joint3m} ($28.0\%$, $15{,}702$ calls), while OptiMIS requires $60\text{k}$--$69\text{k}$ calls to cover disconnected regions. \method{}'s complement-space discovery recovers all missing modes ($M: 2\to 3$ and $1\to 2$) and closed-form Voronoi integration converges an order of magnitude earlier ($1{,}672$ and $1{,}456$ total calls; $6.0\%$ and $6.6\%$ error).
+    \item \textbf{Strongly curved nonlinear boundary (\texttt{strongarm30}, \Cref{tab:main_ams}):} Heavy adaptive cluster/flow updates (ACS, OptiMIS) struggle on the regenerative latch curvature ($20.0\text{k}$--$24.5\text{k}$ calls), whereas simpler local IS methods (MNIS, HSCS, AIS) converge faster ($4.5\text{k}$--$4.9\text{k}$ calls, $6.1\%$--$7.1\%$ error) but remain constrained by full-$d$ variance. \method{} diagnoses axis tilt via parallel anchor lines, invokes damped iHL-RF calibration with duplicate-axis merging ($M: 3\to 1$), and cuts total cost to $1{,}776$ calls ($2.5\times$--$13.8\times$ fewer than converged IS/flow baselines) at $1.7\%$ error.
+    \item \textbf{Tradeoff against surrogate-based counting and screening (LRTA and \hoist{}):} LRTA achieves the lowest baseline counts on $d\le 30$ ($1.3\text{k}$--$2.3\text{k}$ calls) via unverified \texttt{model\_mc} counting, but falls outside the $\pm 10\%$ golden band with consistent $14.0\%$--$16.9\%$ underestimation (and frequent $>50\%$ multi-seed failures in \Cref{sec:exp_robustness}) while degrading to $22.3\text{k}$ calls on \texttt{sram1203}. Likewise, \hoist{}~\cite{hoist2027aspdac} outperforms classical IS on monotone SRAMs and near-planar \texttt{ota5\_joint3m}/\texttt{bgr24\_band} ($2.4\text{k}$--$4.5\text{k}$ calls), yet still requires $1.5\times$--$2.4\times$ more \spice{} calls than \method{} due to extra residual-calibration and finite-population auditing labels, and suffers $84.4\%$ false convergence on strongly curved \texttt{strongarm30}. \method{} avoids both pitfalls by restricting the surrogate to geometric navigation and evaluating probabilities through unbiased physical 1D residuals.
 \end{itemize}
 
 % ---------------------------------------------------------------------------
@@ -256,7 +256,7 @@ Circuit & Stage & Conv. & \#\spice{} & $\theta$ & Rel.\ Err.\ (\%) & FOM \\
 \Cref{tab:ls_comp} quantifies each progressive improvement step-by-step:
 \begin{enumerate}
     \item \textbf{L0 $\to$ L1 (Root-free 1D integration):} On identical FD-HL-RF axes without surrogate outer CV, classical per-line root finding (L0) averages $9.99$, $9.23$, $10.88$, and $10.96$ \spice{} calls/line. Replacing root finding with \method{}'s fixed four-probe identity (L1) cuts Stage~4 integration cost by $2.26\times$ on \texttt{ota5\_joint3m} ($479\to 212$), $2.20\times$ on \texttt{bgr24\_band} ($522\to 238$), and $2.48\times$ on converged \texttt{sram1203} seeds ($526\to 212$, restoring $5/5$ convergence). On curved \texttt{strongarm30}, L0 suffers $18.8\%$ root-finding failures and significant negative bias ($10.5\%$ abs.\ err., $t$-test $p=0.012$), which L1 eliminates ($0\%$ failures, $7.8\%$ abs.\ err., $p=0.084$) at lower total cost ($586$ vs.\ $628$).
-    \item \textbf{L1 $\to$ L2 (Surrogate axis vs.\ $O(d)$ FD-HL-RF):} On \texttt{sram1203} ($d=1203$), three FD-HL-RF iterations alone burn $3{,}628$ calls (L1: $3{,}840$; converged L0: $4{,}154$), whereas L2 (=L3) cuts total cost to $2{,}655$ ($1.45\times$ fewer than L1, $1.56\times$--$1.95\times$ fewer than L0) even charging all $2{,}048$ training labels (within $14.2^\circ$ of FD-HL-RF, $\mathrm{std}(c)=0.223$, $2.5\%$ abs.\ err.). While $O(d)$ finite differences remain lightweight on low-to-moderate-dimensional single-mode boundaries (e.g., \texttt{strongarm30} at $d=30$), they are clearly overtaken in high dimensions ($d=1203$) and miss secondary modes at every dimension ($68.8\%$ underestimation on \texttt{ota5\_joint3m}, $76.9\%$ on \texttt{bgr24\_band}), where L2's Top-$K$ clustering immediately lowers error to $18.4\%$ and $11.0\%$.
+    \item \textbf{L1 $\to$ L2 (Surrogate axis vs.\ $O(d)$ FD-HL-RF):} On \texttt{sram1203} ($d=1203$), three FD-HL-RF iterations alone burn $3{,}628$ calls (L1: $3{,}840$; converged L0: $4{,}154$), whereas L2 (=L3) cuts total cost to $2{,}655$ ($1.45\times$ fewer than L1, $1.56\times$--$1.95\times$ fewer than L0) even charging all $2{,}048$ training labels (within $14.2^\circ$ of FD-HL-RF, $\mathrm{std}(c)=0.223$, $2.5\%$ abs.\ err.). On \texttt{sram1203}, accuracy relies on the surrogate-initialized Top-$K$ axis; randomized iHL-RF calibration has zero accepted steps across all five seeds ($4/5$ never trigger it) and is therefore validated on curved \texttt{strongarm30} rather than at $d=1203$. While $O(d)$ finite differences remain lightweight on low-to-moderate-dimensional single-mode boundaries (e.g., \texttt{strongarm30} at $d=30$), they are clearly overtaken in high dimensions ($d=1203$) and miss secondary modes at every dimension ($68.8\%$ underestimation on \texttt{ota5\_joint3m}, $76.9\%$ on \texttt{bgr24\_band}), where L2's Top-$K$ clustering immediately lowers error to $18.4\%$ and $11.0\%$.
     \item \textbf{L2 $\to$ L3 (Multimodal completeness):} Adding Stage~3 complement-space discovery and Voronoi partitioning recovers the remaining stealth and opposing modes, tightening abs.\ error from $18.4\%$ to $6.1\%$ on \texttt{ota5\_joint3m} ($3/3$ modes) and from $11.0{\pm}12.0\%$ to $6.1{\pm}4.3\%$ on \texttt{bgr24\_band} ($2/2$ modes).
 \end{enumerate}
 Taken together, \Cref{tab:ls_comp} shows that root-free 1D integration (\textbf{L0}$\to$\textbf{L1}), surrogate-guided orientation (\textbf{L1}$\to$\textbf{L2}), and multimodal Voronoi coverage (\textbf{L2}$\to$\textbf{L3}) are jointly required for scalable, unbiased estimation.
@@ -283,21 +283,21 @@ Circuit & Variant & Conv. & \#\spice{} & Rel.\ Err. & FOM \\
 & \textbf{Full \method{}}     & \textbf{5/5} & 1,672 & $\mathbf{6.1\%}$ & 0.026 \\
 & w/o 1D MIS Residual         & 5/5 & 1,384 & $6.3\%$ & 0.026 \\
 & w/o Top-$K$ Orientation     & 5/5 & 1,779 & $\mathbf{6.1\%}$ & 0.039 \\
-& w/o iHL-RF Calibration      & 5/5 & 1,672 & $6.2\%$ & 0.029 \\
+& w/o iHL-RF \& Axis Refresh  & 5/5 & 1,672 & $6.2\%$ & 0.029 \\
 & w/o Comp.\ Discovery        & 5/5 & 1,456 & $18.4\%$ & 0.025 \\
 \hline
 \multirow{5}{*}{\texttt{strongarm30}}
 & \textbf{Full \method{}}     & \textbf{5/5} & 1,916 & $\mathbf{4.8\%}$ & 0.085 \\
 & w/o 1D MIS Residual         & 5/5 & 1,577 & $26.4\%$ & 0.045 \\
 & w/o Top-$K$ Orientation     & 3/5 & 2,216 & $13.7\%$ & 0.096 \\
-& w/o iHL-RF Calibration      & 1/5 & 2,821 & $28.1\%$ & 0.336 \\
+& w/o iHL-RF \& Axis Refresh  & 1/5 & 2,821 & $28.1\%$ & 0.336 \\
 & w/o Comp.\ Discovery        & 5/5 & 1,911 & $\mathbf{4.8\%}$ & 0.085 \\
 \hline
 \multirow{5}{*}{\texttt{bgr24\_band}}
 & \textbf{Full \method{}}     & \textbf{5/5} & 1,482 & $\mathbf{6.1\%}$ & 0.043 \\
 & w/o 1D MIS Residual         & 5/5 & 1,264 & $6.6\%$ & 0.032 \\
 & w/o Top-$K$ Orientation     & 5/5 & 1,456 & $7.0\%$ & 0.034 \\
-& w/o iHL-RF Calibration      & 5/5 & 1,482 & $6.3\%$ & 0.045 \\
+& w/o iHL-RF \& Axis Refresh  & 5/5 & 1,482 & $6.3\%$ & 0.045 \\
 & w/o Comp.\ Discovery        & 5/5 & 1,438 & $11.0\%$ & 0.043 \\
 \hline
 \end{tabular}
@@ -308,7 +308,7 @@ Circuit & Variant & Conv. & \#\spice{} & Rel.\ Err. & FOM \\
 \Cref{tab:ablation} confirms the distinct safeguard role of every Stage~2--4 module:
 \begin{enumerate}
     \item \textbf{1D MIS Residual (Stage~4):} Dropping the two independent residual probes leaves only the two secant bracketing probes (cutting \texttt{ota5\_joint3m} from $1{,}672$ to $1{,}384$), which appears benign on near-planar circuits ($95\%$--$97\%$ bracket accuracy) but causes $+26.4\%$ false convergence ($p=0.0009$, $\mathrm{FOM}=0.045$) on curved \texttt{strongarm30}.
-    \item \textbf{Top-$K$ Orientation \& iHL-RF Calibration (Stage~2):} Replacing Top-$K$ tail gradients with random starts cuts \texttt{strongarm30} convergence to $3/5$ ($4.8\%\to 13.7\%$ abs.\ err., $+300$ calls, $171.1^\circ$ vs.\ $91.9^\circ$ rotation) and raises \texttt{ota5\_joint3m} FOM $1.5\times$. Disabling iHL-RF leaves \texttt{strongarm30} tilted at $55.2^\circ$ and collapses convergence to $1/5$ ($\mathrm{FOM}=0.336$, $28.1\%$ abs.\ err.).
+    \item \textbf{Top-$K$ Orientation \& Axis Calibration (Stage~2/4):} Replacing Top-$K$ tail gradients with random starts cuts \texttt{strongarm30} convergence to $3/5$ ($4.8\%\to 13.7\%$ abs.\ err., $+300$ calls, $171.1^\circ$ vs.\ $91.9^\circ$ rotation) and raises \texttt{ota5\_joint3m} FOM $1.5\times$. Disabling both Stage~2 iHL-RF and Stage~4 inter-batch axis refresh (\texttt{w/o iHL-RF \& Axis Refresh}) leaves \texttt{strongarm30} tilted at $55.2^\circ$ and collapses convergence to $1/5$ ($\mathrm{FOM}=0.336$, $28.1\%$ abs.\ err.); on near-planar \texttt{ota5\_joint3m} and \texttt{bgr24\_band}, Stage~2 iHL-RF is not triggered, so only the zero-\spice{} inter-batch smoothing is removed, keeping \#\spice{} identical while slightly raising FOM.
     \item \textbf{Complement Discovery (Stage~3) \& Auxiliary Toggles:} Disabling complement masking freezes \texttt{ota5\_joint3m} at $M=2$ ($-18.4\%$ false convergence) and causes $-31.0\%$ error on single-tail \texttt{bgr24\_band} seeds ($6.1\%\to 11.0\%$ abs.\ err.). Disabling the online boundary predictor and outer CV preserves $5/5$ convergence (lowering \texttt{strongarm30} bracketing from $70\%$ to $63\%$); disabling Voronoi leaves estimates unchanged on these near-orthogonal/opposing circuits while remaining essential for oblique multimodal cones (\Cref{fig:m3_c3}).
 \end{enumerate}
 
@@ -328,8 +328,8 @@ To evaluate statistical stability beyond single-seed trials, we conduct a ten-se
 \Cref{fig:robustness} exposes severe multi-seed fragility across existing baselines that single-seed evaluations can mask:
 \begin{enumerate}
     \item \textbf{$60/60$ convergence and $0/60$ failures:} \method{} achieves $10/10$ FOM convergence and $0/10$ accuracy failures on every circuit, with worst-seed errors of $9.6\%$ (\texttt{ota5\_joint3m}), $12.5\%$ (\texttt{strongarm30}), $12.9\%$ (\texttt{bgr24\_band}), and $19.4\%$ (\texttt{sram1203}, mean error $-1.3\%$, $729\times$ speedup at $\mathrm{FOM}=0.1$) and tight inter-seed coefficients of variation ($3.5\%$--$8.5\%$). On the remaining two SRAM circuits, \method{} likewise achieves $10/10$ convergence and $0/10$ failures on both \texttt{sram18} ($5.20\pm0.15\times 10^{-5}$, $-0.4\%$ mean err., $3.0\%$ CV, $1{,}240$ calls) and \texttt{sram243} ($5.71\pm0.16\times 10^{-5}$, $-4.0\%$ mean err., $2.9\%$ CV, $1{,}240$ calls).
-    \item \textbf{Surrogate-counting instability (LRTA):} Although LRTA reports $10/10$ nominal convergence at low \spice{} counts, its unverified \texttt{model\_mc} estimator fails ($>50\%$ error) on $5/10$ seeds on \texttt{ota5\_joint3m}, $4/10$ on \texttt{strongarm30}, and $5/10$ on \texttt{bgr24\_band} ($14/30$ total failures, inter-seed CV $36\%$--$63\%$).
-    \item \textbf{Multimodal and flow fragility:} On \texttt{ota5\_joint3m}, MNIS, AIS, and ACS suffer $6/10$--$8/10$ failures from missed modes, while multi-cluster HSCS needs $24.0\times$ more calls than \method{} ($41{,}239$ vs.\ $1{,}715$) with $4.1\times$ larger error ($19.7\%$ vs.\ $4.8\%$). On \texttt{strongarm30}, ACS converges on only $1/10$ seeds ($2/10$ accuracy failures) while MNIS/HSCS/AIS need $2.6\times$ more calls ($5{,}457$--$5{,}592$ vs.\ $2{,}131$); on \texttt{bgr24\_band}, HSCS needs $6.2\times$ more calls ($9{,}145$ vs.\ $1{,}469$) with one catastrophic failure ($-94.4\%$). OptiMIS exhausts its simulation budget without reaching $\mathrm{FOM}\le 0.1$ on $10/10$ seeds across all three cross-domain circuits ($100\text{k}$ calls on \texttt{ota5\_joint3m}/\texttt{bgr24\_band}, $40\text{k}$ on \texttt{strongarm30}), incurring $20.0\%$, $46.5\%$, and $39.6\%$ mean absolute errors ($1/10$, $4/10$, and $1/10$ accuracy failures) at $18.8\times$--$68.1\times$ the cost of \method{}.
+    \item \textbf{Surrogate-counting and screening fragility (LRTA, \hoist{}):} Although LRTA reports $10/10$ nominal convergence at low \spice{} counts, its unverified \texttt{model\_mc} estimator fails ($>50\%$ error) on $5/10$ seeds on \texttt{ota5\_joint3m}, $4/10$ on \texttt{strongarm30}, and $5/10$ on \texttt{bgr24\_band} ($14/30$ total failures, inter-seed CV $36\%$--$63\%$). \hoist{} likewise reports $10/10$ nominal convergence with $0/10$ failures on near-planar \texttt{ota5\_joint3m} and \texttt{bgr24\_band}, yet averages $14.9\%$ and $12.3\%$ error (worst seed $30.5\%$ and $22.7\%$) at $1.49\times$--$1.82\times$ more calls than \method{} ($2{,}547$ vs.\ $1{,}715$; $2{,}668$ vs.\ $1{,}469$), and suffers $10/10$ false-convergence failures on curved \texttt{strongarm30} ($83.1\%$ mean error at $5{,}542$ calls, $2.60\times$ \method{}).
+    \item \textbf{Multimodal and flow fragility:} On \texttt{ota5\_joint3m}, MNIS, AIS, and ACS suffer $6/10$--$8/10$ failures from missed modes, while multi-cluster HSCS needs $24.0\times$ more calls than \method{} ($41{,}239$ vs.\ $1{,}715$) with $4.1\times$ larger error ($19.7\%$ vs.\ $4.8\%$). On \texttt{strongarm30}, ACS converges on only $1/10$ seeds ($2/10$ accuracy failures) while MNIS/HSCS/AIS need $2.6\times$ more calls ($5{,}457$--$5{,}592$ vs.\ $2{,}131$); on \texttt{bgr24\_band}, HSCS needs $6.2\times$ more calls ($9{,}145$ vs.\ $1{,}469$) with one catastrophic failure ($-94.4\%$). OptiMIS---which converges reliably on single-mode SRAMs (\Cref{tab:main_sram})---fits a four-layer neural spline flow to sparse onion failures ($88$--$124$ failures in $24$D--$30$D), making likelihood-ratio tail weights highly sensitive to optimization noise across runs (even under identical seed~46 setups, minor flow-loss shifts prevent FOM from stabilizing below $0.1$); consequently, FOM oscillates in $0.11$--$0.49$ and exhausts the $40\text{k}$--$100\text{k}$ cap on $10/10$ seeds across all three cross-domain circuits, incurring $20.0\%$, $46.5\%$, and $39.6\%$ mean abs.\ errors ($1/10$, $4/10$, and $1/10$ failures) at $18.8\times$--$68.1\times$ the cost of \method{}.
 \end{enumerate}
 
 % ---------------------------------------------------------------------------
