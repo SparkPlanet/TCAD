@@ -4,13 +4,13 @@
   "seed": 51,
   "status": "budget_exhausted",
   "converged": false,
-  "pf": 0.0001858054401397,
+  "pf": 0.0001400906470327,
   "mc_pf": 0.000164,
-  "rel_err_pct": 13.3,
-  "abs_err_pct": 13.3,
-  "fom": 0.3093,
+  "rel_err_pct": -14.58,
+  "abs_err_pct": 14.58,
+  "fom": 0.1273,
   "spice_calls": 100000,
   "speedup": 20.0,
-  "wall_s": 46.42,
+  "wall_s": 123.03,
   "log_path": "results/robustness_5seed/baselines/ota5_joint3m/optimis_seed51.log"
 }

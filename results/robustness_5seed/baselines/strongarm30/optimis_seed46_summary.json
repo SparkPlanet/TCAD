@@ -1,0 +1,16 @@
+{
+  "case": "strongarm30",
+  "method": "optimis",
+  "seed": 46,
+  "status": "converged",
+  "converged": true,
+  "pf": 0.0007883806439733,
+  "mc_pf": 0.0007825,
+  "rel_err_pct": 0.75,
+  "abs_err_pct": 0.75,
+  "fom": 0.0998,
+  "spice_calls": 24464,
+  "speedup": 16.35,
+  "wall_s": 512.07,
+  "log_path": "results/robustness_5seed/baselines/strongarm30/optimis_seed46.log"
+}

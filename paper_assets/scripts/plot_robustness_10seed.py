@@ -67,7 +67,10 @@ def main() -> None:
     col_top = ["(a)", "(b)", "(c)"]
     col_bot = ["(d)", "(e)", "(f)"]
 
-    bw = 0.38
+    bw = 0.42
+    gap = 1.0 - bw
+    x_left = -bw / 2.0 - gap
+    x_right = (len(methods) - 1) + bw / 2.0 + gap
     for col, (cname, title) in enumerate(cases):
         ax_err = axes[0, col]
         ax_sp  = axes[1, col]
@@ -90,8 +93,8 @@ def main() -> None:
             ax_sp.bar(idx, avg_sp, width=bw, color=color, edgecolor=edge_c,
                       linewidth=lw_bar, zorder=4)
 
-        ax_err.set_xlim(-0.55, len(methods) - 0.45)
-        ax_sp.set_xlim(-0.55, len(methods) - 0.45)
+        ax_err.set_xlim(x_left, x_right)
+        ax_sp.set_xlim(x_left, x_right)
 
         # Row 1 axes — sparse clean major ticks only
         ax_err.set_ylim(0, 96)

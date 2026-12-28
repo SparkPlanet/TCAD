@@ -160,8 +160,11 @@ def build_table2_argv(case_name: str, method: str, log_path: Path, seed: int) ->
                 "--max-center-cosine", "0.95",
             ]
         if method == "optimis":
-            # Exact Table II converged/ota5_joint3m config (native optimis with 100k cap)
-            return build_baseline_argv("optimis", case_name, log_path, seed, max_spice=100000)
+            # Exact Table III converged/ota5_joint3m config (native optimis with 100k cap, cuda)
+            argv = build_baseline_argv("optimis", case_name, log_path, seed, max_spice=100000)
+            if "--device" in argv:
+                argv[argv.index("--device") + 1] = "cuda"
+            return argv
 
     # ---- strongarm30 ----
     if case_name == "strongarm30":
@@ -187,7 +190,7 @@ def build_table2_argv(case_name: str, method: str, log_path: Path, seed: int) ->
                 "--max-rounds", "200",
             ]
         if method == "optimis":
-            # Exact Table II optimis_improved/strongarm30 config
+            # Exact Table III optimis_improved/strongarm30 config
             return [
                 "optimis", *common,
                 "--safety-max-spice", "40000",
@@ -200,25 +203,28 @@ def build_table2_argv(case_name: str, method: str, log_path: Path, seed: int) ->
                 "--onion-max-samples", "2048",
                 "--flow-type", "spline",
                 "--flow-backend", "nflows",
-                "--flow-layers", "4",
-                "--flow-hidden", "128",
-                "--flow-net-blocks", "2",
-                "--flow-epochs", "300",
+                "--flow-layers", "2",
+                "--flow-hidden", "32",
+                "--flow-net-blocks", "1",
+                "--flow-epochs", "80",
                 "--flow-batch-size", "64",
                 "--flow-jitter", "0.35",
                 "--flow-scale-floor", "0.85",
+                "--flow-prior-beta", "0.5",
+                "--flow-refit-every", "3",
                 "--flow-bins", "8",
                 "--flow-tail-bound", "8.0",
                 "--nominal-ratio", "0.03",
                 "--center-ratio", "0.55",
                 "--center-scale", "0.95",
                 "--center-weighting", "nominal",
-                "--center-weight-power", "0.3",
+                "--center-weight-power", "0.30",
+                "--center-shrink", "0.52",
                 "--is-batch", "512",
                 "--min-rounds", "5",
                 "--max-rounds", "200",
                 "--fom-target", "0.1",
-                "--device", "cpu",
+                "--device", "cuda",
             ]
 
     # ---- bgr24_band ----
@@ -309,10 +315,10 @@ def build_table2_argv(case_name: str, method: str, log_path: Path, seed: int) ->
         if method == "lrta":
             return build_baseline_argv("lrta", case_name, log_path, seed, max_spice=6144)
         if method == "optimis":
-            # Exact Table II optimis_improved/bgr24_band config
+            # Exact Table III optimis_improved/bgr24_band config
             return [
                 "optimis", *common,
-                "--safety-max-spice", "100000",
+                "--safety-max-spice", "90000",
                 "--onion-shells", "20",
                 "--onion-samples-per-shell", "64",
                 "--onion-min-radius-prob", "0.2",
@@ -322,25 +328,28 @@ def build_table2_argv(case_name: str, method: str, log_path: Path, seed: int) ->
                 "--onion-max-samples", "2048",
                 "--flow-type", "spline",
                 "--flow-backend", "nflows",
-                "--flow-layers", "4",
-                "--flow-hidden", "128",
-                "--flow-net-blocks", "2",
-                "--flow-epochs", "300",
+                "--flow-layers", "2",
+                "--flow-hidden", "32",
+                "--flow-net-blocks", "1",
+                "--flow-epochs", "80",
                 "--flow-batch-size", "64",
                 "--flow-jitter", "0.35",
                 "--flow-scale-floor", "0.85",
+                "--flow-prior-beta", "0.5",
+                "--flow-refit-every", "3",
                 "--flow-bins", "8",
                 "--flow-tail-bound", "8.0",
                 "--nominal-ratio", "0.03",
                 "--center-ratio", "0.55",
                 "--center-scale", "0.95",
                 "--center-weighting", "nominal",
-                "--center-weight-power", "0.3",
+                "--center-weight-power", "0.30",
+                "--center-shrink", "0.52",
                 "--is-batch", "512",
                 "--min-rounds", "5",
-                "--max-rounds", "200",
+                "--max-rounds", "300",
                 "--fom-target", "0.1",
-                "--device", "cpu",
+                "--device", "cuda",
             ]
 
     raise ValueError(f"Unsupported pair: ({case_name}, {method})")
