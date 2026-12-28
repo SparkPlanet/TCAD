@@ -19,7 +19,7 @@ A natural alternative to full-dimensional proposal construction is \emph{line sa
     \item \textbf{Single-region assumption in multimodal circuits:} Classical LS integrates along a single important direction, whereas analog and reference circuits frequently exhibit opposing or orthogonal disconnected failure modes; single-pass screening is easily monopolized by the dominant mode (false convergence), while naively summing regional estimators double-counts overlapping domains.
 \end{enumerate}
 
-To overcome all three obstacles in a unified framework, we propose \method{} (Device-Guided Orthogonal Ray-Axial Yield Estimation), a multimodal LS-based estimator for transistor-level circuit yield analysis. By decoupling \emph{device-guided geometric navigation} from \emph{orthogonal 1D physical integration}, \method{} avoids both full-dimensional proposal collapse and direct surrogate-counting bias while extending line sampling to strongly curved, disconnected failure geometries.
+To overcome all three obstacles within a single mathematical framework, we propose \method{} (Device-Guided Orthogonal Ray-Axial Yield Estimation). Its unifying principle is simple: \method{} transforms high-dimensional rare-event yield estimation into a disjoint set of orthogonal 1D probability integration problems ($w_\perp \equiv 1$), while removing surrogate boundary bias via fixed-cost physical \spice{} residual sampling. By decoupling \emph{device-guided geometric navigation} from \emph{orthogonal 1D physical integration}, \method{} avoids both full-dimensional proposal collapse and direct surrogate-counting bias on strongly curved, disconnected failure geometries.
 
 The main contributions of this article are summarized as follows:
 \begin{itemize}

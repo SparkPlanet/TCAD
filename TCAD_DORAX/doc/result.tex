@@ -1,6 +1,8 @@
 \section{Experimental Results}
 \label{sec:exp}
 
+Our evaluation addresses three core questions: (i)~overall accuracy, \spice{} efficiency, and pure-CPU wall-clock signoff (\Cref{sec:exp_main,sec:exp_runtime}); (ii)~why orthogonal 1D residual integration scales with dimension and recovers disconnected modes relative to full-$d$ IS and classical LS (\Cref{sec:exp_dim_scaling,sec:exp_ls}); and (iii)~component necessity and multi-seed stability (\Cref{sec:exp_ablation,sec:exp_robustness}).
+
 \subsection{Experimental Setup}
 \label{sec:exp_setup}
 
@@ -202,7 +204,7 @@ To separate estimator efficiency from surrogate training and mode search (\Cref{
 
 \Cref{fig:exp_dim_scaling} confirms both halves of our theoretical analysis directly on transistor-level \spice{} across all six circuits:
 \begin{itemize}
-    \item \textbf{Orthogonal collapse vs.\ zero-nuisance MPP:} Under Sample-Centered Full-$d$ IS, normalized ESS collapses to $0.83\%$--$1.26\%$ even on $15$D--$30$D circuits and plunges to $0.44\%$ at $d=1203$ (hitting the $1/N=0.39\%$ single-sample collapse floor), saturating $\mathrm{FOM}$ at $0.59$--$0.95$ and driving $\hat{P}_f$ down to $10^{-36}$ ($243$D) and $10^{-220}$ ($1203$D). Zeroing the orthogonal shift ($\bm{u}_{c,m}=\bm{0}$, Oracle-MPP) completely eliminates weight collapse across all six circuits---maintaining $8.9\%$--$19.1\%$ ESS and $\mathrm{FOM}\in[0.129, 0.206]$---confirming that orthogonal degeneracy stems from off-axis proposal centers rather than ideal MPP shifts.
+    \item \textbf{Orthogonal collapse vs.\ zero-nuisance MPP:} Under Sample-Centered Full-$d$ IS, normalized ESS collapses to $0.83\%$--$1.26\%$ even on $15$D--$30$D circuits and plunges to $0.44\%$ at $d=1203$ (hitting the $1/N=0.39\%$ single-sample collapse floor), saturating $\mathrm{FOM}$ at $0.59$--$0.95$ and driving $\hat{P}_f$ down to $10^{-36}$ ($243$D) and $10^{-220}$ ($1203$D). Zeroing the orthogonal shift ($\bm{u}_{c,m}=\bm{0}$, Oracle-MPP) prevents weight collapse across all six circuits---maintaining $8.9\%$--$19.1\%$ ESS and $\mathrm{FOM}\in[0.129, 0.206]$---confirming that orthogonal degeneracy stems from off-axis proposal centers rather than ideal MPP shifts.
     \item \textbf{Analytic 1D axial advantage and effect of boundary curvature:} Even against idealized Oracle-MPP---which still incurs axial $0/1$ sampling variance and exponential weight decay along $t$, capping its ESS near $10\%$--$20\%$---\method{} analytically integrates out the axial tail via $\Phi(-\tilde{c}_m(u))$, raising normalized ESS by $3.7\times$--$7.9\times$ across all six circuits ($70.1\%$--$98.3\%$ on SRAMs, $96.0\%$ on \texttt{ota5\_joint3m}, $94.9\%$ on \texttt{bgr24\_band}, and $55.5\%$ on \texttt{strongarm30}) and lowering matched-budget FOM by $1.5\times$--$5.1\times$ on five of six circuits ($\mathrm{FOM}\le 0.075$ within $N\le 256$ on \texttt{sram18}, \texttt{sram243}, \texttt{ota5\_joint3m}, and \texttt{bgr24\_band}). On strongly curved \texttt{strongarm30}, \method{} still achieves $53.6\times$ higher ESS and $3.4\times$ lower FOM than Sample-Centered IS ($0.203$ vs.\ $0.690$); its slightly higher mean FOM than Oracle-MPP ($0.151$) at $N\le 256$ occurs because strong boundary curvature makes crossing depths $c(u)$---and hence conditional line probabilities $P_f(u)$---vary more widely across parallel lines, requiring additional batches ($1{,}107$ post-training calls on average) for $10/10$ convergence.
 \end{itemize}
 
@@ -305,11 +307,18 @@ Circuit & Variant & Conv. & \#\spice{} & Rel.\ Err. & FOM \\
 \par\vspace{2pt}\raggedright{\scriptsize Five-seed means (seeds 42--46) under identical Stage~1 surrogates and paired CRN streams.}
 \end{table}
 
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.83\textwidth]{fig_exp_robustness_10seed.pdf}
+    \caption{Ten-seed robustness on cross-domain circuits (seeds 42--51): (a--c)~average Rel.\ Err.\ and (d--f)~average \#\spice{}.}
+    \label{fig:robustness}
+\end{figure*}
+
 \Cref{tab:ablation} confirms the distinct safeguard role of every Stage~2--4 module:
 \begin{enumerate}
-    \item \textbf{1D MIS Residual (Stage~4):} Dropping the two independent residual probes leaves only the two secant bracketing probes (cutting \texttt{ota5\_joint3m} from $1{,}672$ to $1{,}384$), which appears benign on near-planar circuits ($95\%$--$97\%$ bracket accuracy) but causes $+26.4\%$ false convergence ($p=0.0009$, $\mathrm{FOM}=0.045$) on curved \texttt{strongarm30}.
-    \item \textbf{Top-$K$ Orientation \& Axis Calibration (Stage~2/4):} Replacing Top-$K$ tail gradients with random starts cuts \texttt{strongarm30} convergence to $3/5$ ($4.8\%\to 13.7\%$ abs.\ err., $+300$ calls, $171.1^\circ$ vs.\ $91.9^\circ$ rotation) and raises \texttt{ota5\_joint3m} FOM $1.5\times$. Disabling both Stage~2 iHL-RF and Stage~4 inter-batch axis refresh (\texttt{w/o iHL-RF \& Axis Refresh}) leaves \texttt{strongarm30} tilted at $55.2^\circ$ and collapses convergence to $1/5$ ($\mathrm{FOM}=0.336$, $28.1\%$ abs.\ err.); on near-planar \texttt{ota5\_joint3m} and \texttt{bgr24\_band}, Stage~2 iHL-RF is not triggered, so only the zero-\spice{} inter-batch smoothing is removed, keeping \#\spice{} identical while slightly raising FOM.
-    \item \textbf{Complement Discovery (Stage~3) \& Auxiliary Toggles:} Disabling complement masking freezes \texttt{ota5\_joint3m} at $M=2$ ($-18.4\%$ false convergence) and causes $-31.0\%$ error on single-tail \texttt{bgr24\_band} seeds ($6.1\%\to 11.0\%$ abs.\ err.). Disabling the online boundary predictor and outer CV preserves $5/5$ convergence (lowering \texttt{strongarm30} bracketing from $70\%$ to $63\%$); disabling Voronoi leaves estimates unchanged on these near-orthogonal/opposing circuits while remaining essential for oblique multimodal cones (\Cref{fig:m3_c3}).
+    \item \textbf{1D MIS Residual (Stage~4):} Dropping the two residual probes leaves only secant bracketing, which appears benign on near-planar circuits ($95\%$--$97\%$ bracket rate) but triggers $+26.4\%$ false convergence ($p=0.0009$, $\mathrm{FOM}=0.045$) on curved \texttt{strongarm30}.
+    \item \textbf{Top-$K$ Orientation \& Axis Calibration (Stage~2/4):} Random starts cut \texttt{strongarm30} convergence to $3/5$ ($4.8\%\to 13.7\%$ err., $+300$ calls) and raise \texttt{ota5\_joint3m} FOM $1.5\times$. Disabling Stage~2 iHL-RF and Stage~4 axis refresh (\texttt{w/o iHL-RF \& Axis Refresh}) leaves \texttt{strongarm30} tilted at $55.2^\circ$ and collapses convergence to $1/5$ ($28.1\%$ err., $\mathrm{FOM}=0.336$); on near-planar \texttt{ota5\_joint3m}/\texttt{bgr24\_band}, Stage~2 iHL-RF is not triggered, so only zero-\spice{} inter-batch smoothing is removed (identical \#\spice{}, slightly higher FOM).
+    \item \textbf{Complement Discovery (Stage~3) \& Auxiliary Toggles:} Disabling complement masking freezes \texttt{ota5\_joint3m} at $M=2$ ($-18.4\%$ false convergence) and raises \texttt{bgr24\_band} error to $11.0\%$ ($-31.0\%$ on single-tail seeds). Disabling the boundary predictor and outer CV retains $5/5$ convergence ($70\%\to 63\%$ bracketing on \texttt{strongarm30}); Voronoi truncation is inactive on these near-orthogonal/opposing circuits but essential for oblique cones (\Cref{fig:m3_c3}).
 \end{enumerate}
 
 % ---------------------------------------------------------------------------
@@ -317,13 +326,6 @@ Circuit & Variant & Conv. & \#\spice{} & Rel.\ Err. & FOM \\
 \label{sec:exp_robustness}
 
 To evaluate statistical stability beyond single-seed trials, we conduct a ten-seed robustness study (seeds 42--51) comparing \method{} against the competing baselines using the same configurations as \Cref{tab:main_ams} across the three cross-domain circuits (\texttt{ota5\_joint3m}, \texttt{strongarm30}, and \texttt{bgr24\_band}), alongside ten-seed \method{} trials on all three SRAM circuits (\texttt{sram18}, \texttt{sram243}, and \texttt{sram1203}). Following~\cite{liu2023optimis,hoist2027aspdac}, a trial is counted as an accuracy failure if its relative error exceeds $50\%$. \Cref{fig:robustness} compares the 10-seed mean absolute relative error and average total \spice{} calls across all methods.
-
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.83\textwidth]{fig_exp_robustness_10seed.pdf}
-    \caption{Ten-seed robustness on cross-domain circuits (seeds 42--51): (a--c)~average Rel.\ Err.\ and (d--f)~average \#\spice{}.}
-    \label{fig:robustness}
-\end{figure*}
 
 \Cref{fig:robustness} exposes severe multi-seed fragility across existing baselines that single-seed evaluations can mask:
 \begin{enumerate}
