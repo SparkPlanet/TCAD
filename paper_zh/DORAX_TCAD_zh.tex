@@ -319,7 +319,7 @@ $P_f = \E_{u \sim p_\perp}[P_f(u)]$，其中 $P_f(u) = \int_{-\infty}^{+\infty} 
 
 \noindent\textbf{基准电路。}我们在涵盖四个电路领域（存储器、模拟、混合信号、精密电压基准）且维度跨越 $d=15$ 至 $1203$ 的\textbf{六个开源 FreePDK45 \spice{} 基准电路}上评测 \method{}。SRAM 套件考察高达 $d=1203$ 的维数扩展能力，而跨领域电路则在百万级直接 \mc{} 参考可承受的规模下单独考察强非线性与多模态特性。所有电路均基于 FreePDK45 BSIM4 器件模型构建，在独立高斯晶体管级工艺波动下采用 PyTorch 框架并于 Linux 工作站上通过 $8$ 个并行单线程 \texttt{ngspice-42} 进程（\texttt{OMP\_NUM\_THREADS=1}）执行仿真：
 \begin{itemize}
-    \item \textbf{存储器高维扩展（\texttt{sram18}、\texttt{sram243}、\texttt{sram1203}）：}外围复杂度递增的三个 6T SRAM 读干扰电路——独立 6T 存储单元（6 管，$d=18$，$1.8\,$ns 处内部节点 $v(q)$）、带部分外围电路的存储单元（81 管，$d=243$，$5.2\,$ns 处读后 $v(q)$）以及嵌入完整外围阵列的存储单元（401 管，$d=1203$，$11\,$ns 处灵敏放大器输出 $v(\text{SA\_Q0})$）。
+    \item \textbf{存储器高维扩展（\texttt{sram18}、\texttt{sram243}、\texttt{sram1203}）：}基于 OpenYield $1{\times}1$ 6T SRAM 网表构建、外围复杂度递增的三个读干扰电路——两个裁剪外围派生版本，即独立 6T 存储单元（6 管，$d=18$，$1.8\,$ns 处内部节点 $v(q)$）与带部分外围电路的存储单元（81 管，$d=243$，$5.2\,$ns 处读后 $v(q)$），以及展平后的完整外围 OpenYield $1{\times}1$ 阵列（401 管，$d=1203$，$11\,$ns 处灵敏放大器输出 $v(\text{SA\_Q0})$）。
     \item \textbf{多指标模拟电路（\texttt{ota5\_joint3m}，$d=15$）：}五管运算跨导放大器，采用归一化联合交流增益与静态电流失效指标，包含三个独立失效模式。
     \item \textbf{强非线性混合信号电路（\texttt{strongarm30}，$d=30$）：}十管 StrongARM 动态锁存比较器（$1\,$ns 处 $v(\text{outn})-v(\text{outp})$），其再生正反馈导致强弯曲的非线性失效边界。
     \item \textbf{双侧电压基准电路（\texttt{bgr24\_band}，$d=24$）：}八管 Widlar 电流镜 CMOS 电压基准源（标称 $V_0=0.444\,$V），采用校准至 $P_f\approx 3\times 10^{-4}$ 的对称双侧输出容差带（$|V_{\text{ref}}-V_0| > 350\,\mathrm{mV}$）。
@@ -355,7 +355,7 @@ $P_f = \E_{u \sim p_\perp}[P_f(u)]$，其中 $P_f(u) = \int_{-\infty}^{+\infty} 
 \hline
 \end{tabular}
 }
-\par\vspace{2pt}\raggedright{\scriptsize 注：参考 MC 在全部六个电路上均达到 $\mathrm{FOM}_{\mathrm{MC}}\in[0.055,0.062]$。在 \texttt{sram243} 与 \texttt{sram1203}（源自 OpenYield 网表）中，$v(q)$ 与 $v(\text{SA\_Q0})$ 于读操作后逻辑 $0$ 节点回落至 $0\,$V 附近时采样，因而 $P_f\!\approx\!5\times 10^{-5}$ 分位阈值落在微伏量级；上述阈值系用于估计器基准评测的统计分位目标，而非功能失效规格。}
+\par\vspace{2pt}\raggedright{\scriptsize 注：参考 MC 在全部六个电路上均达到 $\mathrm{FOM}_{\mathrm{MC}}\in[0.055,0.062]$。在 \texttt{sram243} 与 \texttt{sram1203} 中，$v(q)$ 与 $v(\text{SA\_Q0})$ 于读操作后逻辑 $0$ 节点回落至 $0\,$V 附近时采样，因而 $P_f\!\approx\!5\times 10^{-5}$ 分位阈值落在微伏量级；上述阈值系用于估计器基准评测的统计分位目标，而非功能失效规格。}
 \end{table}
 
 \noindent\textbf{基线方法与评测协议。}我们将 \method{} 与七种代表性罕见事件良率估计基线——MNIS、HSCS、AIS、ACS、LRTA、OptiMIS 与 \hoist{}——进行对比。每次晶体管级 \spice{} 调用（含代理训练标签、边界搜索、锚点线诊断、iHL-RF 校准与验证探针）均全额计入总仿真次数。我们报告估计失效概率 $\hat{P}_f$、相对黄金直接 \mc{} 参考的误差、总 \spice{} 调用次数以及相对 $\mathrm{FOM}=0.1$ 直接 \mc{} 的加速比（并在第~\ref{sec:exp_dim_scaling} 与第~\ref{sec:exp_ablation} 节报告匹配预算与消融 FOM）。

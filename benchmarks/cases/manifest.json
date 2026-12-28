@@ -151,31 +151,6 @@
         "source": "this work (1M real SPICE MC)"
       },
       "note": "8-MOS CMOS voltage reference two-sided tolerance band, 24D, 2 opposing modes"
-    },
-    "ring7_band": {
-      "family": "analog/clock",
-      "dimension": 42,
-      "n_devices": 14,
-      "params": [
-        "u0",
-        "voff",
-        "vth0"
-      ],
-      "threshold": 28.75,
-      "direction": "gt",
-      "max_modes": 4,
-      "train_spice": 1024,
-      "mc_chunk": 50,
-      "circuit_dir": "benchmarks/cases/ring7_band",
-      "descriptor": "benchmarks/cases/ring7_band/circuit.txt",
-      "spice_dir": "benchmarks/cases/ring7_band/sp_data",
-      "mc_reference": {
-        "n": 200000,
-        "pf": 0.00019,
-        "se": 3.08e-05,
-        "source": "this work (real SPICE MC)"
-      },
-      "note": "7-stage ring oscillator two-sided period band, 42D, 2 opposing modes"
     }
   }
 }

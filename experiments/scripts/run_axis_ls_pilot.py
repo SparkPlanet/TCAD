@@ -51,14 +51,18 @@ import bcdis  # noqa: E402
 from cases import CASES  # noqa: E402
 from baselines.shared.circuit import CircuitTxtParser as OracleParser  # noqa: E402
 from baselines.shared.oracle import OracleBatch  # noqa: E402
-from baselines.mnis.algorithm import (  # noqa: E402
-    MnisConfig,
-    collect_initial_failures,
-    optimize_design_point,
-    select_design_point,
-    select_minimum_norm_failure,
-)
-from run_baselines import ParallelAlterparamSpiceOracle  # noqa: E402
+from spice_oracle import ParallelAlterparamSpiceOracle  # noqa: E402
+
+try:
+    from baselines.mnis.algorithm import (  # noqa: E402
+        MnisConfig,
+        collect_initial_failures,
+        optimize_design_point,
+        select_design_point,
+        select_minimum_norm_failure,
+    )
+except ImportError:
+    MnisConfig = None  # optional; not required for D-9 classical LS study
 
 OUT_DIR = ROOT / "results/axis_ls_pilot"
 DEFAULT_CASES = ["ota5_joint3m", "strongarm30", "bgr24_band"]
