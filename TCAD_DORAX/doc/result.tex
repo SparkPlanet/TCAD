@@ -25,7 +25,7 @@ We evaluate \method{} on \textbf{six open-source FreePDK45~\cite{stine2007freepd
 
 \begin{table}[t]
 \centering
-\caption{Six-Circuit FreePDK45 \spice{} Benchmark Suite.}
+\caption{Six-Circuit FreePDK45 \spice{} Benchmark Suite}
 \label{tab:benchmarks}
 \footnotesize
 \setlength{\tabcolsep}{2.4pt}
@@ -52,7 +52,7 @@ Circuit & Metric (Unit) & $d$ & Dir. & $\tau$ & Ref.\ MC & Golden $P_f$ ($\pm$SE
 We compare \method{} against eight representative rare-event yield-estimation baselines: MNIS~\cite{dolecek2008mnis}, HSCS~\cite{wu2016hscs}, AIS~\cite{shi2018ais}, ACS~\cite{shi2019acs}, LRTA~\cite{shi2019lrta}, OptiMIS~\cite{liu2023optimis}, FUSIS~\cite{liu2025fusis}, and \hoist{}~\cite{hoist2027aspdac}. Every transistor-level \spice{} invocation is counted in total simulation cost, including upfront surrogate training labels, boundary searches, anchor-line diagnostics, iHL-RF calibration, and verification probes. We report estimated failure probability $\hat{P}_f$, relative error against the golden direct-\mc{} reference, total \spice{} calls, and sample-count speedup relative to direct \mc{} at $\mathrm{FOM}=0.1$ (together with matched-budget and ablation FOM in \Cref{sec:exp_dim_scaling,sec:exp_ablation}).
 
 \minisection{\method{} Hyperparameters}
-All default hyperparameters are fixed uniformly across benchmarks without per-circuit retuning. Stage~1 trains the device-structured surrogate once on $N_{\mathrm{train}} = 1{,}024$ prior \spice{} labels ($2{,}048$ on \texttt{sram1203}). Stage~2 screens $N_{\mathrm{pool}} = 16{,}384$ Gaussian candidates for Top-$K$ tail samples ($K_f = K_b = 64$), probes $n_a = 10$ anchor lines per mode (after $4$--$8$-call ray bracketing), triggers $r = 12$-direction randomized iHL-RF when $\mathrm{std}(c(u)) > \tau_\theta = 0.35$ ($\approx\tan 19.3^\circ$) or bracketing falls below $60\%$, and merges duplicate axes above $\rho_{\mathrm{merge}} = 0.85$. Stage~3 uses complement margin $\gamma = 0.25$ with a $4$-point physical ray screen to prune spurious modes. Stage~4 uses $2$ adaptive secant probes plus $N_r = 2$ independent 1D MIS probes per line ($4$ calls/line, $w_{\max} = 20$) in antithetic pairs, $N_{\mathrm{cv}} = 2{,}048$ independent outer-CV pairs, martingale batch pooling, and two-consecutive-batch stopping at $\rho^\star = 0.1$.
+All default hyperparameters are fixed uniformly across benchmarks without per-circuit retuning. Surrogate training uses $N_{\mathrm{train}} = 1{,}024$ prior \spice{} labels ($2{,}048$ on \texttt{sram1203}). Axis acquisition screens $N_{\mathrm{pool}} = 16{,}384$ Gaussian candidates for Top-$K$ tail samples ($K_f = K_b = 64$), probes $n_a = 10$ anchor lines per mode (after $4$--$8$-call ray bracketing), triggers $r = 12$-direction randomized iHL-RF when $\mathrm{std}(c(u)) > \tau_\theta = 0.35$ ($\approx\tan 19.3^\circ$) or bracketing falls below $60\%$, and merges duplicate axes above $\rho_{\mathrm{merge}} = 0.85$. Complement-space discovery uses margin $\gamma = 0.25$ with a $4$-point physical ray screen to prune spurious modes. Axial integration uses $2$ adaptive secant probes plus $N_r = 2$ independent 1D MIS probes per line ($4$ calls/line, $w_{\max} = 20$) in antithetic pairs, $N_{\mathrm{cv}} = 2{,}048$ independent outer-CV pairs, martingale batch pooling, and two-consecutive-batch stopping at $\rho^\star = 0.1$.
 
 % ---------------------------------------------------------------------------
 \subsection{Main Comparison}
@@ -62,7 +62,7 @@ All default hyperparameters are fixed uniformly across benchmarks without per-ci
 
 \begin{table*}[t]
 \centering
-\caption{Main Comparison on High-Dimensional SRAM Benchmarks.}
+\caption{Main Comparison on High-Dimensional SRAM Benchmarks}
 \label{tab:main_sram}
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
@@ -124,7 +124,7 @@ FUSIS~\cite{liu2025fusis}
 
 \begin{table*}[t]
 \centering
-\caption{Main Comparison on Cross-Domain Benchmarks.}
+\caption{Main Comparison on Cross-Domain Benchmarks}
 \label{tab:main_ams}
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
@@ -187,8 +187,8 @@ FUSIS~\cite{liu2025fusis}
 Overall, \method{} is the only estimator that stays within $\pm 10\%$ of the golden \mc{} reference across all six circuits ($0.9\%$--$6.6\%$ relative error) while achieving $71.9\times$--$1545\times$ speedup over direct \mc{} at $\mathrm{FOM}=0.1$. Comparing representative weak and strong baselines in \Cref{tab:main_sram,tab:main_ams} highlights four clear mechanisms:
 \begin{itemize}
     \item \textbf{High-dimensional scaling (\Cref{tab:main_sram}):} Classical and adaptive full-$d$ IS baselines (e.g., AIS and ACS) deteriorate sharply at $d=1203$ ($37.7\text{k}$--$59.4\text{k}$ calls, $17\%$--$19\%$ error) as off-axis proposals accumulate high-dimensional orthogonal weight variance. Among full-dimensional proposal baselines, OptiMIS performs best ($4.2\text{k}$--$7.2\text{k}$ calls) by reshaping full-$d$ proposals with normalizing flows, yet still pays substantial flow-fitting cost. By keeping all $(d-1)$ orthogonal coordinates at the exact prior ($w_\perp\equiv 1$) under device-structured navigation, \method{} scales gently from $216$ to $344$ post-training calls across $67\times$ higher dimension ($3.0\times$--$5.4\times$ fewer total calls than OptiMIS) with $0.9\%$--$4.4\%$ error.
-    \item \textbf{Multimodal and two-sided recovery (\texttt{ota5\_joint3m}, \texttt{bgr24\_band}; \Cref{tab:main_ams}):} Single-region and isotropic proposals (MNIS, AIS) lock onto the dominant failure mode, producing false convergence at $48.3\%$ error on \texttt{ota5\_joint3m} and severe one-sided skew ($21.9\%$--$30.2\%$) on \texttt{bgr24\_band}. Multi-cluster HSCS performs noticeably better on \texttt{bgr24\_band} ($4.5\%$, $6{,}428$ calls) by maintaining multiple clusters, yet still misses stealth power-mode mass on \texttt{ota5\_joint3m} ($28.0\%$, $15{,}702$ calls), while OptiMIS uses $60\text{k}$--$69\text{k}$ calls in \Cref{tab:main_ams} and still shows $16.5\%$--$20.1\%$ error. \method{}'s complement-space discovery recovers all missing modes ($M: 2\to 3$ and $1\to 2$) and closed-form Voronoi integration converges an order of magnitude earlier ($1{,}672$ and $1{,}456$ total calls; $6.0\%$ and $6.6\%$ error).
-    \item \textbf{Strongly curved nonlinear boundary (\texttt{strongarm30}, \Cref{tab:main_ams}):} Heavy adaptive cluster/flow updates (ACS, OptiMIS) struggle on the regenerative latch curvature ($20.0\text{k}$--$24.5\text{k}$ calls), whereas simpler local IS methods (MNIS, HSCS, AIS) converge faster ($4.5\text{k}$--$4.9\text{k}$ calls, $6.1\%$--$7.1\%$ error) but remain constrained by full-$d$ variance. \method{} diagnoses axis tilt via parallel anchor lines, invokes damped iHL-RF calibration with duplicate-axis merging ($M: 3\to 1$), and cuts total cost to $1{,}776$ calls ($2.5\times$--$13.8\times$ fewer than converged IS/flow baselines) at $1.7\%$ error.
+    \item \textbf{Multimodal and two-sided recovery (\texttt{ota5\_joint3m}, \texttt{bgr24\_band}; \Cref{tab:main_ams}):} Single-region and isotropic proposals (MNIS, AIS) lock onto the dominant failure mode, producing false convergence at $48.3\%$ error on \texttt{ota5\_joint3m} and severe one-sided skew ($21.9\%$--$30.2\%$) on \texttt{bgr24\_band}. Multi-cluster HSCS performs noticeably better on \texttt{bgr24\_band} ($4.5\%$, $6{,}428$ calls) by maintaining multiple clusters, yet still misses stealth power-mode mass on \texttt{ota5\_joint3m} ($28.0\%$, $15{,}702$ calls), while OptiMIS uses $60\text{k}$--$69\text{k}$ calls in \Cref{tab:main_ams} and still shows $16.5\%$--$20.1\%$ error. \method{}'s complement-space discovery recovers all missing modes ($M: 2\to 3$ and $1\to 2$), allowing orthogonal 1D axial integration to converge an order of magnitude earlier ($1{,}672$ and $1{,}456$ total calls; $6.0\%$ and $6.6\%$ error).
+    \item \textbf{Strongly curved nonlinear boundary (\texttt{strongarm30}, \Cref{tab:main_ams}):} Heavy adaptive cluster/flow updates (ACS, OptiMIS) struggle on the regenerative latch curvature ($20.0\text{k}$--$24.5\text{k}$ calls), whereas simpler local IS methods (MNIS, HSCS, AIS) converge faster ($4.5\text{k}$--$4.9\text{k}$ calls, $6.1\%$--$7.1\%$ error) but remain constrained by full-$d$ variance. \method{} detects high crossing dispersion via parallel anchor lines, invokes damped iHL-RF calibration with duplicate-axis merging ($M: 3\to 1$), and cuts total cost to $1{,}776$ calls ($2.5\times$--$13.8\times$ fewer than converged IS/flow baselines) at $1.7\%$ error.
     \item \textbf{Tradeoff against surrogate-assisted and hybrid schemes (LRTA, FUSIS, and \hoist{}):} LRTA achieves low counts on $d\le 30$ ($1.3\text{k}$--$2.3\text{k}$ calls) via unverified \texttt{model\_mc} counting, but falls outside $\pm 10\%$ with $14.0\%$--$16.9\%$ underestimation (and frequent $>50\%$ multi-seed failures in \Cref{sec:exp_robustness}) while degrading to $22.3\text{k}$ calls on \texttt{sram1203}. FUSIS~\cite{liu2025fusis} is the strongest low-dimensional hybrid baseline, converging within $\pm 10\%$ on \texttt{sram18} ($3.7\%$, $1{,}728$ calls), \texttt{ota5\_joint3m} ($5.0\%$, $3{,}264$ calls), and \texttt{bgr24\_band} ($8.2\%$, $1{,}408$ calls, $3\%$ below \method{} on seed~46); however, because its scalar correction factor $\hat{\alpha}_c$ samples only inside the deep-kernel SVM indicator $I'(x)=1$, any true failure mass clipped outside $I'=1$ cannot be recovered, producing $14.1\%$--$20.3\%$ underestimation on high-dimensional \texttt{sram243}/\texttt{sram1203} ($2{,}688$--$3{,}200$ calls) and $33.9\%$ underestimation on curved \texttt{strongarm30} ($2{,}072$ calls). Likewise, \hoist{}~\cite{hoist2027aspdac} outperforms classical IS on SRAMs and near-planar \texttt{ota5\_joint3m}/\texttt{bgr24\_band} ($2.4\text{k}$--$4.5\text{k}$ calls), yet requires $1.5\times$--$2.4\times$ more calls than \method{} and suffers $84.4\%$ false convergence on \texttt{strongarm30}. \method{} avoids these pitfalls by restricting the surrogate to geometric navigation and evaluating probabilities through unbiased physical 1D residuals.
 \end{itemize}
 
@@ -205,7 +205,7 @@ To separate estimator efficiency from surrogate training and mode search (\Cref{
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.85\textwidth]{fig_exp_dim_scaling.pdf}
+    \includegraphics[width=0.84\textwidth]{fig_exp_dim_scaling.pdf}
     \caption{Controlled three-way scaling probe ($N\le 256$): (a)~normalized ESS and (b)~matched-budget FOM.}
     \label{fig:exp_dim_scaling}
 \end{figure*}
@@ -213,7 +213,7 @@ To separate estimator efficiency from surrogate training and mode search (\Cref{
 \Cref{fig:exp_dim_scaling} confirms both halves of our theoretical analysis directly on transistor-level \spice{} across all six circuits:
 \begin{itemize}
     \item \textbf{Orthogonal collapse vs.\ zero-nuisance MPP:} Under Sample-Centered Full-$d$ IS, normalized ESS collapses to $0.83\%$--$1.26\%$ even on $15$D--$30$D circuits and plunges to $0.44\%$ at $d=1203$ (hitting the $1/N=0.39\%$ single-sample collapse floor), saturating $\mathrm{FOM}$ at $0.59$--$0.95$ and driving $\hat{P}_f$ down to $10^{-36}$ ($243$D) and $10^{-220}$ ($1203$D). Zeroing the orthogonal shift ($\bm{u}_{c,m}=\bm{0}$, Oracle-MPP) prevents weight collapse across all six circuits---maintaining $8.9\%$--$19.1\%$ ESS and $\mathrm{FOM}\in[0.129, 0.206]$---confirming that orthogonal degeneracy stems from off-axis proposal centers rather than ideal MPP shifts.
-    \item \textbf{Analytic 1D axial advantage and effect of boundary curvature:} Even against idealized Oracle-MPP---which still incurs axial $0/1$ sampling variance and exponential weight decay along $t$, capping its ESS near $10\%$--$20\%$---\method{} analytically integrates out the axial tail via $\Phi(-\tilde{c}_m(u))$, raising normalized ESS by $3.7\times$--$7.9\times$ across all six circuits ($70.1\%$--$98.3\%$ on SRAMs, $96.0\%$ on \texttt{ota5\_joint3m}, $94.9\%$ on \texttt{bgr24\_band}, and $55.5\%$ on \texttt{strongarm30}) and lowering matched-budget FOM by $1.5\times$--$5.1\times$ on five of six circuits ($\mathrm{FOM}\le 0.075$ within $N\le 256$ on \texttt{sram18}, \texttt{sram243}, \texttt{ota5\_joint3m}, and \texttt{bgr24\_band}). On strongly curved \texttt{strongarm30}, \method{} still achieves $53.6\times$ higher ESS and $3.4\times$ lower FOM than Sample-Centered IS ($0.203$ vs.\ $0.690$); its slightly higher mean FOM than Oracle-MPP ($0.151$) at $N\le 256$ occurs because strong boundary curvature makes crossing depths $c(u)$---and hence conditional line probabilities $P_f(u)$---vary more widely across parallel lines, requiring additional batches ($1{,}107$ post-training calls on average) for $10/10$ convergence.
+    \item \textbf{Analytic 1D axial advantage and effect of boundary curvature:} Even against idealized Oracle-MPP---which still incurs axial $0/1$ sampling variance and exponential weight decay along $t$, capping its ESS near $10\%$--$20\%$---\method{} analytically integrates out the axial tail via $\Phi(-\tilde{c}_m(u))$, raising normalized ESS by $3.7\times$--$7.9\times$ across all six circuits ($70.1\%$--$98.3\%$ on SRAMs, $96.0\%$ on \texttt{ota5\_joint3m}, $94.9\%$ on \texttt{bgr24\_band}, and $55.5\%$ on \texttt{strongarm30}) and lowering matched-budget FOM by $1.5\times$--$5.1\times$ on five of six circuits ($\mathrm{FOM}\le 0.075$ within $N\le 256$ on \texttt{sram18}, \texttt{sram243}, \texttt{ota5\_joint3m}, and \texttt{bgr24\_band}). On strongly curved \texttt{strongarm30}, \method{} still achieves $53.6\times$ higher ESS and $3.4\times$ lower FOM than Sample-Centered IS ($0.203$ vs.\ $0.690$); its slightly higher mean FOM than Oracle-MPP ($0.151$) at $N\le 256$ occurs because strong boundary curvature widens the crossing depths $c(u)$---inflating the inter-line variance $\mathrm{Var}_u[P_{f,m}(u)]$ in \eqref{eq:var_decomp}---and therefore requires additional batches ($1{,}107$ post-training calls on average) for $10/10$ convergence.
 \end{itemize}
 
 % ---------------------------------------------------------------------------
@@ -221,11 +221,11 @@ To separate estimator efficiency from surrogate training and mode search (\Cref{
 \subsection{Comparison With Classical Line Sampling}
 \label{sec:exp_ls}
 
-Replacing full-$d$ MPP sampling in \Cref{sec:exp_dim_scaling} with analytic 1D line integration leads directly to the classical line-sampling paradigm. \Cref{tab:ls_comp} constructs a single-variable progressive ladder from classical reliability line sampling (\textbf{L0}) to full \method{} (\textbf{L3}) across five CRN-paired seeds (seeds 42--46), isolating each mechanism of \method{}: \textbf{L0} pairs origin-initialized coordinate forward-difference damped iHL-RF ($d+1$ \spice{} calls/iter) with per-line hybrid secant--bisection root finding ($\text{tol}=10^{-2}$, single mode); \textbf{L1} swaps \emph{only} the integrator to \method{}'s fixed four-probe 1D MIS identity (without surrogate outer CV); \textbf{L2} swaps \emph{only} the axis source to the surrogate Top-$K$ + randomized iHL-RF (charging all $N_{\mathrm{train}}$ labels, without Stage~3 complement discovery); and \textbf{L3} adds Stage~3 complement-space discovery and Voronoi partitioning (full \method{}; on single-mode \texttt{sram1203}, \textbf{L3} reduces identically to \textbf{L2}). Reference directions for $\theta$ on the three cross-domain circuits are clustered directly from archived golden \mc{} failures ($295$--$328$ failures/circuit) to avoid circularity.
+Replacing full-$d$ MPP sampling in \Cref{sec:exp_dim_scaling} with analytic 1D line integration leads directly to the classical line-sampling paradigm. \Cref{tab:ls_comp} constructs a single-variable progressive ladder from classical reliability line sampling (\textbf{L0}) to full \method{} (\textbf{L3}) across five CRN-paired seeds (seeds 42--46), isolating each mechanism of \method{}: \textbf{L0} pairs origin-initialized coordinate forward-difference damped iHL-RF ($d+1$ \spice{} calls/iter) with per-line hybrid secant--bisection root finding ($\text{tol}=10^{-2}$, single mode); \textbf{L1} swaps \emph{only} the integrator to \method{}'s fixed four-probe 1D MIS identity (without surrogate outer CV); \textbf{L2} swaps \emph{only} the axis source to the surrogate Top-$K$ + randomized iHL-RF (charging all $N_{\mathrm{train}}$ labels, without complement-space discovery); and \textbf{L3} adds complement-space discovery and Voronoi partitioning (full \method{}; on single-mode \texttt{sram1203}, \textbf{L3} reduces identically to \textbf{L2}). Reference directions for $\theta$ on the three cross-domain circuits are clustered directly from archived golden \mc{} failures ($295$--$328$ failures/circuit) to avoid circularity.
 
 \begin{table}[t]
 \centering
-\caption{Five-Seed Progressive Comparison With Classical Line Sampling.}
+\caption{Five-Seed Progressive Comparison With Classical Line Sampling}
 \label{tab:ls_comp}
 \footnotesize
 \setlength{\tabcolsep}{2.0pt}
@@ -233,7 +233,7 @@ Replacing full-$d$ MPP sampling in \Cref{sec:exp_dim_scaling} with analytic 1D l
 \resizebox{\columnwidth}{!}{
 \begin{tabular}{|l|l|ccccc|}
 \hline
-Circuit & Stage & Conv. & \#\spice{} & $\theta$ & Rel.\ Err.\ (\%) & FOM \\
+Circuit & Level & Conv. & \#\spice{} & $\theta$ & Rel.\ Err.\ (\%) & FOM \\
 \hline\hline
 \multirow{4}{*}{\texttt{ota5\_joint3m}}
 & L0: Classic LS            & 5/5 & 595   & $3.2^\circ$  & $68.3{\pm}0.4$ & 0.023 \\
@@ -265,21 +265,21 @@ Circuit & Stage & Conv. & \#\spice{} & $\theta$ & Rel.\ Err.\ (\%) & FOM \\
 
 \Cref{tab:ls_comp} quantifies each progressive improvement step-by-step:
 \begin{enumerate}
-    \item \textbf{L0 $\to$ L1 (Root-free 1D integration):} On identical FD-HL-RF axes without surrogate outer CV, classical per-line root finding (L0) averages $9.99$, $9.23$, $10.88$, and $10.96$ \spice{} calls/line. Replacing root finding with \method{}'s fixed four-probe identity (L1) cuts Stage~4 integration cost by $2.26\times$ on \texttt{ota5\_joint3m} ($479\to 212$), $2.20\times$ on \texttt{bgr24\_band} ($522\to 238$), and $2.48\times$ on converged \texttt{sram1203} seeds ($526\to 212$, restoring $5/5$ convergence). On curved \texttt{strongarm30}, L0 suffers $18.8\%$ root-finding failures and significant negative bias ($10.5\%$ abs.\ err., $t$-test $p=0.012$), which L1 eliminates ($0\%$ failures, $7.8\%$ abs.\ err., $p=0.084$) at lower total cost ($586$ vs.\ $628$).
-    \item \textbf{L1 $\to$ L2 (Surrogate axis vs.\ $O(d)$ FD-HL-RF):} On \texttt{sram1203} ($d=1203$), three FD-HL-RF iterations alone burn $3{,}628$ calls (L1: $3{,}840$; converged L0: $4{,}154$), whereas L2 (=L3) cuts total cost to $2{,}655$ ($1.45\times$ fewer than L1, $1.56\times$--$1.95\times$ fewer than L0) even charging all $2{,}048$ training labels (within $14.2^\circ$ of FD-HL-RF, $\mathrm{std}(c)=0.223$, $2.5\%$ abs.\ err.). On \texttt{sram1203}, accuracy relies on the surrogate-initialized Top-$K$ axis; randomized iHL-RF calibration has zero accepted steps across all five seeds ($4/5$ never trigger it) and is therefore validated on curved \texttt{strongarm30} rather than at $d=1203$. While $O(d)$ finite differences remain lightweight on low-to-moderate-dimensional single-mode boundaries (e.g., \texttt{strongarm30} at $d=30$), they are clearly overtaken in high dimensions ($d=1203$) and miss secondary modes at every dimension ($68.8\%$ underestimation on \texttt{ota5\_joint3m}, $76.9\%$ on \texttt{bgr24\_band}), where L2's Top-$K$ clustering immediately lowers error to $18.4\%$ and $11.0\%$.
-    \item \textbf{L2 $\to$ L3 (Multimodal completeness):} Adding Stage~3 complement-space discovery and Voronoi partitioning recovers the remaining stealth and opposing modes, tightening abs.\ error from $18.4\%$ to $6.1\%$ on \texttt{ota5\_joint3m} ($3/3$ modes) and from $11.0{\pm}12.0\%$ to $6.1{\pm}4.3\%$ on \texttt{bgr24\_band} ($2/2$ modes).
+    \item \textbf{L0 $\to$ L1 (Root-free 1D integration):} On identical FD-HL-RF axes without surrogate outer CV, classical per-line root finding (L0) averages $9.99$, $9.23$, $10.88$, and $10.96$ \spice{} calls/line. Replacing root finding with \method{}'s fixed four-probe identity (L1) cuts axial integration cost by $2.26\times$ on \texttt{ota5\_joint3m} ($479\to 212$), $2.20\times$ on \texttt{bgr24\_band} ($522\to 238$), and $2.48\times$ on converged \texttt{sram1203} seeds ($526\to 212$, restoring $5/5$ convergence). On curved \texttt{strongarm30}, L0 suffers $18.8\%$ root-finding failures and significant negative bias ($10.5\%$ abs.\ err., $t$-test $p=0.012$), which L1 eliminates ($0\%$ failures, $7.8\%$ abs.\ err., $p=0.084$) at lower total cost ($586$ vs.\ $628$).
+    \item \textbf{L1 $\to$ L2 (Surrogate axis vs.\ $O(d)$ FD-HL-RF):} On \texttt{sram1203} ($d=1203$), three FD-HL-RF iterations alone burn $3{,}628$ calls (L1: $3{,}840$; converged L0: $4{,}154$), whereas L2 (=L3) cuts total cost to $2{,}655$ ($1.45\times$ fewer than L1, $1.56\times$--$1.95\times$ fewer than L0) even charging all $2{,}048$ training labels (within $14.2^\circ$ of FD-HL-RF, $\mathrm{std}(c)=0.223$, $2.5\%$ abs.\ err.). On \texttt{sram1203}, accuracy relies on the surrogate-initialized Top-$K$ axis; randomized iHL-RF calibration has zero accepted steps across all five seeds ($4/5$ never trigger it) and is therefore validated on curved \texttt{strongarm30} rather than at $d=1203$. While $O(d)$ finite differences remain lightweight on low-to-moderate-dimensional single-mode boundaries (e.g., \texttt{strongarm30} at $d=30$), they are clearly overtaken in high dimensions ($d=1203$), and single-axis sampling leaves distant secondary modes under-sampled at every dimension---inducing finite-sample false convergence ($68.8\%$ underestimation on \texttt{ota5\_joint3m}, $76.9\%$ on \texttt{bgr24\_band}), where L2's Top-$K$ clustering immediately lowers error to $18.4\%$ and $11.0\%$.
+    \item \textbf{L2 $\to$ L3 (Multimodal discovery and partitioning):} Adding complement-space discovery and Voronoi partitioning recovers the remaining stealth and opposing modes, tightening abs.\ error from $18.4\%$ to $6.1\%$ on \texttt{ota5\_joint3m} ($3/3$ modes) and from $11.0{\pm}12.0\%$ to $6.1{\pm}4.3\%$ on \texttt{bgr24\_band} ($2/2$ modes).
 \end{enumerate}
-Taken together, \Cref{tab:ls_comp} shows that root-free 1D integration (\textbf{L0}$\to$\textbf{L1}), surrogate-guided orientation (\textbf{L1}$\to$\textbf{L2}), and multimodal Voronoi coverage (\textbf{L2}$\to$\textbf{L3}) are jointly required for scalable, unbiased estimation.
+Taken together, \Cref{tab:ls_comp} shows that root-free 1D integration (\textbf{L0}$\to$\textbf{L1}), surrogate-guided orientation (\textbf{L1}$\to$\textbf{L2}), and multimodal discovery (\textbf{L2}$\to$\textbf{L3}) are jointly required for scalable, accurate estimation.
 
 % ---------------------------------------------------------------------------
 \subsection{Ablation Study}
 \label{sec:exp_ablation}
 
-Complementing the progressive comparison, \Cref{tab:ablation} isolates each Stage~2--4 module of \method{} via five-seed (seeds 42--46) CRN leave-one-out ablations under identical Stage~1 surrogates (whose local--global fusion ablations were established in~\cite{hoist2027aspdac}).
+Complementing the progressive comparison, \Cref{tab:ablation} evaluates the practical impact of individual algorithmic toggles via five-seed (seeds 42--46) CRN leave-one-out ablations under identical frozen surrogates (whose local--global fusion ablations were established in~\cite{hoist2027aspdac}).
 
 \begin{table}[t]
 \centering
-\caption{Five-Seed Component Ablation Study.}
+\caption{Five-Seed Component Ablation Study}
 \label{tab:ablation}
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
@@ -312,21 +312,21 @@ Circuit & Variant & Conv. & \#\spice{} & Rel.\ Err. & FOM \\
 \hline
 \end{tabular}
 }
-\par\vspace{2pt}\raggedright{\scriptsize Five-seed means (seeds 42--46) under identical Stage~1 surrogates and paired CRN streams.}
+\par\vspace{2pt}\raggedright{\scriptsize Five-seed means (seeds 42--46) under identical frozen surrogates and paired CRN streams.}
 \end{table}
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.83\textwidth]{fig_exp_robustness_10seed.pdf}
+    \includegraphics[width=0.80\textwidth]{fig_exp_robustness_10seed.pdf}
     \caption{Ten-seed robustness on cross-domain circuits (seeds 42--51): (a--c)~average Rel.\ Err.\ and (d--f)~average \#\spice{}.}
     \label{fig:robustness}
 \end{figure*}
 
-\Cref{tab:ablation} confirms the distinct safeguard role of every Stage~2--4 module:
+\Cref{tab:ablation} confirms the distinct safeguard role of each ablated mechanism:
 \begin{enumerate}
-    \item \textbf{1D MIS Residual (Stage~4):} Dropping the two residual probes leaves only secant bracketing, which appears benign on near-planar circuits ($95\%$--$97\%$ bracket rate) but triggers $+26.4\%$ false convergence ($p=0.0009$, $\mathrm{FOM}=0.045$) on curved \texttt{strongarm30}.
-    \item \textbf{Top-$K$ Orientation \& Axis Calibration (Stage~2/4):} Random starts cut \texttt{strongarm30} convergence to $3/5$ ($4.8\%\to 13.7\%$ err., $+300$ calls) and raise \texttt{ota5\_joint3m} FOM $1.5\times$. Disabling Stage~2 iHL-RF and Stage~4 axis refresh (\texttt{w/o iHL-RF \& Axis Refresh}) leaves \texttt{strongarm30} tilted at $55.2^\circ$ and collapses convergence to $1/5$ ($28.1\%$ err., $\mathrm{FOM}=0.336$); on near-planar \texttt{ota5\_joint3m}/\texttt{bgr24\_band}, Stage~2 iHL-RF is not triggered, so only zero-\spice{} inter-batch smoothing is removed (identical \#\spice{}, slightly higher FOM).
-    \item \textbf{Complement Discovery (Stage~3) \& Auxiliary Toggles:} Disabling complement masking freezes \texttt{ota5\_joint3m} at $M=2$ ($-18.4\%$ false convergence) and raises \texttt{bgr24\_band} error to $11.0\%$ ($-31.0\%$ on single-tail seeds). Disabling the boundary predictor and outer CV retains $5/5$ convergence ($70\%\to 63\%$ bracketing on \texttt{strongarm30}); Voronoi truncation is inactive on these near-orthogonal/opposing circuits but essential for oblique cones (\Cref{fig:m3_c3}).
+    \item \textbf{1D MIS Residual (\Cref{sec:method_c1,sec:method_within}):} Dropping the two residual probes leaves only secant bracketing, which appears benign on near-planar circuits ($95\%$--$97\%$ bracket rate) but triggers $+26.4\%$ false convergence ($p=0.0009$, $\mathrm{FOM}=0.045$) on curved \texttt{strongarm30}.
+    \item \textbf{Top-$K$ Orientation \& Axis Refinement (\Cref{sec:method_c2,sec:method_within}):} Random starts cut \texttt{strongarm30} convergence to $3/5$ ($4.8\%\to 13.7\%$ err., $+300$ calls) and raise \texttt{ota5\_joint3m} FOM $1.5\times$. Disabling physical iHL-RF together with zero-\spice{} inter-batch axis smoothing (\texttt{w/o iHL-RF \& Axis Refresh}) leaves \texttt{strongarm30} tilted at $55.2^\circ$ and collapses convergence to $1/5$ ($28.1\%$ err., $\mathrm{FOM}=0.336$); on near-planar \texttt{ota5\_joint3m}/\texttt{bgr24\_band}, physical iHL-RF is not triggered, so only inter-batch smoothing is removed (identical \#\spice{}, slightly higher FOM).
+    \item \textbf{Complement Discovery (\Cref{sec:method_c3}) \& Auxiliary Toggles:} Disabling complement masking freezes \texttt{ota5\_joint3m} at $M=2$ ($-18.4\%$ false convergence) and raises \texttt{bgr24\_band} error to $11.0\%$ ($-31.0\%$ on single-tail seeds). Disabling the boundary predictor and outer CV retains $5/5$ convergence ($70\%\to 63\%$ bracketing on \texttt{strongarm30}); Voronoi truncation is inactive on these near-orthogonal/opposing circuits but essential for oblique cones (\Cref{fig:m3_c3}).
 \end{enumerate}
 
 % ---------------------------------------------------------------------------
@@ -350,7 +350,7 @@ To evaluate statistical stability beyond single-seed trials, we conduct a ten-se
 
 \begin{table}[t]
 \centering
-\caption{Pure-CPU End-to-End Runtime Breakdown (Seconds).}
+\caption{Pure-CPU End-to-End Runtime Breakdown (Seconds)}
 \label{tab:runtime}
 \footnotesize
 \setlength{\tabcolsep}{2.3pt}
@@ -358,7 +358,7 @@ To evaluate statistical stability beyond single-seed trials, we conduct a ten-se
 \resizebox{\columnwidth}{!}{
 \begin{tabular}{|l|c|c|ccc|c|}
 \hline
-Circuit & $d$ & Stage~1 Train & Stage~2--4 Alg. & Stage~2--4 \spice{} & Post Share & E2E Wall \\
+Circuit & $d$ & Surr.\ Train & Post Alg. & Post \spice{} & Post Share & E2E Wall \\
 \hline\hline
 \texttt{sram18}       & 18   & 21.2   & 0.93  & 3.53   & $20.9\%$ & 42.3   \\
 \texttt{sram243}      & 243  & 295.9  & 3.16  & 39.55  & $7.4\%$  & 526.0  \\
@@ -370,13 +370,13 @@ Circuit & $d$ & Stage~1 Train & Stage~2--4 Alg. & Stage~2--4 \spice{} & Post Sha
 \hline
 \end{tabular}
 }
-\par\vspace{2pt}\raggedright{\scriptsize CPU-only execution; \texttt{Post Share} $= \text{Alg.}/(\text{Alg.}+\text{\spice{}})$ in Stages~2--4; \texttt{E2E Wall} includes Stage~1 training \spice{} time.}
+\par\vspace{2pt}\raggedright{\scriptsize CPU-only execution; \texttt{Post Share} $= \text{Post Alg.}/(\text{Post Alg.}+\text{Post \spice{}})$; \texttt{E2E Wall} includes upfront surrogate training \spice{} time.}
 \end{table}
 
-\Cref{tab:runtime} confirms that \method{} stays practical on CPU-only workstations. For $d\le 30$, Stage~1 CPU training takes $13.0$--$21.2\,$s and Stage~2--4 algorithmic work takes $0.75$--$1.21\,$s, yielding $21.4$--$79.2\,$s end-to-end signoff ($3.5\%$ post-training share on \texttt{strongarm30}). On \texttt{sram243} and \texttt{sram1203}, Stage~2--4 CPU overhead accounts for just $7.4\%$ ($3.16\,$s) and $10.1\%$ ($38.65\,$s vs.\ $345.68\,$s \spice{}), while Stage~1 CPU training ($295.9\,$s and $2188.1\,$s) remains comparable to training-\spice{} time ($187.5\,$s and $2058.0\,$s). On CPU alone, \method{} finishes $1203$-dimensional \texttt{sram1203} in $77.2\,$min---over $400\times$ faster in wall-clock time than $\mathrm{FOM}=0.1$ direct \mc{} ($\sim 22\,$days) and over $10^3\times$ faster than $5\times 10^6$-sample golden \mc{} ($\sim 58\,$days) on the same $8$-worker machine.
+\Cref{tab:runtime} confirms that \method{} stays practical on CPU-only workstations. For $d\le 30$, upfront surrogate CPU training takes $13.0$--$21.2\,$s and post-training algorithmic work takes $0.75$--$1.21\,$s, yielding $21.4$--$79.2\,$s end-to-end signoff ($3.5\%$ post-training share on \texttt{strongarm30}). On \texttt{sram243} and \texttt{sram1203}, post-training CPU overhead accounts for just $7.4\%$ ($3.16\,$s) and $10.1\%$ ($38.65\,$s vs.\ $345.68\,$s \spice{}), while upfront surrogate CPU training ($295.9\,$s and $2188.1\,$s) remains comparable to training-\spice{} time ($187.5\,$s and $2058.0\,$s). On CPU alone, \method{} finishes $1203$-dimensional \texttt{sram1203} in $77.2\,$min---over $400\times$ faster in wall-clock time than $\mathrm{FOM}=0.1$ direct \mc{} ($\sim 22\,$days) and over $10^3\times$ faster than $5\times 10^6$-sample golden \mc{} ($\sim 58\,$days) on the same $8$-worker machine.
 
 % ---------------------------------------------------------------------------
 \subsection{Limitations}
 \label{sec:exp_limitations}
 
-Four practical boundaries merit note. First, requiring direct-\mc{} golden references limits circuit-level verification here to $P_f \in [5.2\times 10^{-5}, 7.8\times 10^{-4}]$; validating deeper rare-event tails ($P_f \le 10^{-7}$) requires analytical benchmarks or multi-estimator consensus. Second, the Stage~1 device-structured surrogate is circuit-specific and does not transfer across different netlist topologies; each new circuit incurs an upfront training budget $N_{\mathrm{train}}$ (which dominates total calls on single-threshold \texttt{sram18}/\texttt{sram243}, though it can be amortized across multiple thresholds of the same circuit). Third, our real-\spice{} benchmarks evaluate high dimensionality (SRAM arrays up to $d=1203$) and strong nonlinearity/multimodality (compact analog/mixed-signal blocks with $d\le 30$) separately, while probing the combined high-dimensional multimodal regime on the 90D synthetic toy example (\Cref{fig:m3_c3}); validating large-scale multimodal analog/mixed-signal subsystems remains an important next step. Fourth, strongly curved boundaries (\texttt{strongarm30}) increase outer inter-line variance (with FOM-gated sequential stopping introducing a minor stopping-time effect), and our benchmarks assume independent Gaussian FreePDK45 mismatch rather than correlated or non-Gaussian process models requiring nonlinear isoprobabilistic transforms~\cite{liu1986nataf}.
+Four practical boundaries merit note. First, requiring direct-\mc{} golden references limits circuit-level verification here to $P_f \in [5.2\times 10^{-5}, 7.8\times 10^{-4}]$; validating deeper rare-event tails ($P_f \le 10^{-7}$) requires analytical benchmarks or multi-estimator consensus. Second, the device-structured surrogate is circuit-specific and does not transfer across different netlist topologies; each new circuit incurs an upfront training budget $N_{\mathrm{train}}$ (which dominates total calls on single-threshold \texttt{sram18}/\texttt{sram243}, though it can be amortized across multiple thresholds of the same circuit). Third, our real-\spice{} benchmarks evaluate high dimensionality (SRAM arrays up to $d=1203$) and strong nonlinearity/multimodality (compact analog/mixed-signal blocks with $d\le 30$) separately, while probing the combined high-dimensional multimodal regime on the 90D synthetic toy example (\Cref{fig:m3_c3}); validating large-scale multimodal analog/mixed-signal subsystems remains an important next step. Fourth, strongly curved boundaries (\texttt{strongarm30}) increase outer inter-line variance (with FOM-gated sequential stopping introducing a minor stopping-time effect), and our benchmarks assume independent Gaussian FreePDK45 mismatch rather than correlated or non-Gaussian process models requiring nonlinear isoprobabilistic transforms~\cite{liu1986nataf}.

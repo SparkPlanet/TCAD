@@ -11,9 +11,21 @@
 \usepackage{xcolor,colortbl}
 \usepackage{cite}
 \usepackage{enumitem}
-\usepackage{soul}
+\IfFileExists{soul.sty}{\usepackage{soul}}{}
 \usepackage{balance}
-\usepackage[hidelinks]{hyperref}
+\usepackage[bookmarks=false]{hyperref}
+\hypersetup{
+    colorlinks = true,
+    citecolor  = blue,
+    linkcolor  = blue,
+    urlcolor   = blue,
+}
+
+% -------------------- Page geometry (aligned with TCAD-AdaTimer) --------------------
+\paperwidth   = 8.5in
+\paperheight  = 11.0in
+\usepackage[top=0.70in,bottom=0.72in,left=0.60in,right=0.60in]{geometry}
+\setlength{\columnsep}{16pt}
 
 % -------------------- TikZ --------------------
 \usepackage{tikz}
@@ -26,20 +38,30 @@
 \renewcommand{\algorithmicrequire}{\textbf{Input:}}
 \renewcommand{\algorithmicensure}{\textbf{Output:}}
 
+% -------------------- Captions (aligned with TCAD-AdaTimer) --------------------
+\usepackage[font=footnotesize,labelsep=space]{caption}
+\captionsetup[table]{skip=2pt}
+
 % -------------------- Cross-references --------------------
 \usepackage[capitalise,nameinlink,noabbrev]{cleveref}
+\Crefformat{figure}{Fig.~#2#1#3}
 \Crefname{figure}{Fig.}{Figs.}
-\Crefname{table}{Table}{Tables}
+\Crefformat{table}{TABLE~#2#1#3}
+\Crefname{table}{TABLE}{TABLES}
 \Crefname{algorithm}{Algorithm}{Algorithms}
 \Crefname{equation}{Eq.}{Eqs.}
 
 % -------------------- Compact lists & IEEE float spacing --------------------
 \setlist[itemize]{leftmargin=*,topsep=2pt,itemsep=1pt,parsep=0pt}
 \setlist[enumerate]{leftmargin=*,topsep=2pt,itemsep=1pt,parsep=0pt}
-\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
-\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
 \setlength{\floatsep}{6pt plus 2pt minus 2pt}
 \setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovedisplayskip}{5pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{4pt plus 1pt minus 1pt}
+\setlength{\belowdisplayshortskip}{4pt plus 1pt minus 1pt}
 
 % -------------------- Local macros --------------------
 \newcommand{\method}{\textsc{DORAX}}
