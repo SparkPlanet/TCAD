@@ -216,6 +216,26 @@
       "fom_mean": 0.0976,
       "spice_mean": 2547.4,
       "spice_std": 133.1
+    },
+    "fusis": {
+      "n_runs": 10,
+      "conv_n": 10,
+      "conv_str": "10/10",
+      "fail_gt50_n": 0,
+      "severe_under_n": 0,
+      "pf_mean": 0.00015372451555359054,
+      "pf_std": 1.7800722488325032e-05,
+      "pf_min": 0.00012393966997910962,
+      "pf_max": 0.00018744734733468286,
+      "pf_cv_pct": 11.58,
+      "rel_err_mean_pct": -6.27,
+      "abs_err_mean_pct": 10.17,
+      "abs_err_max_pct": 24.43,
+      "fom_mean": 0.0929,
+      "fom_max": 0.0996,
+      "spice_mean": 1939.2,
+      "spice_std": 705.0,
+      "speedup_mean": 1031.4
     }
   },
   "strongarm30": {
@@ -372,6 +392,26 @@
       "fom_mean": 0.0984,
       "spice_mean": 5542.4,
       "spice_std": 267.2
+    },
+    "fusis": {
+      "n_runs": 10,
+      "conv_n": 10,
+      "conv_str": "10/10",
+      "fail_gt50_n": 0,
+      "severe_under_n": 0,
+      "pf_mean": 0.0005094907013559385,
+      "pf_std": 3.842235150970192e-05,
+      "pf_min": 0.0004306265821232338,
+      "pf_max": 0.0005666848011363635,
+      "pf_cv_pct": 7.54,
+      "rel_err_mean_pct": -34.89,
+      "abs_err_mean_pct": 34.89,
+      "abs_err_max_pct": 44.97,
+      "fom_mean": 0.0956,
+      "fom_max": 0.0996,
+      "spice_mean": 2410.4,
+      "spice_std": 199.4,
+      "speedup_mean": 165.9
     }
   },
   "bgr24_band": {
@@ -528,6 +568,26 @@
       "fom_mean": 0.0919,
       "spice_mean": 2667.5,
       "spice_std": 255.8
+    },
+    "fusis": {
+      "n_runs": 10,
+      "conv_n": 10,
+      "conv_str": "10/10",
+      "fail_gt50_n": 0,
+      "severe_under_n": 0,
+      "pf_mean": 0.0002791890012397509,
+      "pf_std": 1.8384948708033464e-05,
+      "pf_min": 0.00026159539262820517,
+      "pf_max": 0.00031229389880952377,
+      "pf_cv_pct": 6.59,
+      "rel_err_mean_pct": -5.36,
+      "abs_err_mean_pct": 7.08,
+      "abs_err_max_pct": 11.32,
+      "fom_mean": 0.088,
+      "fom_max": 0.0994,
+      "spice_mean": 1644.8,
+      "spice_std": 421.4,
+      "speedup_mean": 608.0
     }
   }
 }

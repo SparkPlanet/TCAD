@@ -63,7 +63,7 @@ Archived summaries: `results/cpu_runtime_bench/<case>/cpu_seed46/summary.json` (
 - DORAX runner: [`experiments/scripts/run_robustness_bcdis_10seed.py`](experiments/scripts/run_robustness_bcdis_10seed.py)
 - Plotter: [`paper_assets/scripts/plot_robustness_10seed.py`](paper_assets/scripts/plot_robustness_10seed.py)
 - Archived DORAX 10-seed runs: `results/robustness_5seed/bcdis_10seed/` (60/60 convergence, 0/60 failures)
-- Unified 8-method plotting summary: [`results/robustness_5seed/unified_10seed_robustness.json`](results/robustness_5seed/unified_10seed_robustness.json)
+- Unified 9-method plotting summary: [`results/robustness_5seed/unified_10seed_robustness.json`](results/robustness_5seed/unified_10seed_robustness.json)
 
 ---
 

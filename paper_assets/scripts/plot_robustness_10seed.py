@@ -39,6 +39,7 @@ def main() -> None:
         ("ACS",     "acs",         "#e2e8f0"),  # pastel cool slate
         ("LRTA",    "lrta",        "#f7d6e6"),  # pastel rose
         ("OptiMIS", "optimis",     "#cfe2f3"),  # pastel powder blue
+        ("FUSIS",   "fusis",       "#ccece6"),  # pastel seafoam aqua
         ("HOIST",   "hoist",       "#fff2cc"),  # pastel warm butter
         ("DORAX",   "hoist_bcdis", "#d9ead3"),  # pastel sage green (ours)
     ]

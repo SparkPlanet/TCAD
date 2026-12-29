@@ -100,6 +100,13 @@ class ParallelAlterparamSpiceOracle:
             return float("nan")
         out = proc.stdout + "\n" + proc.stderr
         m = re.search(r"Final Measure\s*[:=]\s*([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)", out, re.I)
+        if m is None and self.circuit.measure_name:
+            m = re.search(
+                rf"(?<![\w]){re.escape(self.circuit.measure_name)}\s*=\s*"
+                r"([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)",
+                out,
+                re.I,
+            )
         return float(m.group(1)) if m else float("nan")
 
     def _eval_chunk(self, wdir: Path, z_chunk: np.ndarray) -> np.ndarray:
@@ -130,10 +137,21 @@ class ParallelAlterparamSpiceOracle:
                 timeout=max(self.timeout_s * 2, 120),
                 check=False,
             )
-            vals = []
-            for ln in (proc.stdout + "\n" + proc.stderr).splitlines():
-                if "Final Measure =" in ln:
-                    vals.append(float(ln.split("=")[-1].strip()))
+            out = proc.stdout + "\n" + proc.stderr
+            vals = [
+                float(m.group(1))
+                for m in re.finditer(r"Final Measure\s*[:=]\s*([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)", out, re.I)
+            ]
+            if len(vals) != n and self.circuit.measure_name:
+                vals = [
+                    float(m.group(1))
+                    for m in re.finditer(
+                        rf"(?<![\w]){re.escape(self.circuit.measure_name)}\s*=\s*"
+                        r"([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)",
+                        out,
+                        re.I,
+                    )
+                ]
             if len(vals) == n:
                 return np.asarray(vals, dtype=np.float64)
         except Exception:
