@@ -1,0 +1,44 @@
+{
+%\twocolumn[
+%\begin{@twocolumnfalse}
+%\large
+\thispagestyle{empty}
+
+\noindent Dear Editor and Reviewers,
+
+\ \\
+Thank you very much for reviewing and editing our submission.
+A preliminary version of this work has been presented at the IEEE/ACM Asia and South Pacific Design Automation Conference (ASP-DAC) in 2027.
+This journal version is extended to include enhancements, analysis, and additional experiments that are not presented in the conference paper.
+
+\ \\
+The main differences between this submission and its conference version are listed below:
+
+\begin{enumerate}
+    \item{
+            We propose a new root-free orthogonal 1D axial integrator ($w_\perp \equiv 1$) that replaces the static finite-population stratified screening of our conference version (\hoist{}) with two adaptive secant probes and two bounded-weight 1D MIS correction probes (four \spice{} calls per line), together with Proposition~1 proving fixed-sample unbiasedness under predictable batch updates, antithetic pairing, and outer control variates, as presented in \Cref{sec:method_c1}.
+        }
+    \item{
+            We repurpose the device-structured local--global surrogate strictly as a differentiable geometric navigator to extract initial failure axes from Top-$K$ tail gradients at zero extra \spice{} cost, and introduce a parallel-line crossing dispersion trigger with $d$-independent randomized orthogonal damped iHL-RF physical calibration to handle strongly curved boundaries, as illustrated in \Cref{sec:method_c2}.
+        }
+    \item{
+            We extend the framework to disconnected multimodal failure regions by introducing closed-loop complement-space mode discovery with $4$-point physical ray screening and exact closed-form linear Voronoi truncation bounds that partition $\R^d$ without double counting, as detailed in \Cref{sec:method_c3}.
+        }
+    \item{
+            We provide a comprehensive cross-domain FreePDK45 \spice{} evaluation across six benchmarks ($d=15$--$1203$), directly comparing against \hoist{} and seven other state-of-the-art baselines, and add a $10$-seed robustness study ($60/60$ convergence, $0/60$ failures), controlled three-way dimensional scaling probes, a progressive comparison with classical line sampling, component ablations, and pure-CPU end-to-end runtime breakdowns, as shown in \Cref{sec:exp}.
+        }
+\end{enumerate}
+
+\ \\
+Your time and effort spent in reviewing this paper would be greatly appreciated.
+
+\ \\
+Best regards,
+\ \\
+
+\noindent
+Zhongru Xiong
+
+%\end{@twocolumnfalse}
+%]
+}
