@@ -1,5 +1,7 @@
-"""Generate flagship double-column architecture overview of the DORAX yield-estimation
-framework (Fig. 5) in unified AdaTimer low-saturation pastel palette.
+"""Generate flagship double-column dual-plane system architecture diagram of
+DORAX (Fig. 5) with frosted-acrylic 3D cards (semantic multi-layer stacks for
+collections vs. sleek single-layer floating cards for neural modules), recessed
+dot-grid illustration wells, and AdaTimer low-saturation pastel palette.
 """
 from __future__ import annotations
 
@@ -8,395 +10,345 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import matplotlib.patches as patches
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Wedge
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.patches import Circle, Polygon, FancyBboxPatch, FancyArrowPatch, Wedge, Rectangle
+from matplotlib.colors import to_rgba, to_rgb
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_PDF = ROOT / "TCAD_DORAX/figs/fig_m0_overview.pdf"
 OUT_PNG = ROOT / "paper_assets/previews/fig_m0_overview.png"
 
 
-def draw_grad_rbox(
-    ax, x, y, w, h, c_top, c_bot, ec="#1f2937", lw=1.02, ls="-", r=0.06,
-    shadow=False, zorder=2,
-):
-    if shadow:
-        sh = FancyBboxPatch(
-            (x + 0.022, y - 0.022), w, h,
-            boxstyle=f"round,pad=0.0,rounding_size={r}",
-            facecolor="#e5e7eb", edgecolor="none", zorder=zorder - 0.5,
-        )
-        ax.add_patch(sh)
-
-    clip_box = FancyBboxPatch(
-        (x, y), w, h,
-        boxstyle=f"round,pad=0.0,rounding_size={r}",
-        facecolor="none", edgecolor="none", zorder=zorder,
-    )
-    ax.add_patch(clip_box)
-
-    cmap = LinearSegmentedColormap.from_list("vgrad", [c_bot, c_top])
-    grad = np.linspace(0.0, 1.0, 48).reshape(48, 1)
-    im = ax.imshow(
-        grad, aspect="auto", origin="lower", cmap=cmap,
-        extent=[x, x + w, y, y + h], zorder=zorder,
-    )
-    im.set_clip_path(clip_box)
-
-    border = FancyBboxPatch(
-        (x, y), w, h,
-        boxstyle=f"round,pad=0.0,rounding_size={r}",
-        facecolor="none", edgecolor=ec, linewidth=lw, linestyle=ls, zorder=zorder + 0.4,
-    )
-    ax.add_patch(border)
-    return border
-
-
-def draw_rbox(ax, x, y, w, h, fc, ec="#1f2937", lw=0.92, ls="-", r=0.05, shadow=False, zorder=2):
-    if shadow:
-        ax.add_patch(FancyBboxPatch(
-            (x + 0.020, y - 0.020), w, h,
-            boxstyle=f"round,pad=0.0,rounding_size={r}",
-            facecolor="#e5e7eb", edgecolor="none", zorder=zorder - 0.5,
-        ))
-    box = FancyBboxPatch(
-        (x, y), w, h,
-        boxstyle=f"round,pad=0.0,rounding_size={r}",
-        facecolor=fc, edgecolor=ec, linewidth=lw, linestyle=ls, zorder=zorder,
-    )
-    ax.add_patch(box)
-    return box
-
-
-def draw_arrow(ax, x0, y0, x1, y1, color="#1f2937", lw=1.10, ls="-", rad=0.0,
-               hl=4.0, hw=2.3, zorder=7):
-    arr = FancyArrowPatch(
-        (x0, y0), (x1, y1),
-        arrowstyle=f"-|>,head_length={hl},head_width={hw}",
-        connectionstyle=f"arc3,rad={rad}",
-        color=color, linewidth=lw, linestyle=ls, zorder=zorder,
-    )
-    ax.add_patch(arr)
-
-
-def draw_strip(ax, x, y, w, h, colors, ec="#1f2937", lw=0.65, horizontal=True, zorder=4):
-    n = len(colors)
-    if horizontal:
-        cw = w / n
-        for i, col in enumerate(colors):
-            ax.add_patch(patches.Rectangle(
-                (x + i * cw, y), cw, h, facecolor=col, edgecolor=ec, lw=lw, zorder=zorder,
-            ))
-    else:
-        ch = h / n
-        for i, col in enumerate(colors):
-            ax.add_patch(patches.Rectangle(
-                (x, y + i * ch), w, ch, facecolor=col, edgecolor=ec, lw=lw, zorder=zorder,
-            ))
-
-
-def draw_mini_nn(ax, x, y, w, h, zorder=4):
-    """Clean 3-4-3 neural network glyph inside the Surrogate Navigator card."""
-    layers = [3, 4, 3]
-    xs = np.linspace(x + w * 0.16, x + w * 0.84, len(layers))
-    coords = []
-    for li, n in enumerate(layers):
-        ys = np.linspace(y + h * 0.16, y + h * 0.84, n)
-        coords.append([(xs[li], yy) for yy in ys])
-    for li in range(len(layers) - 1):
-        for (x0, y0) in coords[li]:
-            for (x1, y1) in coords[li + 1]:
-                ax.plot([x0, x1], [y0, y1], color="#64748b", lw=0.52, alpha=0.80, zorder=zorder)
-    cols = ["#ffffff", "#cfe2f3", "#93bee8"]
-    for li, pts in enumerate(coords):
-        for (nx, ny) in pts:
-            ax.add_patch(patches.Circle(
-                (nx, ny), 0.034, facecolor=cols[li], edgecolor="#1f2937", lw=0.70, zorder=zorder + 1,
-            ))
-
-
-def draw_axes_calib_panel(ax, x, y, w, h, zorder=4):
-    """Geometric panel: curved boundary, parallel anchor lines, and damped iHL-RF rotation."""
-    draw_rbox(ax, x, y, w, h, fc="#fcfdfd", ec="#cbd5e1", lw=0.70, r=0.04, zorder=zorder - 1)
-
-    uy = np.linspace(y + 0.06, y + h - 0.06, 60)
-    yc = y + h * 0.48
-    tx = x + w * 0.64 + 0.10 * ((uy - yc) / (h * 0.46)) ** 2
-    ax.fill_betweenx(uy, tx, x + w - 0.04, color="#f4cccc", alpha=0.85, zorder=zorder)
-    ax.plot(tx, uy, color="#8c3b3b", lw=1.10, zorder=zorder + 1)
-
-    ox, oy = x + w * 0.14, yc
-    ax.scatter([ox], [oy], s=13, color="#1f2937", zorder=zorder + 4)
-
-    for dy in [-0.18, 0.0, 0.18]:
-        ry = yc + dy
-        rx_end = x + w * 0.64 + 0.10 * (dy / (h * 0.46)) ** 2
-        ax.plot([x + 0.06, rx_end], [ry, ry], color="#38573c", lw=0.76, ls="--", zorder=zorder + 2)
-        ax.scatter([rx_end], [ry], s=13, color="#d9ead3", edgecolor="#2f5d50", lw=0.70, zorder=zorder + 3)
-
-    # Tilted surrogate axis a_0 -> calibrated axis a_m
-    ax.annotate(
-        "", xy=(x + w * 0.54, yc + 0.22), xytext=(ox, oy),
-        arrowprops=dict(arrowstyle="-|>", mutation_scale=7.8, color="#94a3b8", lw=1.0),
-        zorder=zorder + 2,
-    )
-    ax.annotate(
-        "", xy=(x + w * 0.60, yc), xytext=(ox, oy),
-        arrowprops=dict(arrowstyle="-|>", mutation_scale=8.4, color="#2f5d50", lw=1.30),
-        zorder=zorder + 4,
-    )
-    arc = FancyArrowPatch(
-        (x + w * 0.44, yc + 0.16), (x + w * 0.49, yc + 0.025),
-        arrowstyle="-|>,head_length=2.6,head_width=1.6",
-        connectionstyle="arc3,rad=-0.28", color="#8c3b3b", lw=0.90, zorder=zorder + 5,
-    )
-    ax.add_patch(arc)
-
-    ax.text(x + w * 0.47, yc + 0.235, r"$\hat{\mathbf{a}}_0$", ha="center", va="bottom",
-            fontsize=6.5, color="#64748b", fontweight="bold", zorder=zorder + 5)
-    ax.text(x + w * 0.39, yc - 0.10, r"$\mathbf{a}_m$", ha="center", va="center",
-            fontsize=7.0, color="#2f5d50", fontweight="bold", zorder=zorder + 5)
-    ax.text(x + w * 0.85, yc, r"$F$", ha="center", va="center",
-            fontsize=7.0, color="#8c3b3b", fontweight="bold", style="italic", zorder=zorder + 5)
-
-
-def draw_voronoi_panel(ax, x, y, w, h, zorder=4):
-    """Geometric panel: 3-mode linear Voronoi partition disk V_1, V_2, V_3."""
-    draw_rbox(ax, x, y, w, h, fc="#fcfdfd", ec="#cbd5e1", lw=0.70, r=0.04, zorder=zorder - 1)
-
-    cx, cy = x + w * 0.50, y + h * 0.50
-    rad = min(w, h) * 0.41
-    sectors = [
-        (-25, 95,  "#cfe2f3", 35,  "#334155", r"$V_1$"),
-        (95,  215, "#fce5cd", 155, "#8a5a32", r"$V_2$"),
-        (215, 335, "#d9ead3", 275, "#2f5d50", r"$V_3$"),
-    ]
-    for a1, a2, fc, ang_deg, col, lbl in sectors:
-        ax.add_patch(Wedge((cx, cy), rad, a1, a2, facecolor=fc, edgecolor="#475569", lw=0.78, zorder=zorder))
-        ang = np.deg2rad(ang_deg)
-        ax.annotate(
-            "", xy=(cx + rad * 0.68 * np.cos(ang), cy + rad * 0.68 * np.sin(ang)),
-            xytext=(cx, cy),
-            arrowprops=dict(arrowstyle="-|>", mutation_scale=7.4, color=col, lw=1.05),
-            zorder=zorder + 2,
-        )
-        lx = cx + rad * 0.77 * np.cos(np.deg2rad(ang_deg + 26))
-        ly = cy + rad * 0.77 * np.sin(np.deg2rad(ang_deg + 26))
-        ax.text(lx, ly, lbl, ha="center", va="center", fontsize=6.4, fontweight="bold", color=col, zorder=zorder + 3)
-    ax.scatter([cx], [cy], s=13, color="#1f2937", zorder=zorder + 4)
-
-
-def draw_1d_integrator_panel(ax, x, y, w, h, zorder=4):
-    """Geometric panel: exact 1D Gaussian tail + 1D MIS correction (2 secant + 2 MIS)."""
-    draw_rbox(ax, x, y, w, h, fc="#fcfdfd", ec="#cbd5e1", lw=0.70, r=0.04, zorder=zorder - 1)
-
-    t = np.linspace(0.0, 1.0, 140)
-    xs = x + 0.08 + t * (w - 0.17)
-    base_y = y + 0.14
-    peak_h = h - 0.30
-    bell = np.exp(-0.5 * ((t - 0.28) / 0.19) ** 2) * peak_h
-    ys = base_y + bell
-
-    # Horizontal axis t
-    ax.annotate(
-        "", xy=(x + w - 0.04, base_y), xytext=(x + 0.05, base_y),
-        arrowprops=dict(arrowstyle="-|>", mutation_scale=6.8, color="#475569", lw=0.78),
-        zorder=zorder,
-    )
-    ax.text(x + w - 0.06, base_y - 0.08, r"$t$", ha="center", va="center",
-            fontsize=7.0, color="#334155", fontweight="bold", zorder=zorder + 3)
-
-    # Discrepancy slice Delta_m & analytical tail Phi(-c_tilde)
-    c_t = 0.60
-    m_disc = (t >= 0.49) & (t <= c_t)
-    m_tail = t >= c_t
-    ax.fill_between(
-        xs[m_disc], base_y, ys[m_disc], facecolor="#f4cccc", edgecolor="#8c3b3b",
-        hatch="////", lw=0.42, zorder=zorder + 1,
-    )
-    ax.fill_between(
-        xs[m_tail], base_y, ys[m_tail], facecolor="#d9ead3", alpha=0.95, zorder=zorder + 1,
-    )
-    ax.plot(xs, ys, color="#1f2937", lw=1.18, zorder=zorder + 2)
-
-    # 1D proposal q_t(t|u)
-    q_y = base_y + np.exp(-0.5 * ((t - c_t) / 0.13) ** 2) * peak_h * 0.62
-    ax.plot(xs, q_y, color="#476c9b", lw=1.02, ls="--", zorder=zorder + 2)
-
-    # Vertical threshold line c_tilde_m(u)
-    cx_t = x + 0.08 + c_t * (w - 0.17)
-    ax.plot([cx_t, cx_t], [base_y, y + h - 0.14], color="#2f5d50", lw=1.02, zorder=zorder + 2)
-
-    # 2 secant bracket probes (amber diamonds) + 2 1D MIS correction probes (crimson & green dots)
-    sec_xs = [x + 0.08 + 0.560 * (w - 0.17), x + 0.08 + 0.645 * (w - 0.17)]
-    mis_xs = [x + 0.08 + 0.510 * (w - 0.17), x + 0.08 + 0.745 * (w - 0.17)]
-    ax.scatter(sec_xs, [base_y + 0.022, base_y + 0.022], s=17, marker="D",
-               color="#f59e0b", edgecolor="#1f2937", lw=0.52, zorder=zorder + 4)
-    ax.scatter(mis_xs, [base_y + 0.022, base_y + 0.022], s=20, marker="o",
-               color=["#b91c1c", "#2f5d50"], edgecolor="#1f2937", lw=0.52, zorder=zorder + 4)
-
-    # Non-overlapping crisp inline labels
-    ax.text(x + 0.08, y + h - 0.095, r"$u \!\sim\! p_\perp^{(m)}$ (prior)",
-            ha="left", va="center", fontsize=5.8, color="#475569", style="italic", zorder=zorder + 4)
-    ax.text(x + 0.15, base_y + peak_h * 0.68, r"$\varphi(t)$", ha="center", va="center",
-            fontsize=6.6, color="#1f2937", fontweight="bold", zorder=zorder + 4)
-    ax.text(cx_t + 0.04, y + h - 0.095, r"$\tilde{c}_m(u)$", ha="left", va="center",
-            fontsize=6.4, color="#2f5d50", fontweight="bold", zorder=zorder + 4)
-    ax.text(x + 0.08 + 0.78 * (w - 0.17), base_y + peak_h * 0.56, r"$q_t$", ha="left", va="center",
-            fontsize=6.5, color="#476c9b", fontweight="bold", zorder=zorder + 4)
-    ax.text(x + 0.08 + 0.87 * (w - 0.17), base_y + peak_h * 0.21, r"$\Phi(-\tilde{c})$", ha="center", va="center",
-            fontsize=5.8, color="#2f5d50", fontweight="bold", zorder=zorder + 4)
-    ax.text(x + 0.08 + 0.53 * (w - 0.17), base_y - 0.08, r"$\Delta_m$", ha="center", va="center",
-            fontsize=6.2, color="#8c3b3b", fontweight="bold", zorder=zorder + 4)
-
-
 def main() -> None:
     plt.rcParams.update({
-        "pdf.fonttype": 42,
-        "ps.fonttype": 42,
-        "font.family": "serif",
+        "font.family": "STIXGeneral",
         "mathtext.fontset": "stix",
+        "pdf.fonttype": 42,
+        "svg.fonttype": "path",
     })
 
-    fig, ax = plt.subplots(figsize=(7.16, 2.52))
-    ax.set_xlim(0.0, 7.16)
-    ax.set_ylim(0.0, 2.52)
+    INK = "#1f2a3d"
+    MUTE = "#66748a"
+    BLUE = "#3d5f86"
+    RUST = "#96522f"
+    GREEN = "#35604f"
+    PLUM = "#5d4b7a"
+    RED = "#8f3b3b"
+
+    W, H = 2180, 755
+    fig = plt.figure(figsize=(7.16, 7.16 * H / W))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, W)
+    ax.set_ylim(H, 0)
     ax.axis("off")
-    plt.subplots_adjust(left=0.003, right=0.997, top=0.992, bottom=0.008)
+    PT = 7.16 * 72 / W  # points per canvas unit
 
-    ec_dark = "#1f2937"
-    tx_dark = "#111111"
-    tx_sub  = "#475569"
-    c_nav   = "#3b5d85"
+    def rbox(x, y, w, h, r, fc, ec="none", lw=0, z=1, ls="-"):
+        p = FancyBboxPatch(
+            (x, y), w, h,
+            boxstyle=f"round,pad=0,rounding_size={r}",
+            fc=fc, ec=ec, lw=lw * PT, zorder=z, ls=ls,
+        )
+        ax.add_patch(p)
+        return p
 
-    # =========================================================================
-    # 0. Input: Prior SPICE Dataset D_0
-    # =========================================================================
-    ax.text(0.24, 1.82, r"$\mathcal{D}_0$", ha="center", va="center",
-            fontsize=8.8, fontweight="bold", color=tx_dark)
-    for dy_in in [1.50, 1.29, 1.08]:
-        draw_strip(ax, 0.05, dy_in, 0.38, 0.125, ["#f1f5f9", "#e2e8f0", "#cbd5e1"], horizontal=True)
-    ax.text(0.24, 0.91, r"$N_{\mathrm{train}}$ SPICE", ha="center", va="center",
-            fontsize=6.3, color=tx_sub)
+    def grad(x, y, w, h, r, top, bot, z, n=80, power=1.0):
+        clip = rbox(x, y, w, h, r, "none", z=z)
+        t = np.array(to_rgb(top))
+        b = np.array(to_rgb(bot))
+        for k in range(n):
+            q = Rectangle(
+                (x, y + h * k / n), w, h / n + 0.8,
+                fc=t + (b - t) * (k / (n - 1)) ** power,
+                ec="none", zorder=z,
+            )
+            ax.add_patch(q)
+            q.set_clip_path(clip)
+        return clip
 
-    draw_arrow(ax, 0.45, 1.35, 0.62, 1.35, color=ec_dark, lw=1.10)
+    def mix(c, a):
+        return tuple(1 - (1 - np.array(to_rgb(c))) * a)
 
-    # =========================================================================
-    # 1. Pillar 1: Device-Structured Surrogate Navigator (Sec. III-B)
-    # =========================================================================
-    draw_grad_rbox(
-        ax, 0.63, 0.62, 0.90, 1.56,
-        c_top="#e6f0fb", c_bot="#ffffff", ec=ec_dark, lw=1.02, r=0.06, shadow=True, zorder=2,
-    )
-    ax.text(1.08, 2.03, "Surrogate", ha="center", va="center", fontsize=7.4, fontweight="bold", color=tx_dark, zorder=5)
-    ax.text(1.08, 1.88, "Navigator", ha="center", va="center", fontsize=7.4, fontweight="bold", color=tx_dark, zorder=5)
-    ax.text(1.08, 1.73, "(Fig. 3, Sec. III-B)", ha="center", va="center", fontsize=5.9, color=tx_sub, zorder=5)
+    def poly(p, fc, ec="none", lw=1.4, z=4):
+        ax.add_patch(Polygon(p, closed=True, fc=fc, ec=ec, lw=lw * PT, zorder=z, joinstyle="round"))
 
-    draw_mini_nn(ax, 0.72, 0.98, 0.72, 0.65, zorder=4)
-    ax.text(1.08, 0.85, "Local–Global Net", ha="center", va="center",
-            fontsize=6.1, color=tx_sub, style="italic", zorder=5)
-    ax.text(1.08, 0.71, "Trained once", ha="center", va="center",
-            fontsize=5.9, color=c_nav, fontweight="bold", zorder=5)
+    def line(x, y, c=INK, lw=3, z=4, **k):
+        ax.plot(x, y, color=c, lw=lw * PT, zorder=z, solid_capstyle="round", **k)
 
-    # Arrow from Surrogate Navigator -> Closed-Loop Discovery
-    draw_arrow(ax, 1.53, 1.39, 1.94, 1.39, color=ec_dark, lw=1.10)
-    ax.text(1.735, 1.62, r"Top-$K$", ha="center", va="center", fontsize=6.2, fontweight="bold", color=tx_dark)
-    ax.text(1.735, 1.49, r"$\nabla_x\hat{y}(x)$", ha="center", va="center", fontsize=6.5, fontweight="bold", color=tx_dark)
-    ax.text(1.735, 1.26, "0 SPICE", ha="center", va="center", fontsize=5.8, color=c_nav, style="italic")
+    def disc(x, y, r, fc, ec="none", lw=3, z=5):
+        ax.add_patch(Circle((x, y), r, fc=fc, ec=ec, lw=lw * PT, zorder=z))
 
-    # =========================================================================
-    # 2. Pillar 2: Closed-Loop Discovery & Calibration (Secs. III-B & III-C)
-    # =========================================================================
-    draw_rbox(ax, 1.95, 0.43, 2.38, 1.99, fc="#f8fafc", ec="#94a3b8", lw=0.92, ls="--", r=0.07, zorder=1)
-    ax.text(3.14, 2.29, "Calibration & Mode Discovery (III-B, III-C)",
-            ha="center", va="center", fontsize=6.0, fontweight="bold", color=tx_dark, zorder=5)
+    def text(x, y, s, size=28, c=INK, ha="center", z=9, w="normal", st="normal"):
+        ax.text(x, y, s, fontsize=size * PT, color=c, ha=ha, va="center",
+                zorder=z, fontweight=w, fontstyle=st)
 
-    # Sub-card 2A: Physical Axis Calibration (Sec. III-B)
-    draw_rbox(ax, 2.03, 0.63, 1.00, 1.53, fc="#ffffff", ec=ec_dark, lw=0.92, r=0.05, shadow=True, zorder=2)
-    ax.text(2.53, 2.05, "Axis Calibration", ha="center", va="center", fontsize=6.8, fontweight="bold", color=tx_dark, zorder=5)
-    draw_axes_calib_panel(ax, 2.09, 1.01, 0.88, 0.93, zorder=4)
-    ax.text(2.53, 0.87, r"Anchor $\mathrm{std}(c(u))$ trigger", ha="center", va="center",
-            fontsize=5.4, color=tx_sub, zorder=5)
-    ax.text(2.53, 0.72, r"$d$-indep. orth. iHL-RF", ha="center", va="center",
-            fontsize=5.5, fontweight="bold", color="#2f5d50", zorder=5)
+    def arrow(a, b, c=INK, rad=0, lw=4, dash=False, z=7, ms=30):
+        ax.add_patch(FancyArrowPatch(
+            a, b,
+            connectionstyle=f"arc3,rad={rad}",
+            arrowstyle="-|>,head_length=.55,head_width=.28",
+            mutation_scale=ms * PT, color=c, lw=lw * PT,
+            ls=(0, (3, 2)) if dash else "-", zorder=z, shrinkA=0, shrinkB=0,
+        ))
 
-    # Sub-card 2B: Complement-Space & Voronoi Partition (Sec. III-C)
-    draw_rbox(ax, 3.25, 0.63, 1.00, 1.53, fc="#ffffff", ec=ec_dark, lw=0.92, r=0.05, shadow=True, zorder=2)
-    ax.text(3.75, 2.05, "Voronoi Modes", ha="center", va="center", fontsize=6.8, fontweight="bold", color=tx_dark, zorder=5)
-    draw_voronoi_panel(ax, 3.31, 1.01, 0.88, 0.93, zorder=4)
-    ax.text(3.75, 0.87, r"Mask $\mathcal{C}_M$ + 4-pt ray", ha="center", va="center",
-            fontsize=5.4, color=tx_sub, zorder=5)
-    ax.text(3.75, 0.72, r"Closed-form $t_{\mathrm{low}}^{(m)}(u)$", ha="center", va="center",
-            fontsize=5.5, fontweight="bold", color=c_nav, zorder=5)
+    def halo(x, y, r, c, a=0.012):
+        for i in range(14):
+            disc(x, y, r * (1 - i / 16), to_rgba(c, a), z=3)
 
-    # Closed-loop bidirectional arrows between 2A and 2B
-    draw_arrow(ax, 3.03, 1.54, 3.25, 1.54, color=ec_dark, lw=1.00, hl=3.4, hw=1.9)
-    draw_arrow(ax, 3.25, 1.32, 3.03, 1.32, color="#9a5b2c", lw=1.00, ls="--", hl=3.4, hw=1.9)
-    ax.text(3.14, 0.52, r"Repeat until no new physical mode in complement $\mathcal{C}_M$",
-            ha="center", va="center", fontsize=5.6, color="#64748b", style="italic", zorder=5)
+    def block(x, y, w, h, tint, T, face, top, side, z, edge, lw=1.25):
+        u, v = T, T * 0.72
+        poly([(x, y), (x + u, y - v), (x + w + u, y - v), (x + w, y)], top, edge, lw, z=z)
+        poly([(x + w, y), (x + w + u, y - v), (x + w + u, y + h - v), (x + w, y + h)], side, edge, lw, z=z)
+        if face is not None:
+            poly([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], face, edge, lw, z=z + 0.01)
 
-    # Arrow from Pillar 2 -> Pillar 3
-    draw_arrow(ax, 4.33, 1.39, 4.71, 1.39, color=ec_dark, lw=1.12)
-    ax.text(4.52, 1.56, r"$\{(\mathbf{a}_m,c_m)\}$", ha="center", va="center",
-            fontsize=5.5, fontweight="bold", color=tx_dark)
-    ax.text(4.52, 1.24, r"& $V_m$", ha="center", va="center",
-            fontsize=6.0, fontweight="bold", color=tx_dark)
+    def card(x, y, w, h, tint, z=2, n=3, step=(10, 7.5), T=6.5, r_front=6):
+        """Frosted-acrylic 3D card:
+        - n > 1 for collection modules (devices, modes, batches) with light rear layers
+        - n == 1 for single neural modules (sleek thin floating acrylic slab)
+        """
+        # Soft focused ground shadow
+        sh_w = w + (n - 1) * step[0] * 0.45 + T
+        for i in range(7, 0, -1):
+            rbox(x + 7 - i * 1.4, y + 11 - i * 1.4, sh_w + i * 2.8, h + i * 2.8,
+                 10 + i * 1.4, to_rgba(INK, 0.0085), z=z - 0.1)
 
-    # =========================================================================
-    # 3. Pillar 3: Root-Free Orthogonal 1D Axial Integrator (Sec. III-A)
-    # =========================================================================
-    draw_rbox(ax, 4.72, 0.43, 1.76, 1.99, fc="#ffffff", ec=ec_dark, lw=1.05, r=0.06, shadow=True, zorder=2)
-    # Soft mint top header bar
-    draw_rbox(ax, 4.75, 2.02, 1.70, 0.37, fc="#e4f4e8", ec="none", lw=0.0, r=0.04, zorder=3)
-    ax.text(5.60, 2.27, "Root-Free 1D Axial Integrator", ha="center", va="center",
-            fontsize=7.0, fontweight="bold", color=tx_dark, zorder=5)
-    ax.text(5.60, 2.11, r"Sec. III-A  |  $w_\perp \!\equiv\! 1$  |  4 SPICE / line",
-            ha="center", va="center", fontsize=5.8, fontweight="bold", color="#2f5d50", zorder=5)
+        # Light translucent rear acrylic layers (only when n > 1)
+        for k in range(n - 1, 0, -1):
+            d = k / max(n - 1, 1)
+            block(
+                x + k * step[0], y - k * step[1], w, h, tint, T,
+                mix(tint, 0.07 + 0.06 * d),
+                mix(tint, 0.15 + 0.08 * d),
+                mix(tint, 0.27 + 0.10 * d),
+                z + 0.01 * (n - k), mix(tint, 0.44), lw=1.1,
+            )
 
-    draw_1d_integrator_panel(ax, 4.81, 0.95, 1.58, 1.02, zorder=4)
+        # Front acrylic slab: bright translucent top/side bevel + soft vertical face gradient
+        block(
+            x, y, w, h, tint, T, None,
+            mix(tint, 0.18), mix(tint, 0.34),
+            z + 0.10, mix(tint, 0.50), lw=1.25,
+        )
+        grad(x, y, w, h, r_front, "#ffffff", mix(tint, 0.10), z + 0.15, 80, 1.5)
+        rbox(x, y, w, h, r_front, "none", mix(tint, 0.52), 1.45, z=z + 0.30)
+        # Subtle white specular top & left bevel highlight
+        line([x + r_front + 1, x + w - r_front - 1], [y + 2.5, y + 2.5], to_rgba("#ffffff", 0.92), 2.0, z=z + 0.31)
+        line([x + 2.5, x + 2.5], [y + r_front + 1, y + h - r_front - 1], to_rgba("#ffffff", 0.92), 2.0, z=z + 0.31)
 
-    # Compact inline marker legend (2 secant + 2 1D MIS)
-    ax.scatter([4.96], [0.83], s=13, marker="D", color="#f59e0b", edgecolor=ec_dark, lw=0.48, zorder=5)
-    ax.text(5.02, 0.83, "2 secant", ha="left", va="center", fontsize=5.8, color=tx_dark, zorder=5)
-    ax.scatter([5.57], [0.83], s=15, marker="o", color="#b91c1c", edgecolor=ec_dark, lw=0.48, zorder=5)
-    ax.scatter([5.65], [0.83], s=15, marker="o", color="#2f5d50", edgecolor=ec_dark, lw=0.48, zorder=5)
-    ax.text(5.71, 0.83, "2 1D MIS", ha="left", va="center", fontsize=5.8, color=tx_dark, zorder=5)
+    def cube(x, yb, w, h, c, T=8, a=1.0, z=4):
+        block(x, yb - h, w, h, c, T, mix(c, 0.46 * a), mix(c, 0.22 * a),
+              mix(c, 0.72 * a), z, mix(c, 0.78 * a), lw=1.15)
 
-    ax.text(5.60, 0.67, "Antithetic pairing + LOO outer CV", ha="center", va="center",
-            fontsize=5.8, color=tx_sub, zorder=5)
-    ax.text(5.60, 0.53, r"Martingale batches (stop: $\mathrm{FOM} \leq 0.1$)", ha="center", va="center",
-            fontsize=5.8, color=tx_sub, zorder=5)
+    def well(x, y, w, h, tint, r=16, z=2.6):
+        rbox(x, y - 1.8, w, h, r, to_rgba(tint, 0.18), z=z)
+        grad(x, y + 1, w, h - 1, r, mix(tint, 0.095), mix(tint, 0.02), z + 0.05, 50)
+        rbox(x, y, w, h, r, "none", to_rgba(tint, 0.15), 1.3, z=z + 0.1)
+        for gx in np.arange(x + 15, x + w - 8, 18):
+            for gy in np.arange(y + 15, y + h - 8, 18):
+                disc(gx, gy, 1.25, to_rgba(tint, 0.20), z=z + 0.12)
 
-    # =========================================================================
-    # 4. Final Output: Fixed-Sample Unbiased Estimate P_f_hat
-    # =========================================================================
-    draw_arrow(ax, 6.48, 1.39, 6.66, 1.39, color=ec_dark, lw=1.20, hl=4.2, hw=2.4)
-    ax.add_patch(patches.Circle((6.89, 1.39), 0.215, facecolor="#d9ead3", edgecolor=ec_dark, lw=1.15, zorder=5))
-    ax.text(6.89, 1.39, r"$\widehat{P}_f$", ha="center", va="center",
-            fontsize=9.8, fontweight="bold", color=tx_dark, zorder=6)
-    ax.text(6.89, 1.03, "Unbiased", ha="center", va="center",
-            fontsize=7.2, fontweight="bold", color="#2f5d50")
-    ax.text(6.89, 0.89, "(Prop. 1)", ha="center", va="center",
-            fontsize=6.3, color=tx_sub)
+    # ================= planes =================
+    for (y, h, c, ls) in ((24, 404, GREEN, "-"), (492, 248, BLUE, (0, (5, 3)))):
+        for i in range(6, 0, -1):
+            rbox(416 - i * 1.4, y - i * 1.4 + 7, 1540 + i * 2.8, h + i * 2.8,
+                 32 + i * 1.4, to_rgba(c, 0.0065), z=0)
+        grad(416, y, 1540, h, 32, mix(c, 0.03), mix(c, 0.085), 0.1, 80)
+        rbox(416, y, 1540, h, 32, "none", to_rgba(c, 0.30), 1.8, z=0.2, ls=ls)
+        rbox(420, y + 4, 1532, h - 8, 29, "none", to_rgba("#ffffff", 0.90), 1.8, z=0.21)
 
-    # =========================================================================
-    # 5. Bottom Zero-SPICE Guidance Rail (Surrogate -> 1D Axial Integrator)
-    # =========================================================================
-    ax.plot([1.08, 1.08, 5.60], [0.62, 0.16, 0.16], color=c_nav, lw=1.05, ls="--", zorder=5)
-    draw_arrow(ax, 5.60, 0.16, 5.60, 0.42, color=c_nav, lw=1.05, ls="--", hl=3.8, hw=2.2)
-    ax.text(
-        3.34, 0.16,
-        r"Zero-SPICE guidance: initial probe centers $t_{\mathrm{pred}}(u)$ & outer control variate (CV)",
-        ha="center", va="center", fontsize=6.4, color=c_nav, style="italic", fontweight="bold",
-        bbox=dict(boxstyle="round,pad=0.09", facecolor="#ffffff", edgecolor="none", alpha=0.98),
-        zorder=7,
-    )
+    text(456, 62, "Physical SPICE plane", 31, GREEN, "left", w="bold")
+    text(456, 710, "Neural plane", 31, BLUE, "left", w="bold")
+    text(678, 711, "frozen surrogate, no new SPICE", 24.5, MUTE, "left", st="italic")
+
+    for x, y, w, c in ((438, 41, 356, GREEN), (438, 689, 220, BLUE)):
+        rbox(x, y + 2.5, w, 42, 21, to_rgba(c, 0.15), z=1)
+        grad(x, y, w, 42, 21, "#ffffff", mix(c, 0.12), 1.1, 30)
+        rbox(x, y, w, 42, 21, "none", to_rgba(c, 0.32), 1.35, z=1.2)
+
+    # ================= circuit space (collection: m devices -> 3 thin layers) =================
+    card(22, 138, 292, 488, BLUE, n=3, step=(8.5, 7), T=6.0)
+    well(38, 240, 260, 166, BLUE)
+    well(38, 414, 260, 198, BLUE)
+    text(168, 178, "Circuit space", 33, w="bold")
+    text(168, 217, r"$x\in\mathbb{R}^d$", 30, MUTE)
+    halo(168, 326, 104, BLUE, 0.015)
+    disc(168, 326, 78, "white", to_rgba(BLUE, 0.50), 2.8, z=4)
+
+    # cross-coupled inverter pair (6T-style core)
+    def inv(x0, flip, c):
+        s = -1 if flip else 1
+        poly([(x0 - 24 * s, -24 + 326), (x0 - 24 * s, 24 + 326), (x0 + 17 * s, 326)],
+             to_rgba(c, 0.14), c, 3.2, z=5)
+        disc(x0 + 23 * s, 326, 6, "white", c, 2.8, z=5.1)
+
+    line([137, 137, 199, 199], [319, 284, 284, 326], BLUE, 2.8, z=4.5)
+    line([199, 199, 137, 137], [333, 368, 368, 326], RED, 2.8, z=4.5)
+    inv(168, False, BLUE)
+    poly([(193, 344), (193, 386), (156, 365)], to_rgba(RED, 0.14), RED, 3.2, z=5)
+    disc(150, 365, 6, "white", RED, 2.8, z=5.1)
+    line([137, 137, 150], [326, 365, 365], BLUE, 2.8, z=4.6)
+    line([193, 199], [365, 365], RED, 2.8, z=4.6)
+    disc(137, 326, 6.5, INK)
+    disc(199, 326, 6.5, INK)
+
+    for y, c, l, mu in ((444, BLUE, "1", 0), (502, RED, "2", 6), (580, GREEN, "m", -4)):
+        s = np.linspace(-3, 3, 90)
+        g = np.exp(-s * s / 2)
+        xs = 186 + mu + s * 31
+        poly(np.c_[np.r_[xs, xs[::-1]], np.r_[y + 18 - g * 40, np.full(90, y + 18)]], to_rgba(c, 0.19), z=4)
+        line(xs, y + 18 - g * 40, c, 3.2)
+        line([78, 288], [y + 18, y + 18], to_rgba(c, 0.32), 1.8)
+        text(66, y + 4, rf"$x^{{({l})}}$", 26, c)
+    for yy in (530, 540, 550):
+        disc(66, yy, 2.5, MUTE)
+    text(168, 658, r"Prior $\mathcal{D}_0$", 28, MUTE, st="italic")
+
+    # ================= modes & axes (collection: M modes -> 3 thin layers) =================
+    card(466, 138, 466, 258, BLUE, n=3, step=(10, 7.5), T=6.5)
+    well(480, 154, 224, 226, BLUE)
+    text(828, 206, "Modes & axes", 31, BLUE, w="bold")
+    text(828, 258, r"$(\mathbf{a}_m,c_m)\rightarrow V_m$", 28.5)
+    rbox(740, 300, 176, 46, 23, to_rgba(RUST, 0.11), to_rgba(RUST, 0.48), 1.6, z=4)
+    text(828, 324, "SPICE iHL-RF", 23.5, RUST, w="bold")
+    cx, cy, R = 592, 267, 98
+    halo(cx, cy, 120, BLUE, 0.010)
+    pol = lambda d, r: (cx + r * np.cos(np.radians(d)), cy - r * np.sin(np.radians(d)))
+    for t0, t1, c in ((-30, 90, BLUE), (90, 210, RUST), (210, 330, GREEN)):
+        for i in range(12):
+            ax.add_patch(Wedge((cx, cy), R * (1 - i / 13), -t1, -t0,
+                               fc=to_rgba(c, 0.026), ec="none", zorder=3.5))
+        d = np.linspace(t0 + 4, t1 - 4, 60)
+        line(*zip(*[pol(q, R) for q in d]), c=to_rgba(c, 0.82), lw=5.5)
+        line(*zip((cx, cy), pol(t0, R + 6)), c="white", lw=7.5, z=4.2)
+    for r in (39, 68):
+        disc(cx, cy, r, "none", to_rgba(INK, 0.11), 1.5, z=4.3)
+    for d, c, l, off in ((30, BLUE, "1", (18, 16)), (150, RUST, "2", (-24, 20)), (270, GREEN, "M", (34, -4))):
+        tip = pol(d, 68)
+        arrow((cx, cy), tip, c, 0, 6.5, ms=36, z=5)
+        text(tip[0] + off[0] * 0.8, tip[1] + off[1] * 0.8, rf"$\mathbf{{a}}_{{{l}}}$", 28, c, w="bold")
+    arrow(pol(58, 64), pol(33, 68), RUST, -0.35, 2.4, z=5.5, ms=19)
+    line(*zip(pol(58, 20), pol(58, 62)), c=to_rgba(RUST, 0.58), lw=2.8, ls=(0, (3, 2)))
+    disc(cx, cy, 8.5, "white", INK, 3.6, z=6)
+
+    # ================= orthogonal 1D slices =================
+    text(1312, 118, "Orthogonal 1D slices", 33, GREEN, w="bold")
+    for k, (dx, dy, a) in enumerate(((84, -54, 0.42), (42, -27, 0.65), (0, 0, 1.0))):
+        q = np.array([(1112, 266), (1464, 266), (1424, 370), (1072, 370)]) + (dx, dy)
+        poly(q + (4, 8), to_rgba(INK, 0.045), z=3 + k * 0.3)
+        for e0, e1 in ((q[3], q[2]), (q[2], q[1])):
+            poly([e0, e1, e1 + (0, 8.5), e0 + (0, 8.5)], mix(GREEN, 0.18 + 0.28 * a),
+                 mix(GREEN, 0.52), 1.2, z=3.08 + k * 0.3)
+        poly(q, "#f7faf8", to_rgba(GREEN, 0.22 + 0.58 * a), 2.5 if k == 2 else 1.7, z=3.1 + k * 0.3)
+        bx = np.linspace(0, 1, 50)
+        xb = 1342 + dx - 34 * bx + 26 * np.sin(np.pi * bx) * 0.55
+        poly(np.r_[np.c_[xb, 266 + dy + 104 * bx], [(1424 + dx, 370 + dy), (1464 + dx, 266 + dy)]],
+             to_rgba(GREEN, 0.11), z=3.15 + k * 0.3)
+        line(xb, 266 + dy + 104 * bx, to_rgba(GREEN, 0.48), 2.3, z=3.2 + k * 0.3)
+        if k < 2:
+            line([1104 + dx, 1424 + dx], [318 + dy, 318 + dy], to_rgba(INK, 0.26), 2.2, z=3.25 + k * 0.3)
+
+    # Clean Gaussian proposal curve bounded strictly inside front slice width
+    s = np.linspace(-2.5, 2.7, 180)
+    xs = 1242 + s * 52
+    ys = 318 - np.exp(-s * s / 2) * 44
+    poly(np.c_[np.r_[xs, xs[::-1]], np.r_[ys, np.full(180, 318)]], to_rgba(BLUE, 0.10), z=4)
+    line(xs, ys, to_rgba(BLUE, 0.72), 2.4, z=4.1)
+    line([1104, 1422], [318, 318], INK, 3.6, z=4.5)
+    disc(1186, 318, 11.5, "#f3cfcb", INK, 2.8)
+    disc(1358, 318, 11.5, "#b9d8a8", INK, 2.8)
+    for x in (1240, 1286):
+        poly([(x, 303), (x + 15, 318), (x, 333), (x - 15, 318)], "#fbe3c8", RUST, 2.8, z=5)
+    text(1258, 349, r"$\Phi(-\tilde c_m)+\frac{\varphi}{q_t}\Delta_m$", 26.5)
+    text(1248, 401, r"4 SPICE / line,  $w_\perp\equiv 1$", 24.5, GREEN)
+
+    # ================= pool + CV (collection: B batches -> 3 thin layers) =================
+    card(1670, 146, 224, 240, PLUM, n=3, step=(9.5, 7), T=6.5)
+    well(1682, 198, 200, 138, PLUM)
+    text(1782, 172, "Pool + CV", 30.5, PLUM, w="bold")
+    for i, off in enumerate(np.linspace(-54, 54, 9)):
+        u = np.linspace(0, 1, 60)
+        e = u * u * (3 - 2 * u)
+        line(1694 + 152 * u, 268 + off * (1 - e) + 4 * np.sin(9 * u + i) * (1 - u),
+             to_rgba(PLUM, 0.28 if i != 4 else 0.88), 2.3 if i != 4 else 4.2)
+    uu = np.linspace(0, 1, 60)
+    b = 62 * (1 - uu * uu * (3 - 2 * uu))
+    poly(np.r_[np.c_[1694 + 152 * uu, 268 - b], np.c_[1694 + 152 * uu, 268 + b][::-1]],
+         to_rgba(PLUM, 0.08), z=3.8)
+    disc(1846, 268, 13.5, "#e8e0f1", PLUM, 3.8, z=6)
+    text(1782, 358, "martingale", 24.5, MUTE, st="italic")
+
+    # ================= estimate =================
+    halo(2066, 266, 108, GREEN, 0.014)
+    disc(2070, 273, 73, to_rgba(INK, 0.08), z=4)
+    disc(2066, 266, 77, "white", to_rgba(GREEN, 0.45), 2.8, z=4.5)
+    for i in range(12):
+        disc(2066 - i * 0.9, 266 - i * 0.9, 61 - i * 3.5, to_rgba(GREEN, 0.045), z=5)
+    disc(2066, 266, 62, "none", GREEN, 5.5, z=5.5)
+    text(2066, 268, r"$\widehat{P}_f$", 56)
+    text(2066, 378, "Unbiased", 32, GREEN, w="bold")
+    text(2066, 418, "Prop. 1", 26.5, MUTE)
+
+    # ================= neural plane modules (single thin floating acrylic slabs: n=1) =================
+    # Surrogate: local encoders -> global context -> fusion
+    card(466, 520, 360, 148, BLUE, n=1, T=6.0)
+    well(480, 531, 152, 126, BLUE, 14)
+    xx = 492
+    for n_, h, w, c in ((3, 88, 6, BLUE), (2, 70, 7, BLUE), (1, 44, 13, PLUM), (2, 70, 7, BLUE), (1, 28, 8, GREEN)):
+        for k in range(n_):
+            cube(xx + k * 8, 638 - (88 - h) / 2, w, h, c, T=8.5, z=4 + (xx + k * 8) * 1e-4)
+        xx += (n_ - 1) * 8 + w + 13
+    text(730, 569, "Surrogate", 31, BLUE, w="bold")
+    text(730, 618, "local–global", 25.5, MUTE, st="italic")
+
+    # Top-K gradients
+    card(906, 520, 376, 148, BLUE, n=1, T=6.0)
+    well(920, 531, 148, 126, BLUE, 14)
+    for i, (h, a) in enumerate(((94, 1), (78, 0.82), (64, 0.62), (34, 0.25), (22, 0.14))):
+        cube(934 + i * 24, 642, 14, h, BLUE, T=7.5, a=a * 0.9 + 0.1, z=4 + i * 1e-3)
+    line([928, 1054], [588, 588], RED, 2.4, z=5, ls=(0, (3, 2)))
+    line([928, 1060], [643, 643], to_rgba(INK, 0.28), 1.8)
+    text(1172, 564, r"Top-$K$ gradients", 29.5, BLUE, w="bold")
+    text(1172, 616, r"$\nabla_x\hat y(x)$ in $\mathcal{C}_M$", 27.5)
+
+    # Ridge & CV head
+    card(1366, 520, 416, 148, PLUM, n=1, T=6.0)
+    well(1380, 531, 152, 126, PLUM, 14)
+    u = np.linspace(0, 1, 100)
+    xs = 1390 + 132 * u
+    ys = 630 - 78 / (1 + np.exp(-9 * (u - 0.5)))
+    for bw, a in ((25, 0.07), (16, 0.10), (8.5, 0.14)):
+        poly(np.r_[np.c_[xs, ys - bw], np.c_[xs, ys + bw][::-1]], to_rgba(PLUM, a), z=4)
+    line(xs, ys, PLUM, 4.6, z=4.5)
+    for k in (22, 50, 78):
+        disc(xs[k], ys[k], 8.5, "white", PLUM, 3.8)
+    text(1658, 564, "Ridge & CV head", 29.5, PLUM, w="bold")
+    text(1658, 616, r"$t_{\mathrm{pred}}(u)$, LOO CV", 27.5)
+
+    # ================= flow =================
+    arrow((338, 306), (458, 254), GREEN, -0.18, 4.2)
+    arrow((338, 490), (458, 588), BLUE, 0.18, 4.2)
+    arrow((970, 268), (1054, 268), INK, 0, 4.2)
+    text(1024, 224, r"$(\mathbf{a}_m,t^{(m)}_{\mathrm{low}})$", 25.5)
+    arrow((1580, 268), (1656, 268), GREEN, 0, 4.2)
+    arrow((1932, 268), (1980, 268), INK, 0, 4.2)
+    arrow((838, 594), (898, 594), BLUE, 0, 3.8)
+    arrow((1294, 594), (1358, 594), PLUM, 0, 3.8)
+
+    # Clean dashed conditioning beams docked precisely to card edges
+    arrow((1044, 512), (790, 402), BLUE, 0.16, 3.8, True)
+    arrow((1514, 512), (1396, 406), PLUM, 0.13, 3.8, True)
+    arrow((1706, 512), (1780, 396), PLUM, -0.14, 3.8, True)
+
+    text(828, 444, "axis & complement", 25.5, BLUE, "right", st="italic", w="bold")
+    text(828, 472, "proposals", 25.5, BLUE, "right", st="italic", w="bold")
+    text(1344, 458, r"probe centers $t_{\mathrm{pred}}$", 25.5, PLUM, "right", st="italic", w="bold")
+    text(1782, 444, "LOO", 25.5, PLUM, "left", st="italic", w="bold")
+    text(1782, 472, "outer CV", 25.5, PLUM, "left", st="italic", w="bold")
 
     fig.savefig(OUT_PDF)
     fig.savefig(OUT_PNG, dpi=300)
     plt.close(fig)
-    print(f"[ok] wrote {OUT_PDF}")
+    print(f"[ok] wrote {OUT_PDF} and {OUT_PNG}")
 
 
 if __name__ == "__main__":
